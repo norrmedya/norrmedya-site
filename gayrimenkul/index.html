@@ -6,6 +6,7 @@
 <title>Gayrimenkul Çekimi Fiyat Hesapla | Norr Medya</title>
 <meta name="description" content="İstanbul'da gayrimenkul fotoğraf, video, drone ve Reels çekimi. Mülkünüzü seçin, fiyatı anında görün, WhatsApp'tan teklif alın.">
 <link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="vendor/lenis.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Big+Shoulders+Display:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -183,8 +184,8 @@
   }
 
   /* ===== Animasyonlar ===== */
-  .top{background:#0D1B26}
-  .top-bg{position:absolute;inset:0;background:url(img/hero-moda.jpg) center 35%/cover no-repeat;animation:drift 28s ease-in-out infinite alternate;transform-origin:60% 40%}
+  .top{background:#0D1B26;overflow:hidden}
+  .top-bg{position:absolute;inset:0;background:url(img/hero-moda.jpg) center 35%/cover no-repeat;transform-origin:60% 40%;will-change:transform}
   @media (max-width:700px){.top-bg{background-image:url(img/hero-moda-m.jpg)}}
   .top::before{z-index:1}.hero{z-index:2}
   @keyframes drift{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.09) translate(-1.5%,1%)}}
@@ -250,6 +251,13 @@
   .shine.on{--hr:260px}
   .hero h1{text-shadow:none}
   @media (hover:none){.shine{background:none;-webkit-text-fill-color:currentColor;color:var(--kirec)}}
+  /* GSAP yüklüyse animasyonları o yönetir */
+  .gsap-on .rv{transition:none}
+  .gsap-on .rise{animation:none}
+  .gsap-on .top-bg{animation:none}
+  .gsap-on .gal img{transition:none}
+  .split-line{overflow:hidden;padding-bottom:.06em}
+  .shine.splitting{background:none !important;-webkit-text-fill-color:#F3F5F4;color:#F3F5F4}
 </style>
 </head>
 <body>
@@ -370,6 +378,11 @@
   <a href="https://wa.me/905383132651" target="_blank" rel="noopener">0538 313 26 51</a>
 </footer>
 
+<!-- GSAP 3.15.1 (gsap.com, standart ücretsiz lisans) ve Lenis 1.3.27 (MIT) — sitenin kendi sunucusundan -->
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/ScrollTrigger.min.js" defer></script>
+<script src="vendor/SplitText.min.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
 <script>
 /* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin ===== */
 const AYAR = {
@@ -422,6 +435,15 @@ const AYAR = {
 
 const $ = s => document.querySelector(s);
 const tl = n => new Intl.NumberFormat("tr-TR").format(n) + " ₺";
+/* Toplam fiyat: GSAP varsa sayarak değişir */
+let sonToplam = null;
+function sayac(hedef){
+  const yaz = v => { $("#big").innerHTML = `${tl(Math.round(v))}<small>+ KDV</small>`; $("#totalNum").textContent = tl(Math.round(v)); };
+  if (!window.gsap || sonToplam === null || matchMedia("(prefers-reduced-motion: reduce)").matches){ yaz(hedef); sonToplam = hedef; return; }
+  const o = {v: sonToplam}; sonToplam = hedef;
+  if (sayac.tw) sayac.tw.kill();
+  sayac.tw = gsap.to(o, {v: hedef, duration: .6, ease: "power2.out", onUpdate: () => yaz(o.v), onComplete: () => yaz(hedef)});
+}
 /* Psikolojik fiyat: bir üst 500'lüğe yuvarla, 10 düş (4.987 → 4.990, 12.140 → 12.490) */
 const psik = n => Math.max(0, Math.ceil(Math.round(n) / 500) * 500 - 10);
 
@@ -557,9 +579,8 @@ function guncelle(){
         if (fark <= 6000) ul.insertAdjacentHTML("beforeend", `<li class="minus"><span>${fark > 0 ? tl(fark) + " fazlasıyla" : "Daha ucuza"} fotoğraf + video + drone: Satış Paketi</span><span></span></li>`);
       }
     }
-    $("#big").innerHTML = `${tl(r.toplam)}<small>+ KDV</small>`;
+    sayac(r.toplam);
     $("#kdv").textContent = `KDV dahil ${tl(Math.round(r.toplam * (1 + AYAR.kdv)))}`;
-    $("#totalNum").textContent = tl(r.toplam);
     mesaj += r.satirlar.map(([ad,t]) => `• ${ad}: ${t<0?"−":""}${tl(Math.abs(t))}`).join("\n") + `\n\nToplam: ${tl(r.toplam)} + KDV`;
   }
   const tarih = $("#tarih").value, saat = $("#saat").value;
@@ -598,7 +619,7 @@ $("#wa").addEventListener("click", e => {
     e.preventDefault();
     eksik.forEach(([, el]) => el.classList.add("hata"));
     $("#eksik").textContent = "Göndermeden önce şunları seçin: " + eksik.map(x => x[0]).join(", ") + ".";
-    const ilk = eksik[0][1]; ilk.scrollIntoView({behavior:"smooth", block:"center"}); if (ilk.focus) ilk.focus({preventScroll:true});
+    const ilk = eksik[0][1]; if (window.lenis) lenis.scrollTo(ilk, {offset: -innerHeight/3}); else ilk.scrollIntoView({behavior:"smooth", block:"center"}); if (ilk.focus) ilk.focus({preventScroll:true});
   } else $("#eksik").textContent = "";
 });
 ["ilce","tarih","saat"].forEach(id => document.getElementById(id).addEventListener("change", () => {
@@ -657,7 +678,7 @@ const ISLER = [
       ? `<video src="${w.src}" poster="${w.poster}" controls autoplay playsinline></video>`
       : `<img src="${w.src}" alt="${w.baslik}, ${w.alt}">`;
     $("#lbCap").textContent = w.baslik + " · " + w.alt;
-    if (!lb.open) { if (lb.showModal) lb.showModal(); else lb.setAttribute("open",""); }
+    if (!lb.open) { if (lb.showModal) lb.showModal(); else lb.setAttribute("open",""); window.lenis && lenis.stop(); }
   }
   function kapat(){ $("#lbMedia").innerHTML = ""; if (lb.close) lb.close(); else lb.removeAttribute("open"); }
   function git(d){ const g = gorunen(); const k = g.indexOf(cur); ac(g[(k + d + g.length) % g.length]); }
@@ -666,7 +687,7 @@ const ISLER = [
   $("#lbPrev").addEventListener("click", () => git(-1));
   $("#lbNext").addEventListener("click", () => git(1));
   lb.addEventListener("click", e => { if (e.target === lb || e.target.classList.contains("lb-in") || e.target.classList.contains("lb-media")) kapat(); });
-  lb.addEventListener("close", () => { $("#lbMedia").innerHTML = ""; });
+  lb.addEventListener("close", () => { $("#lbMedia").innerHTML = ""; window.lenis && lenis.start(); });
   document.addEventListener("keydown", e => { if (!lb.open) return; if (e.key === "ArrowLeft") git(-1); if (e.key === "ArrowRight") git(1); });
 }
 /* ===== Animasyonlar ===== */
@@ -691,7 +712,8 @@ const ISLER = [
   isaretle("#ekstra .opt", "", .1);
   isaretle(".receipt", "r");
   isaretle("#gal button", "", .08);
-  if (!az && "IntersectionObserver" in window){
+  if (window.gsap && window.ScrollTrigger && !az){ /* GSAP bölümü yönetir */ }
+  else if (!az && "IntersectionObserver" in window){
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold:.12, rootMargin:"0px 0px -6% 0px"});
     document.querySelectorAll(".rv").forEach(el => io.observe(el));
   } else document.querySelectorAll(".rv").forEach(el => el.classList.add("in"));
@@ -736,6 +758,57 @@ if (matchMedia("(hover: hover)").matches){
     fx.classList.toggle("on", yakin);
   }, {passive:true});
 }
+/* ===== GSAP + Lenis ===== */
+addEventListener("DOMContentLoaded", () => {
+  if (!window.gsap || !window.ScrollTrigger) return;
+  const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("gsap-on");
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+  if (az){ document.querySelectorAll(".rv").forEach(el => el.classList.add("in")); return; }
+
+  // yumuşak kaydırma
+  if (window.Lenis){
+    window.lenis = new Lenis({lerp: .1, anchors: {offset: -96}});
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  // açılış: başlık satır satır, harfler alttan
+  const h1 = document.querySelector(".shine");
+  document.fonts.ready.then(() => {
+    h1.classList.add("splitting");
+    const sp = SplitText.create(h1, {type: "lines,chars", linesClass: "split-line"});
+    gsap.set(".rise", {opacity: 1});
+    gsap.timeline({onComplete: () => { sp.revert(); h1.classList.remove("splitting"); }})
+      .from(sp.chars, {yPercent: 110, rotate: 4, duration: .9, ease: "power4.out", stagger: .018})
+      .from(".hero p", {opacity: 0, y: 20, duration: .8, ease: "power3.out", stagger: .12}, "-=.55")
+      .from(".bar", {opacity: 0, y: -20, duration: .6, ease: "power2.out"}, "<");
+  });
+
+  // başlık fotoğrafı: kaydırdıkça yavaşça yaklaşır, yazı yukarı süzülür
+  gsap.fromTo(".top-bg", {scale: 1.04}, {scale: 1.16, yPercent: 8, ease: "none",
+    scrollTrigger: {trigger: ".top", start: "top top", end: "bottom top", scrub: true}});
+  gsap.to(".hero", {yPercent: -18, opacity: .2, ease: "none",
+    scrollTrigger: {trigger: ".top", start: "top top", end: "bottom top", scrub: true}});
+
+  // bölümler: kaydırınca sırayla belirir
+  const rv = gsap.utils.toArray(".rv");
+  rv.forEach(el => gsap.set(el, {opacity: 0, x: el.classList.contains("l") ? -40 : el.classList.contains("r") ? 40 : 0, y: el.classList.contains("l") || el.classList.contains("r") ? 0 : 30}));
+  ScrollTrigger.batch(rv, {start: "top 88%", once: true,
+    onEnter: els => gsap.to(els, {opacity: 1, x: 0, y: 0, duration: .9, ease: "power3.out", stagger: .08, overwrite: true,
+      onComplete(){ els.forEach(e => { e.classList.add("in"); gsap.set(e, {clearProps: "transform,opacity"}); }); }})});
+
+  // galeri görselleri: içerde hafif parallax
+  gsap.utils.toArray("#gal img").forEach(img => gsap.fromTo(img, {yPercent: -6, scale: 1.12}, {yPercent: 6, scale: 1.12, ease: "none",
+    scrollTrigger: {trigger: img.parentElement, start: "top bottom", end: "bottom top", scrub: true}}));
+
+  // filtre değişince galeri yeniden yerleşir
+  document.querySelectorAll("[data-f]").forEach(b => b.addEventListener("click", () => {
+    requestAnimationFrame(() => { ScrollTrigger.refresh(); gsap.fromTo("#gal [data-i]:not([hidden])", {opacity: 0, y: 16}, {opacity: 1, y: 0, duration: .45, stagger: .04, ease: "power2.out"}); });
+  }));
+  addEventListener("load", () => ScrollTrigger.refresh());
+});
 </script>
 </body>
 </html>
