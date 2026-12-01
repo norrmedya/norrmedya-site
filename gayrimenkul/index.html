@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gayrimenkul Çekimi Fiyat Hesapla | Norr Medya</title>
 <meta name="description" content="İstanbul'da gayrimenkul fotoğraf, video, drone ve Reels çekimi. Mülkünüzü seçin, fiyatı anında görün, WhatsApp'tan teklif alın.">
+<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-on")</script>
 <link rel="icon" href="favicon.png">
 <link rel="stylesheet" href="vendor/lenis.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -258,10 +259,56 @@
   .gsap-on .gal img{transition:none}
   .split-line{overflow:hidden;padding-bottom:.06em}
   .shine.splitting{background:none !important;-webkit-text-fill-color:#F3F5F4;color:#F3F5F4}
+
+  /* ===== Drone açılışı ===== */
+  .intro{display:none}
+  .intro-on .intro{display:block;height:620vh;position:relative}
+  .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
+    background:linear-gradient(180deg,#132A40 0%,#2A4A63 46%,#C98A5A 74%,#3B3A40 100%)}
+  .sky-night{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg,#060E16 0%,#0D1B26 55%,#1A2B38 100%)}
+  .stage-art{position:absolute;inset:0}
+  .scene{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(118vw,1180px);height:auto;max-height:96vh;overflow:visible}
+  .stage-fade{position:absolute;inset:0;background:#0D1B26;opacity:0;pointer-events:none}
+  .intro-title{position:absolute;left:0;right:0;bottom:16vh;text-align:center;padding:0 20px}
+  .it-small{font-size:15px;color:var(--sis);letter-spacing:.02em}
+  .it-big{font-family:var(--wide);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:clamp(26px,4.4vw,56px);line-height:1.05;margin-top:8px;text-wrap:balance}
+  .intro-hint{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);font-size:14px;color:var(--sis);padding-bottom:30px}
+  .intro-hint::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:22px;margin-left:-1px;background:linear-gradient(var(--pencere),transparent);animation:hint 1.6s ease-in-out infinite}
+  @keyframes hint{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+  .icaps{position:absolute;left:clamp(20px,5vw,64px);bottom:clamp(28px,9vh,96px);pointer-events:none}
+  .icap{position:absolute;left:0;bottom:0;width:min(80vw,520px)}
+  .icap b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(30px,5vw,64px);line-height:1;text-transform:uppercase}
+  .icap span{display:block;margin-top:10px;color:#DCE3E8;font-size:17px}
+  .skip{position:absolute;right:clamp(16px,4vw,48px);bottom:clamp(20px,5vh,48px);z-index:3;padding:10px 20px;font-size:15px;background:rgba(13,27,38,.6);border-color:rgba(255,255,255,.3);transition:opacity .3s}
+  .skip.gone{opacity:0;pointer-events:none}
+  .d-blade{animation:spin .12s linear infinite}
+  @keyframes spin{to{stroke-dashoffset:-60}}
+  .d-led{animation:blink 1.4s steps(2) infinite}
+  @keyframes blink{50%{opacity:.2}}
+  @media (max-width:700px){.scene{width:160vw}.intro-title{bottom:22vh}.icaps{bottom:96px}.skip{right:50%;transform:translateX(50%);bottom:22px}}
 </style>
 </head>
 <body>
 
+<section class="intro" id="intro" aria-label="Drone gezintisi">
+  <div class="stage">
+    <div class="sky-night" aria-hidden="true"></div>
+    <div class="stage-art"></div>
+    <div class="intro-title">
+      <p class="it-small">Norr Medya</p>
+      <p class="it-big">Mülkünüzü havadan anlatıyoruz</p>
+    </div>
+    <p class="intro-hint">Kaydırın</p>
+    <div class="icaps" aria-hidden="true">
+      <p class="icap"><b>Fotoğraf</b><span>İç ve dış mekan, Standart veya HDR</span></p>
+      <p class="icap"><b>Tanıtım videosu</b><span>Yatay, sinematik, iç ve dış çekim</span></p>
+      <p class="icap"><b>Drone</b><span>Mülkün ve çevresinin tamamı havadan</span></p>
+      <p class="icap"><b>Reels</b><span>Dikey, seslendirmeli satış videosu</span></p>
+    </div>
+    <div class="stage-fade" aria-hidden="true"></div>
+    <button type="button" class="skip" id="skipIntro">Gezintiyi geç</button>
+  </div>
+</section>
 <div class="top">
 <div class="top-bg" aria-hidden="true"></div>
 <div class="progress" id="progress" aria-hidden="true"></div>
@@ -383,6 +430,7 @@
 <script src="vendor/ScrollTrigger.min.js" defer></script>
 <script src="vendor/SplitText.min.js" defer></script>
 <script src="vendor/lenis.min.js" defer></script>
+<script src="intro.js" defer></script>
 <script>
 /* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin ===== */
 const AYAR = {
@@ -776,14 +824,19 @@ addEventListener("DOMContentLoaded", () => {
 
   // açılış: başlık satır satır, harfler alttan
   const h1 = document.querySelector(".shine");
-  document.fonts.ready.then(() => {
+  const heroIntro = () => {
     h1.classList.add("splitting");
     const sp = SplitText.create(h1, {type: "lines,chars", linesClass: "split-line"});
     gsap.set(".rise", {opacity: 1});
     gsap.timeline({onComplete: () => { sp.revert(); h1.classList.remove("splitting"); }})
       .from(sp.chars, {yPercent: 110, rotate: 4, duration: .9, ease: "power4.out", stagger: .018})
       .from(".hero p", {opacity: 0, y: 20, duration: .8, ease: "power3.out", stagger: .12}, "-=.55")
-      .from(".bar", {opacity: 0, y: -20, duration: .6, ease: "power2.out"}, "<");
+      ;
+  };
+  document.fonts.ready.then(() => {
+    if (document.documentElement.classList.contains("intro-on") && document.getElementById("intro").offsetHeight)
+      ScrollTrigger.create({trigger: ".top", start: "top 75%", once: true, onEnter: heroIntro});
+    else heroIntro();
   });
 
   // başlık fotoğrafı: kaydırdıkça yavaşça yaklaşır, yazı yukarı süzülür
