@@ -61,7 +61,6 @@
   .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#05090D}
   .shots{position:absolute;inset:0}
   .shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
-  .shots img:first-child{opacity:1}
   .stage::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,9,13,.32),rgba(5,9,13,.32)),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.6) 100%);pointer-events:none}
   .vf{position:absolute;inset:clamp(14px,3.5vw,44px);z-index:2;pointer-events:none;font-family:var(--mono);font-size:clamp(11px,1.1vw,14px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .vf .c{position:absolute;width:clamp(28px,4vw,56px);height:clamp(28px,4vw,56px);border:2.5px solid rgba(255,255,255,.9)}
@@ -91,6 +90,57 @@
   .skip.gone{opacity:0;pointer-events:none}
   .fadeout{position:absolute;inset:0;z-index:5;background:var(--gece);opacity:0;pointer-events:none}
   @media (max-width:600px){.vf .info span:nth-child(2),.vf .info span:nth-child(3){display:none}.skip{top:clamp(50px,9vh,70px);bottom:auto;right:28px;padding:8px 16px;font-size:14px}.hint{bottom:90px}.title-in h1{filter:blur(7px)}}
+
+
+  /* ===== Açılış dünyası: ekipman + arayüz katmanı ===== */
+  .world{position:absolute;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 50%,#132a3d 0%,#0a1620 55%,#05090D 100%)}
+  .world::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 30% 70%,rgba(242,183,91,.10),transparent 40%),radial-gradient(circle at 75% 25%,rgba(43,74,99,.55),transparent 45%)}
+  .wi{position:absolute;left:0;top:0;will-change:transform,opacity,filter;opacity:0}
+  .wi svg{display:block;width:100%;height:auto;overflow:visible}
+  .wi.eq svg{fill:none;stroke:var(--pencere);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px rgba(242,183,91,.35))}
+  .wi.eq .soft{stroke:rgba(242,183,91,.45)}
+  .wi.eq .rot{transform-box:fill-box;transform-origin:center;animation:spin .35s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .wi.dot{border-radius:50%;background:radial-gradient(circle,rgba(242,183,91,.55),rgba(242,183,91,0) 70%)}
+  .wi.dot.b{background:radial-gradient(circle,rgba(185,198,207,.35),rgba(185,198,207,0) 70%)}
+  .ui{font-family:var(--body);color:var(--kirec);background:rgba(20,39,58,.82);border:1px solid rgba(242,183,91,.28);border-radius:16px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-size:14px;line-height:1.3}
+  .ui small{display:block;color:var(--sis);font-size:12px}
+  .ui b{font-weight:600}
+  .ui .row{display:flex;align-items:center;gap:8px}
+  .ui .av{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--pencere),#ff7a59,var(--pencere));padding:2px}
+  .ui .av::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--gece-2)}
+  .ui .pic{height:150px;border-radius:10px;margin:10px 0;background:linear-gradient(180deg,#2B4A63 0%,#c9805a 62%,#F2B75B 63%,#14273A 64%,#0D1B26 100%)}
+  .ui .heart{width:18px;height:18px;fill:#FF4D4D}
+  .ui.reel{padding:8px;border-radius:22px}
+  .ui.reel .scr{position:relative;aspect-ratio:9/16;border-radius:16px;background:linear-gradient(160deg,#2B4A63,#0D1B26 60%,#3a2a1c);display:grid;place-items:center}
+  .ui.reel .scr svg{width:34%;fill:rgba(243,245,244,.9)}
+  .ui.reel .pb{position:absolute;left:10px;right:10px;bottom:10px;height:3px;border-radius:3px;background:rgba(255,255,255,.25);overflow:hidden}
+  .ui.reel .pb i{display:block;height:100%;background:var(--pencere);animation:pb 6s linear infinite;transform-origin:0 50%}
+  @keyframes pb{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .ui.chart b{font-family:var(--display);font-size:34px;font-weight:800;color:var(--pencere);line-height:1.1}
+  .ui.chart svg{margin-top:6px;width:100%;height:70px}
+  .ui.chart path{fill:none;stroke:var(--pencere);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;animation:draw 4s ease-in-out infinite}
+  @keyframes draw{0%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
+  .ui.pill{border-radius:999px;padding:10px 18px;white-space:nowrap}
+  .ui.pill svg{width:16px;height:16px;fill:none;stroke:#6EE07A;stroke-width:3}
+  .ui .live{width:9px;height:9px;border-radius:50%;background:#6EE07A;box-shadow:0 0 0 4px rgba(110,224,122,.2)}
+  .ui.bub{border-radius:18px 18px 18px 4px;max-width:none;white-space:nowrap}
+  .ui.ad .m{display:flex;gap:18px;margin-top:8px}
+  .ui.ad .m b{display:block;font-size:20px}
+  .ui .bars{display:flex;align-items:flex-end;gap:5px;height:46px;margin-top:10px}
+  .ui .bars i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(var(--pencere),rgba(242,183,91,.35));animation:bar 3s ease-in-out infinite alternate}
+  @keyframes bar{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+  .ui .bars i{transform-origin:50% 100%}
+  /* Sahne 04: büyük reklam paneli */
+  .adbig{position:absolute;z-index:2;background:rgba(20,39,58,.94);left:50%;top:44%;width:min(600px,88vw);transform:translate(-50%,-50%);opacity:0;pointer-events:none;padding:clamp(18px,2.4vw,28px);border-radius:22px}
+  .adbig .ab-h{display:flex;justify-content:space-between;align-items:center;color:var(--sis);font-size:13px}
+  .adbig .ab-h span:first-child{display:flex;align-items:center;gap:10px;color:var(--kirec);font-weight:600;font-size:15px}
+  .adbig .ab-m{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+  .adbig .ab-m b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(28px,4vw,46px);line-height:1.05;color:var(--kirec)}
+  .adbig .ab-m div:last-child b{color:var(--pencere)}
+  .adbig svg{display:block;width:100%;height:clamp(80px,12vw,130px);margin-top:14px}
+  .adbig .ln{fill:none;stroke:var(--pencere);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;vector-effect:non-scaling-stroke}
+  .adbig .area{fill:url(#abg);opacity:0}
 
   /* ===== Hero ===== */
   .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 clamp(56px,9vw,110px);overflow:hidden}
@@ -197,12 +247,23 @@
 <!-- Kamera vizörü açılışı -->
 <section class="intro" id="intro" aria-label="Açılış">
   <div class="stage">
+    <div class="world" id="world" aria-hidden="true"></div>
     <div class="shots" aria-hidden="true">
-      <img src="gayrimenkul/img/hero-moda.jpg" alt="">
       <img src="gayrimenkul/img/reels-bagdat.jpg" alt="">
       <img src="gayrimenkul/img/video-bina.jpg" alt="">
       <img src="gayrimenkul/img/g-site-havuz.jpg" alt="">
-      <img src="gayrimenkul/img/g-kadikoy.jpg" alt="">
+    </div>
+    <div class="ui adbig" id="adbig" aria-hidden="true">
+      <div class="ab-h"><span><i class="live"></i>Kampanya yayında</span><span>Son 7 gün</span></div>
+      <div class="ab-m">
+        <div><small>Erişim</small><b data-to="248600">0</b></div>
+        <div><small>Tıklama</small><b data-to="9450">0</b></div>
+        <div><small>Gelen mesaj</small><b data-to="312">0</b></div>
+      </div>
+      <svg viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="abg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B75B" stop-opacity=".35"/><stop offset="1" stop-color="#F2B75B" stop-opacity="0"/></linearGradient></defs>
+        <path class="area" d="M0 110 L0 100 C40 98 60 92 90 88 S140 90 170 74 S230 70 260 52 S330 38 360 22 L400 10 L400 120 L0 120Z"/>
+        <path class="ln" pathLength="1" d="M0 100 C40 98 60 92 90 88 S140 90 170 74 S230 70 260 52 S330 38 360 22 L400 10"/>
+      </svg>
     </div>
     <div class="vf" aria-hidden="true">
       <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
@@ -384,6 +445,7 @@
 <script src="gayrimenkul/vendor/ScrollTrigger.min.js" defer></script>
 <script src="gayrimenkul/vendor/SplitText.min.js" defer></script>
 <script src="gayrimenkul/vendor/lenis.min.js" defer></script>
+<script src="intro-world.js" defer></script>
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
 const REFERANSLAR = [
@@ -454,16 +516,32 @@ addEventListener("DOMContentLoaded", () => {
       .to("#hint", {opacity: 0, duration: .3}, .2)
       .to(".title-in", {opacity: 0, y: -40, duration: .6}, 1.6)
       .to(["#af", ".vf .focus"], {opacity: 0, duration: .4}, 1.6);
-    // sahneler: her sahnede başka bir çekim
+    // sahneler 01-03: çekimler; sahne 04: dünyaya geri dön, reklam paneli
     osd.forEach((o, i) => {
       const at = 2 + i * 1.3;
-      tl.to(shots[i + 1], {opacity: 1, duration: .5}, at)
-        .fromTo(shots[i + 1], {scale: 1.12}, {scale: 1, duration: 1.4}, at)
-        .to(o, {opacity: 1, y: 0, duration: .4, ease: "power2.out"}, at + .15)
+      if (shots[i]){
+        tl.to(shots[i], {opacity: 1, duration: .5}, at)
+          .fromTo(shots[i], {scale: 1.12}, {scale: 1, duration: 1.4}, at);
+      } else {
+        const nums = gsap.utils.toArray("#adbig [data-to]"), cnt = {v: 0};
+        tl.to(shots, {opacity: 0, duration: .5}, at)
+          .fromTo("#adbig", {opacity: 0, y: 50, scale: .9}, {opacity: 1, y: 0, scale: 1, duration: .6, ease: "power2.out"}, at + .1)
+          .fromTo("#adbig .ln", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: .9}, at + .35)
+          .to("#adbig .area", {opacity: 1, duration: .5}, at + .8)
+          .to(cnt, {v: 1, duration: .9, onUpdate: () => nums.forEach(n => n.textContent = Math.round(+n.dataset.to * cnt.v).toLocaleString("tr-TR"))}, at + .35);
+      }
+      tl.to(o, {opacity: 1, y: 0, duration: .4, ease: "power2.out"}, at + .15)
         .to(o, {opacity: 0, y: -26, duration: .35, ease: "power2.in"}, at + 1.05);
     });
+    // dünya: kaydırma kamerayı ileri taşır, fotoğraf tam kaplarken çizim durur
+    ScrollTrigger.create({trigger: "#intro", start: "top top", end: "bottom bottom", onUpdate: self => {
+      if (!window.introWorld) return;
+      introWorld.p = self.progress;
+      const t = tl.time(); introWorld.visible = t < 2.5 || t > 5.85;
+    }, onLeave: () => window.introWorld && (introWorld.visible = false), onEnterBack: () => window.introWorld && (introWorld.visible = true)});
     // vizör açılır, sayfaya geçiş
-    tl.to(".vf", {scale: 1.35, opacity: 0, duration: 1.2, ease: "power2.in"}, 7.4)
+    tl.to("#adbig", {opacity: 0, scale: 1.1, duration: .8, ease: "power2.in"}, 7.4)
+      .to(".vf", {scale: 1.35, opacity: 0, duration: 1.2, ease: "power2.in"}, 7.4)
       .to(".fadeout", {opacity: 1, duration: .8}, 8.1);
     // netleme kutusu yeşile dönsün
     ScrollTrigger.create({trigger: "#intro", start: "top top", end: "8% top", onLeave: () => $("#focus").classList.add("ok"), onEnterBack: () => $("#focus").classList.remove("ok")});
