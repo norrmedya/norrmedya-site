@@ -1,5 +1,507 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="utf-8"><title>Norr Medya</title>
-<meta http-equiv="refresh" content="0; url=gayrimenkul/">
-<link rel="canonical" href="gayrimenkul/"></head>
-<body><a href="gayrimenkul/">Gayrimenkul çekimi fiyat hesapla</a></body></html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norr Medya | Sosyal Medya, Prodüksiyon ve Reklam Ajansı · İstanbul</title>
+<meta name="description" content="Norr Medya: İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri.">
+<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-on")</script>
+<link rel="icon" href="gayrimenkul/favicon.png">
+<link rel="stylesheet" href="gayrimenkul/vendor/lenis.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /*
+    VOICE: kendinden emin, sade, iş bitiren bir prodüksiyon ekibi
+    IDEA: kayıt yapan bir kamera vizörü; site, kameranın gördüğü şey
+    PICTURE: kendi çekimlerimiz, vizör arayüzü (REC, zaman kodu, netleme köşeleri)
+    COLOUR/TYPE: gece mavisi + pencere sarısı (gayrimenkul sayfasıyla aynı), Archivo geniş başlık, Figtree gövde
+    LAYOUT: tam ekran açılış, sonra geniş bantlar halinde hizmetler, süreç, hakkımızda, SSS, iletişim
+  */
+  :root{
+    --gece:#0D1B26; --gece-2:#14273A; --ufuk:#2B4A63; --sis:#B9C6CF; --kirec:#F3F5F4; --pencere:#F2B75B; --rec:#FF4D4D;
+    --display:"Big Shoulders Display","Arial Narrow",sans-serif;
+    --wide:"Archivo","Arial Black",sans-serif;
+    --body:"Figtree",system-ui,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;min-width:0}
+  html{scroll-padding-top:96px}
+  body{background:var(--gece);color:var(--kirec);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+  a{color:inherit}
+  img{display:block;max-width:100%}
+  :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;border-radius:4px}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,40px)}
+  h2{font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(28px,4vw,48px);line-height:1.05;text-wrap:balance}
+  .lead{color:var(--sis);max-width:58ch;margin-top:14px;font-size:18px}
+  .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:999px;font-weight:600;text-decoration:none;border:1.5px solid var(--ufuk);transition:background .2s,border-color .2s,color .2s}
+  .btn.go{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
+  .btn:hover{border-color:var(--pencere)}
+  .btn.go:hover{background:#FFC877}
+  section.band{padding:clamp(72px,10vw,140px) 0}
+
+  /* ===== Üst menü ===== */
+  .progress{position:fixed;top:0;left:0;right:0;height:3px;background:var(--pencere);transform:scaleX(0);transform-origin:0 50%;z-index:60;pointer-events:none}
+  .bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);transition:background .35s,padding .35s,backdrop-filter .35s}
+  .intro-on:not(.past-intro) .bar{opacity:0;transform:translateY(-100%);pointer-events:none}
+  .bar{transition:background .35s,padding .35s,backdrop-filter .35s,opacity .4s,transform .4s}
+  .bar.scrolled{background:rgba(13,27,38,.72);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);padding-top:12px;padding-bottom:12px;box-shadow:0 1px 0 rgba(255,255,255,.06)}
+  .wordmark img{height:76px;width:auto;transition:height .35s}
+  .bar.scrolled .wordmark img{height:50px}
+  .bar nav{display:flex;align-items:center;gap:26px;font-size:15px}
+  .bar nav a{text-decoration:none;color:var(--sis)}
+  .bar nav a:hover{color:var(--kirec)}
+  .bar nav .btn{padding:10px 20px;color:var(--gece)}
+  @media (max-width:860px){.bar nav a:not(.btn){display:none}.wordmark img{height:58px}}
+
+  /* ===== Kamera vizörü açılışı ===== */
+  .intro{display:none}
+  .intro-on .intro{display:block;height:460vh;position:relative}
+  .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#05090D}
+  .shots{position:absolute;inset:0}
+  .shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+  .shots img:first-child{opacity:1}
+  .stage::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,9,13,.32),rgba(5,9,13,.32)),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.6) 100%);pointer-events:none}
+  .vf{position:absolute;inset:clamp(14px,3.5vw,44px);z-index:2;pointer-events:none;font-family:var(--mono);font-size:clamp(11px,1.1vw,14px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .vf .c{position:absolute;width:clamp(28px,4vw,56px);height:clamp(28px,4vw,56px);border:2.5px solid rgba(255,255,255,.9)}
+  .vf .tl{top:0;left:0;border-right:0;border-bottom:0}.vf .tr{top:0;right:0;border-left:0;border-bottom:0}
+  .vf .bl{bottom:0;left:0;border-right:0;border-top:0}.vf .br{bottom:0;right:0;border-left:0;border-top:0}
+  .vf .rec{position:absolute;top:clamp(10px,2vw,22px);left:clamp(44px,6vw,80px);display:flex;align-items:center;gap:8px}
+  .vf .rec i{width:11px;height:11px;border-radius:50%;background:var(--rec);animation:rec 1s steps(2) infinite}
+  @keyframes rec{50%{opacity:.15}}
+  .vf .tc{position:absolute;top:clamp(10px,2vw,22px);left:50%;transform:translateX(-50%);letter-spacing:.06em}
+  .vf .bat{position:absolute;top:clamp(10px,2vw,22px);right:clamp(44px,6vw,80px)}
+  .vf .info{position:absolute;bottom:clamp(10px,2vw,22px);left:clamp(44px,6vw,80px);right:clamp(44px,6vw,80px);display:flex;justify-content:space-between;gap:12px;opacity:.9}
+  .vf .focus{position:absolute;left:50%;top:50%;width:clamp(120px,16vw,220px);aspect-ratio:3/2;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.75)}
+  .vf .focus::before,.vf .focus::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.8)}
+  .vf .focus::before{width:14px;height:1.5px;margin:-.75px 0 0 -7px}.vf .focus::after{width:1.5px;height:14px;margin:-7px 0 0 -.75px}
+  .vf .focus.ok{border-color:#6EE07A}
+  .vf .af{position:absolute;left:50%;top:calc(50% + clamp(50px,7vw,90px));transform:translateX(-50%);font-size:12px;color:#6EE07A;opacity:0}
+  .title-in{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;padding:0 20px;pointer-events:none}
+  .title-in h1{font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(44px,9vw,128px);line-height:.95;letter-spacing:.01em;text-transform:uppercase;filter:blur(14px)}
+  .title-in p{margin-top:14px;font-size:clamp(15px,1.5vw,19px);color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.8)}
+  .title-in h1,.osd b{text-shadow:0 2px 30px rgba(0,0,0,.45)}
+  .osd{position:absolute;z-index:3;left:clamp(44px,8vw,120px);bottom:clamp(70px,14vh,140px);pointer-events:none}
+  .osd p{position:absolute;left:0;bottom:0;white-space:nowrap;opacity:0}
+  .osd small{display:block;font-family:var(--mono);font-size:13px;color:var(--pencere);margin-bottom:6px}
+  .osd b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(30px,5.4vw,72px);line-height:1;text-transform:uppercase}
+  .hint{position:absolute;z-index:3;left:50%;bottom:clamp(54px,9vh,90px);transform:translateX(-50%);font-size:14px;color:#E4EAEE}
+  .skip{position:absolute;z-index:4;right:clamp(28px,5vw,72px);bottom:clamp(76px,12vh,120px);padding:10px 20px;font:600 15px var(--body);color:var(--kirec);border-radius:999px;background:rgba(5,9,13,.55);border:1.5px solid rgba(255,255,255,.3);cursor:pointer}
+  .skip.gone{opacity:0;pointer-events:none}
+  .fadeout{position:absolute;inset:0;z-index:5;background:var(--gece);opacity:0;pointer-events:none}
+  @media (max-width:600px){.vf .info span:nth-child(2),.vf .info span:nth-child(3){display:none}.skip{top:clamp(50px,9vh,70px);bottom:auto;right:28px;padding:8px 16px;font-size:14px}.hint{bottom:90px}.title-in h1{filter:blur(7px)}}
+
+  /* ===== Hero ===== */
+  .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 clamp(56px,9vw,110px);overflow:hidden}
+  .hero-bg{position:absolute;inset:0;background:url(gayrimenkul/img/g-kadikoy.jpg) center/cover no-repeat;will-change:transform}
+  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(13,27,38,.6) 0%,rgba(13,27,38,.25) 35%,rgba(13,27,38,.75) 75%,var(--gece) 100%),linear-gradient(90deg,rgba(13,27,38,.75),transparent 70%)}
+  .hero .wrap{position:relative;z-index:2;width:100%}
+  .hero h2{font-size:clamp(32px,8.4vw,100px);line-height:.98;text-transform:uppercase;max-width:13ch}
+  .hero .lead{color:#DCE3E8;font-size:clamp(17px,1.6vw,20px)}
+  .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .facts{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,56px);margin-top:48px;color:var(--sis);font-size:15px}
+  .facts b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(34px,4vw,48px);line-height:1;color:var(--kirec)}
+
+  /* ===== Hizmetler ===== */
+  .svc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:44px}
+  .svc{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:420px;border-radius:16px;overflow:hidden;text-decoration:none;background:var(--gece-2);isolation:isolate}
+  .svc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .svc::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(13,27,38,.1) 20%,rgba(13,27,38,.92) 85%)}
+  .svc:hover img{transform:scale(1.05)}
+  .svc .in{padding:28px}
+  .svc h3{font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(22px,2.4vw,30px);line-height:1.1}
+  .svc p{color:#D5DDE3;margin-top:10px;max-width:46ch}
+  .svc ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  .svc li{font-size:13px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
+  .svc .more{display:inline-block;margin-top:18px;font-weight:600;color:var(--pencere)}
+  .svc.ads{background:linear-gradient(135deg,#183049 0%,#0F2131 100%)}
+  .svc.ads .chart{position:absolute;right:28px;top:28px;left:28px;height:46%;display:flex;align-items:flex-end;gap:10px;z-index:-1}
+  .svc.ads .chart span{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--pencere),rgba(242,183,91,.15))}
+  @media (max-width:760px){.svc-grid{grid-template-columns:1fr}.svc{min-height:360px}}
+
+  /* ===== Süreç ===== */
+  .steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px;counter-reset:s}
+  .steps li{position:relative;padding:26px 22px 26px;border-top:3px solid var(--ufuk)}
+  .steps li::before{counter-increment:s;content:counter(s,decimal-leading-zero);display:block;font-family:var(--display);font-weight:800;font-size:44px;line-height:1;color:var(--pencere);margin-bottom:14px}
+  .steps h3{font-size:19px;font-weight:600}
+  .steps p{color:var(--sis);font-size:16px;margin-top:8px}
+  .steps .line{position:absolute;top:-3px;left:0;height:3px;width:100%;background:var(--pencere);transform:scaleX(0);transform-origin:0 50%}
+  @media (max-width:860px){.steps{grid-template-columns:1fr 1fr}}
+  @media (max-width:520px){.steps{grid-template-columns:1fr}}
+
+  /* ===== Hakkımızda ===== */
+  .about{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:start}
+  .about .story p{color:#D5DDE3;font-size:18px;margin-top:18px;max-width:56ch}
+  .team{display:grid;gap:14px}
+  .person{display:flex;gap:18px;align-items:center;padding:20px;border-radius:14px;background:var(--gece-2);border:1px solid var(--ufuk)}
+  .avatar{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:22px;color:var(--gece);background:var(--pencere);overflow:hidden}
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .person b{display:block;font-size:19px}
+  .person span{color:var(--sis);font-size:15px}
+  .team .plus{color:var(--sis);font-size:15px;padding:4px 4px 0}
+  @media (max-width:860px){.about{grid-template-columns:1fr}}
+
+  /* ===== Referanslar ===== */
+  .refs[hidden]{display:none}
+  .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:36px}
+  .logos div{display:grid;place-items:center;height:96px;border-radius:12px;background:var(--gece-2);border:1px solid var(--ufuk);padding:18px}
+  .logos img{max-height:48px;width:auto;filter:grayscale(1) brightness(1.8);opacity:.8;transition:filter .3s,opacity .3s}
+  .logos div:hover img{filter:none;opacity:1}
+
+  /* ===== SSS ===== */
+  .faq{margin-top:36px;border-top:1px solid var(--ufuk);max-width:860px}
+  .faq details{border-bottom:1px solid var(--ufuk)}
+  .faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;padding:22px 0;font-size:19px;font-weight:600}
+  .faq summary::-webkit-details-marker{display:none}
+  .faq summary::after{content:"+";font-family:var(--display);font-size:30px;line-height:.8;color:var(--pencere);transition:transform .25s}
+  .faq details[open] summary::after{transform:rotate(45deg)}
+  .faq .a{color:var(--sis);padding:0 0 22px;max-width:70ch}
+  .faq .a a{color:var(--pencere)}
+
+  /* ===== İletişim ===== */
+  .cta{position:relative;overflow:hidden;border-radius:22px;padding:clamp(36px,6vw,80px);background:linear-gradient(135deg,#183049,#0F2131);border:1px solid var(--ufuk)}
+  .cta h2{font-size:clamp(30px,5vw,64px);text-transform:uppercase;max-width:14ch}
+  .cta .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+  .contact{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:34px;color:var(--sis)}
+  .contact a{color:var(--kirec);text-decoration:none;border-bottom:1px solid var(--ufuk)}
+  .contact a:hover{border-color:var(--pencere)}
+  footer{padding:40px 0 48px;color:var(--sis);font-size:14px}
+  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--ufuk);padding-top:28px}
+
+  /* ===== Hareket ===== */
+  .cursor{position:fixed;top:0;left:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;pointer-events:none;z-index:9999;opacity:0;
+    background:radial-gradient(circle,rgba(242,183,91,.55) 0%,rgba(242,183,91,.18) 45%,rgba(127,183,230,.08) 62%,transparent 72%);mix-blend-mode:screen;transition:width .25s,height .25s,margin .25s,opacity .3s}
+  .cursor.on{opacity:1}.cursor.big{width:76px;height:76px;margin:-38px 0 0 -38px}
+  .split-line{overflow:hidden;padding-bottom:.06em}
+  @media (hover:none),(prefers-reduced-motion:reduce){.cursor{display:none}}
+  @media (prefers-reduced-motion:reduce){.progress{display:none}.svc img{transition:none}}
+</style>
+</head>
+<body>
+<div class="progress" id="progress" aria-hidden="true"></div>
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+
+<header class="bar" id="bar">
+  <a class="wordmark" href="/" aria-label="Norr Medya ana sayfa"><img src="gayrimenkul/norr-logo.png" alt="Norr Medya" width="55" height="76"></a>
+  <nav aria-label="Ana menü">
+    <a href="#hizmetler">Hizmetler</a>
+    <a href="#surec">Süreç</a>
+    <a href="#hakkimizda">Hakkımızda</a>
+    <a href="#sss">SSS</a>
+    <a href="gayrimenkul/">Gayrimenkul</a>
+    <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">Teklif al</a>
+  </nav>
+</header>
+
+<!-- Kamera vizörü açılışı -->
+<section class="intro" id="intro" aria-label="Açılış">
+  <div class="stage">
+    <div class="shots" aria-hidden="true">
+      <img src="gayrimenkul/img/hero-moda.jpg" alt="">
+      <img src="gayrimenkul/img/reels-bagdat.jpg" alt="">
+      <img src="gayrimenkul/img/video-bina.jpg" alt="">
+      <img src="gayrimenkul/img/g-site-havuz.jpg" alt="">
+      <img src="gayrimenkul/img/g-kadikoy.jpg" alt="">
+    </div>
+    <div class="vf" aria-hidden="true">
+      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
+      <span class="rec"><i></i>REC</span>
+      <span class="tc" id="tc">00:00:00:00</span>
+      <span class="bat">▮▮▮▯ 78%</span>
+      <span class="focus" id="focus"></span>
+      <span class="af" id="af">AF ●</span>
+      <span class="info"><span>4K 25p</span><span>ISO 400</span><span>f/2.8</span><span>1/50</span></span>
+    </div>
+    <div class="title-in">
+      <div>
+        <h1 id="vfTitle">Norr Medya</h1>
+        <p>Sosyal medya · Prodüksiyon · Reklam · Gayrimenkul</p>
+      </div>
+    </div>
+    <div class="osd" aria-hidden="true">
+      <p><small>SAHNE 01</small><b>Sosyal medya</b></p>
+      <p><small>SAHNE 02</small><b>Prodüksiyon</b></p>
+      <p><small>SAHNE 03</small><b>Gayrimenkul</b></p>
+      <p><small>SAHNE 04</small><b>Reklam</b></p>
+    </div>
+    <p class="hint" id="hint">Kaydırın, netleyelim</p>
+    <button type="button" class="skip" id="skip">Açılışı geç</button>
+    <div class="fadeout" aria-hidden="true"></div>
+  </div>
+</section>
+
+<main>
+  <!-- Hero -->
+  <section class="hero" id="giris">
+    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="wrap">
+      <h2 id="heroTitle">Markanızı ekranda büyütüyoruz</h2>
+      <p class="lead">İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri. Fikirden yayına kadar tek ekip.</p>
+      <div class="ctas">
+        <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
+        <a class="btn" href="#hizmetler">Hizmetlerimiz</a>
+      </div>
+      <div class="facts">
+        <div><b data-count="2024">2024</b>Kuruluş</div>
+        <div><b data-count="4">4</b>Kişilik ekip</div>
+        <div><b>İstanbul</b>İki yakada çekim</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Hizmetler -->
+  <section class="band" id="hizmetler">
+    <div class="wrap">
+      <h2 class="rv">Hizmetlerimiz</h2>
+      <p class="lead rv">Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.</p>
+      <div class="svc-grid">
+        <a class="svc rv" href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <img src="gayrimenkul/img/reels-bagdat.jpg" alt="" loading="lazy">
+          <div class="in">
+            <h3>Sosyal medya yönetimi</h3>
+            <p>Hesaplarınızı planlı ve düzenli yönetiyoruz: içerik takvimi, paylaşımlar, hikayeler ve aylık rapor.</p>
+            <ul><li>İçerik planı</li><li>Reels</li><li>Hikaye</li><li>Raporlama</li></ul>
+            <span class="more">Teklif al</span>
+          </div>
+        </a>
+        <a class="svc rv" href="https://wa.me/905383132651?text=Merhaba%2C%20i%C3%A7erik%20prod%C3%BCksiyonu%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <img src="gayrimenkul/img/video-bina.jpg" alt="" loading="lazy">
+          <div class="in">
+            <h3>İçerik prodüksiyonu</h3>
+            <p>Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renk ve seslendirmeye kadar.</p>
+            <ul><li>Reels</li><li>Tanıtım filmi</li><li>Ürün çekimi</li><li>Drone</li></ul>
+            <span class="more">Teklif al</span>
+          </div>
+        </a>
+        <a class="svc rv" href="gayrimenkul/">
+          <img src="gayrimenkul/img/g-site-havuz.jpg" alt="" loading="lazy">
+          <div class="in">
+            <h3>Gayrimenkul çekimleri</h3>
+            <p>HDR fotoğraf, yatay tanıtım videosu, drone ve seslendirmeli satış Reels'i. Fiyatınızı sitemizde hemen hesaplayın.</p>
+            <ul><li>HDR fotoğraf</li><li>Drone</li><li>Satış Reels'i</li></ul>
+            <span class="more">Fiyat hesapla</span>
+          </div>
+        </a>
+        <a class="svc ads rv" href="https://wa.me/905383132651?text=Merhaba%2C%20Meta%20reklam%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <div class="chart" aria-hidden="true"><span style="height:28%"></span><span style="height:42%"></span><span style="height:36%"></span><span style="height:58%"></span><span style="height:71%"></span><span style="height:88%"></span></div>
+          <div class="in">
+            <h3>Meta reklam yönetimi</h3>
+            <p>Instagram ve Facebook reklamlarınızı kuruyor, hedefliyor ve sonuçlarına göre sürekli iyileştiriyoruz.</p>
+            <ul><li>Instagram</li><li>Facebook</li><li>Hedefleme</li><li>Raporlama</li></ul>
+            <span class="more">Teklif al</span>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Süreç -->
+  <section class="band" id="surec" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="rv">Nasıl çalışıyoruz</h2>
+      <p class="lead rv">Her işte aynı dört adım. Ne zaman ne olacağını baştan bilirsiniz.</p>
+      <ol class="steps">
+        <li class="rv"><span class="line"></span><h3>Tanışma</h3><p>Markanızı, hedefinizi ve sorununuzu dinliyoruz.</p></li>
+        <li class="rv"><span class="line"></span><h3>Plan</h3><p>İçerik takvimini, çekim listesini ve bütçeyi birlikte netleştiriyoruz.</p></li>
+        <li class="rv"><span class="line"></span><h3>Çekim ve üretim</h3><p>Çekiyor, kurguluyor, tasarlıyor ve onayınıza sunuyoruz.</p></li>
+        <li class="rv"><span class="line"></span><h3>Yayın ve rapor</h3><p>Yayınlıyor, sonuçları ölçüyor ve bir sonraki ayı buna göre planlıyoruz.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Hakkımızda -->
+  <section class="band" id="hakkimizda" style="padding-top:0">
+    <div class="wrap about">
+      <div class="story">
+        <h2 class="rv">İki kişiyle başladık</h2>
+        <p class="rv">Norr Medya'yı 25 Ocak 2024'te iki kişi olarak kurduk. İlk işimiz küçük sayfaları yönetmek ve gayrimenkul çekimleri yapmaktı. Zamanla farklı sektörlerden birçok işletmeyle çalıştık.</p>
+        <p class="rv">Her işte elimizden gelenin en iyisini yaptık ve her gün kendimizi geliştirdik. Bugün 4 kişilik bir ekibiz. Müşterilerimizi dinlemeyi, işlerini anlamayı ve sorunlarına çözüm üretmeyi önemsiyoruz.</p>
+      </div>
+      <div class="team">
+        <div class="person rv r"><span class="avatar">ET</span><div><b>Ege Turuca</b><span>Kurucu ortak · Prodüksiyon direktörü</span></div></div>
+        <div class="person rv r"><span class="avatar">İÖ</span><div><b>İsmail Emre Ödemiş</b><span>Kurucu ortak · Sosyal medya ve pazarlama direktörü</span></div></div>
+        <p class="plus rv r">Ekibimizde bu iki isimle birlikte toplam 4 kişi çalışıyor.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Referanslar: logolar REFERANSLAR listesine eklendiğinde görünür -->
+  <section class="band refs" id="referanslar" style="padding-top:0" hidden>
+    <div class="wrap">
+      <h2 class="rv">Birlikte çalıştığımız markalar</h2>
+      <div class="logos" id="logos"></div>
+    </div>
+  </section>
+
+  <!-- SSS -->
+  <section class="band" id="sss" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="rv">Sık sorulan sorular</h2>
+      <div class="faq rv">
+        <details><summary>Hangi bölgelerde çalışıyorsunuz?</summary>
+          <p class="a">İstanbul'un iki yakasında da çekim yapıyoruz. Ekibimiz Anadolu yakasında. Sosyal medya ve reklam yönetimini her şehirden müşterimiz için uzaktan yürütüyoruz.</p></details>
+        <details><summary>Sosyal medya yönetimi ne kadar?</summary>
+          <p class="a">Fiyat; hesap sayısına, aylık içerik adedine ve çekim ihtiyacına göre değişiyor. Kısa bir görüşmeden sonra size özel teklif hazırlıyoruz. <a href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20fiyat%C4%B1%20hakk%C4%B1nda%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan yazın</a>.</p></details>
+        <details><summary>Gayrimenkul çekimi fiyatını nasıl öğrenirim?</summary>
+          <p class="a"><a href="gayrimenkul/">Gayrimenkul sayfamızda</a> mülk tipini, metrekareyi ve istediğiniz hizmetleri seçerek fiyatı anında görebilirsiniz.</p></details>
+        <details><summary>Reklam bütçesi ücrete dahil mi?</summary>
+          <p class="a">Hayır. Reklam bütçesi doğrudan Meta'ya ödenir. Bizim ücretimiz reklamların kurulumu, yönetimi ve raporlanması içindir.</p></details>
+        <details><summary>İçerikler ne kadar sürede teslim edilir?</summary>
+          <p class="a">Gayrimenkul çekimlerinde standart teslim 3–5 iş günü. Diğer prodüksiyonlarda süre işin kapsamına göre planlama aşamasında belirlenir.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <!-- İletişim -->
+  <section class="band" id="iletisim" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta rv">
+        <h2>Markanızı birlikte büyütelim</h2>
+        <p class="lead">Ne yapmak istediğinizi kısaca yazın, size dönelim.</p>
+        <div class="ctas">
+          <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
+          <a class="btn" href="mailto:info@norrmedya.com">E-posta gönder</a>
+        </div>
+        <div class="contact">
+          <span>WhatsApp: <a href="https://wa.me/905383132651" target="_blank" rel="noopener">0538 313 26 51</a></span>
+          <span>E-posta: <a href="mailto:info@norrmedya.com">info@norrmedya.com</a></span>
+          <span>Instagram: <a href="https://instagram.com/norrmedya" target="_blank" rel="noopener">@norrmedya</a></span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Norr Medya · İstanbul</span>
+    <span><a href="gayrimenkul/">Gayrimenkul çekimi fiyat hesapla</a></span>
+  </div>
+</footer>
+
+<script src="gayrimenkul/vendor/gsap.min.js" defer></script>
+<script src="gayrimenkul/vendor/ScrollTrigger.min.js" defer></script>
+<script src="gayrimenkul/vendor/SplitText.min.js" defer></script>
+<script src="gayrimenkul/vendor/lenis.min.js" defer></script>
+<script>
+/* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
+const REFERANSLAR = [
+  // {ad: "Marka adı", logo: "assets/logos/marka.png"},
+];
+
+const $ = s => document.querySelector(s);
+const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// referanslar
+if (REFERANSLAR.length){
+  $("#logos").innerHTML = REFERANSLAR.map(r => `<div><img src="${r.logo}" alt="${r.ad}" loading="lazy"></div>`).join("");
+  $("#referanslar").hidden = false;
+}
+
+// üst menü + ilerleme çubuğu
+{
+  const bar = $("#bar"), pr = $("#progress");
+  const f = () => { const h = document.documentElement.scrollHeight - innerHeight; pr.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; bar.classList.toggle("scrolled", scrollY > 40); };
+  addEventListener("scroll", f, {passive:true}); f();
+}
+
+// vizör zaman kodu (25 fps)
+{
+  const tc = $("#tc"), t0 = performance.now(), p = n => String(n).padStart(2, "0");
+  (function tick(now){
+    const f = Math.floor((now - t0) / 40), s = Math.floor(f / 25);
+    tc.textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}:${p(f % 25)}`;
+    if ($("#intro").offsetHeight) requestAnimationFrame(tick);
+  })(t0);
+}
+
+// imleç ışığı
+if (matchMedia("(hover: hover)").matches && !az){
+  const c = $("#cursor"); let x = -100, y = -100, cx = -100, cy = -100;
+  addEventListener("pointermove", e => { x = e.clientX; y = e.clientY; c.classList.add("on"); c.classList.toggle("big", !!e.target.closest("a, button, summary")); }, {passive:true});
+  document.addEventListener("pointerleave", () => c.classList.remove("on"));
+  (function tick(){ cx += (x - cx) * .2; cy += (y - cy) * .2; c.style.transform = `translate(${cx}px,${cy}px)`; requestAnimationFrame(tick); })();
+}
+
+// SSS: aynı anda tek soru açık
+document.querySelectorAll(".faq details").forEach(d => d.addEventListener("toggle", () => {
+  if (d.open) document.querySelectorAll(".faq details").forEach(o => { if (o !== d) o.open = false; });
+}));
+
+/* ===== GSAP + Lenis ===== */
+addEventListener("DOMContentLoaded", () => {
+  const root = document.documentElement;
+  if (!window.gsap || !window.ScrollTrigger || az){ root.classList.remove("intro-on"); return; }
+  gsap.registerPlugin(ScrollTrigger, SplitText);
+
+  if (window.Lenis){
+    window.lenis = new Lenis({lerp: .1, anchors: {offset: -90}});
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  // ---- vizör açılışı ----
+  if (root.classList.contains("intro-on")){
+    const shots = gsap.utils.toArray(".shots img"), osd = gsap.utils.toArray(".osd p");
+    gsap.set(osd, {y: 26});
+    gsap.set(".vf .focus", {scale: 1.25});
+    const tl = gsap.timeline({defaults: {ease: "none"}, scrollTrigger: {trigger: "#intro", start: "top top", end: "bottom bottom", scrub: .7}});
+    tl.to("#vfTitle", {filter: "blur(0px)", duration: 1}, 0)                       // netleme
+      .to(".vf .focus", {scale: 1, duration: 1}, 0)
+      .to("#af", {opacity: 1, duration: .2}, .9)
+      .to("#hint", {opacity: 0, duration: .3}, .2)
+      .to(".title-in", {opacity: 0, y: -40, duration: .6}, 1.6)
+      .to(["#af", ".vf .focus"], {opacity: 0, duration: .4}, 1.6);
+    // sahneler: her sahnede başka bir çekim
+    osd.forEach((o, i) => {
+      const at = 2 + i * 1.3;
+      tl.to(shots[i + 1], {opacity: 1, duration: .5}, at)
+        .fromTo(shots[i + 1], {scale: 1.12}, {scale: 1, duration: 1.4}, at)
+        .to(o, {opacity: 1, y: 0, duration: .4, ease: "power2.out"}, at + .15)
+        .to(o, {opacity: 0, y: -26, duration: .35, ease: "power2.in"}, at + 1.05);
+    });
+    // vizör açılır, sayfaya geçiş
+    tl.to(".vf", {scale: 1.35, opacity: 0, duration: 1.2, ease: "power2.in"}, 7.4)
+      .to(".fadeout", {opacity: 1, duration: .8}, 8.1);
+    // netleme kutusu yeşile dönsün
+    ScrollTrigger.create({trigger: "#intro", start: "top top", end: "8% top", onLeave: () => $("#focus").classList.add("ok"), onEnterBack: () => $("#focus").classList.remove("ok")});
+    ScrollTrigger.create({trigger: "#intro", start: "bottom 15%", onEnter: () => root.classList.add("past-intro"), onLeaveBack: () => root.classList.remove("past-intro")});
+    const skip = $("#skip");
+    skip.addEventListener("click", () => window.lenis ? lenis.scrollTo("#giris", {offset: 0, duration: 1.2}) : $("#giris").scrollIntoView({behavior: "smooth"}));
+    ScrollTrigger.create({trigger: "#intro", start: "bottom 90%", onEnter: () => skip.classList.add("gone"), onLeaveBack: () => skip.classList.remove("gone")});
+  }
+
+  // ---- hero ----
+  const heroIn = () => {
+    const sp = SplitText.create("#heroTitle", {type: "lines,chars", linesClass: "split-line"});
+    gsap.timeline({onComplete: () => sp.revert()})
+      .from(sp.chars, {yPercent: 110, rotate: 4, duration: .9, ease: "power4.out", stagger: .016})
+      .from(".hero .lead, .hero .ctas, .hero .facts", {opacity: 0, y: 20, duration: .8, ease: "power3.out", stagger: .12}, "-=.55");
+    document.querySelectorAll("[data-count]").forEach(b => {
+      const n = +b.dataset.count, o = {v: n > 100 ? n - 12 : 0};
+      gsap.to(o, {v: n, duration: 1.4, ease: "power2.out", delay: .5, onUpdate: () => b.textContent = Math.round(o.v)});
+    });
+  };
+  document.fonts.ready.then(() => {
+    if (root.classList.contains("intro-on")) ScrollTrigger.create({trigger: "#giris", start: "top 70%", once: true, onEnter: heroIn});
+    else heroIn();
+  });
+  gsap.fromTo(".hero-bg", {scale: 1.08}, {scale: 1.18, yPercent: 8, ease: "none", scrollTrigger: {trigger: ".hero", start: "top bottom", end: "bottom top", scrub: true}});
+
+  // ---- kaydırınca beliren öğeler ----
+  const rv = gsap.utils.toArray(".rv");
+  rv.forEach(el => gsap.set(el, {opacity: 0, x: el.classList.contains("r") ? 40 : 0, y: el.classList.contains("r") ? 0 : 30}));
+  ScrollTrigger.batch(rv, {start: "top 88%", once: true,
+    onEnter: els => gsap.to(els, {opacity: 1, x: 0, y: 0, duration: .9, ease: "power3.out", stagger: .09, overwrite: true})});
+  // süreç çizgileri sırayla dolar
+  gsap.to(".steps .line", {scaleX: 1, ease: "none", stagger: .25, scrollTrigger: {trigger: ".steps", start: "top 80%", end: "bottom 55%", scrub: true}});
+  // reklam grafiği büyür
+  gsap.from(".svc.ads .chart span", {scaleY: 0, transformOrigin: "50% 100%", stagger: .08, duration: .8, ease: "power3.out", scrollTrigger: {trigger: ".svc.ads", start: "top 75%"}});
+
+  addEventListener("load", () => ScrollTrigger.refresh());
+});
+</script>
+</body>
+</html>
