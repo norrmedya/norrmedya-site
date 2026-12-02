@@ -61,7 +61,7 @@
   });
 
   // canlı sayaçlar
-  const likes = world.querySelectorAll("[data-like]"), fols = world.querySelectorAll("[data-fol]");
+  const likes = document.querySelectorAll("[data-like]"), fols = document.querySelectorAll("[data-fol]");
   let lk = 12480, fo = 1284;
   setInterval(() => {
     lk += 1 + Math.floor(Math.random() * 4); fo += Math.random() < .5 ? 1 : 0;

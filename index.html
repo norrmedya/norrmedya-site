@@ -106,7 +106,8 @@
   .ui{font-family:var(--body);color:var(--kirec);background:rgba(20,39,58,.82);border:1px solid rgba(242,183,91,.28);border-radius:16px;padding:14px 16px;box-shadow:0 20px 60px rgba(0,0,0,.45);font-size:14px;line-height:1.3}
   .ui small{display:block;color:var(--sis);font-size:12px}
   .ui b{font-weight:600}
-  .ui .row{display:flex;align-items:center;gap:8px}
+  .ui .row,.ui.row{display:flex;align-items:center;gap:8px}
+  .ui.chart b,.ui.chart svg{display:block}
   .ui .av{width:26px;height:26px;border-radius:50%;background:conic-gradient(var(--pencere),#ff7a59,var(--pencere));padding:2px}
   .ui .av::after{content:"";display:block;width:100%;height:100%;border-radius:50%;background:var(--gece-2)}
   .ui .pic{height:150px;border-radius:10px;margin:10px 0;background:linear-gradient(180deg,#2B4A63 0%,#c9805a 62%,#F2B75B 63%,#14273A 64%,#0D1B26 100%)}
@@ -123,7 +124,8 @@
   @keyframes draw{0%{stroke-dashoffset:1}55%,100%{stroke-dashoffset:0}}
   .ui.pill{border-radius:999px;padding:10px 18px;white-space:nowrap}
   .ui.pill svg{width:16px;height:16px;fill:none;stroke:#6EE07A;stroke-width:3}
-  .ui .live{width:9px;height:9px;border-radius:50%;background:#6EE07A;box-shadow:0 0 0 4px rgba(110,224,122,.2)}
+  .ui.pill svg.heart{fill:#FF4D4D;stroke:none}
+  .ui .live{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:#6EE07A;box-shadow:0 0 0 4px rgba(110,224,122,.2)}
   .ui.bub{border-radius:18px 18px 18px 4px;max-width:none;white-space:nowrap}
   .ui.ad .m{display:flex;gap:18px;margin-top:8px}
   .ui.ad .m b{display:block;font-size:20px}
@@ -132,7 +134,7 @@
   @keyframes bar{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
   .ui .bars i{transform-origin:50% 100%}
   /* Sahne 04: büyük reklam paneli */
-  .adbig{position:absolute;z-index:2;background:rgba(20,39,58,.94);left:50%;top:44%;width:min(600px,88vw);transform:translate(-50%,-50%);opacity:0;pointer-events:none;padding:clamp(18px,2.4vw,28px);border-radius:22px}
+  .adbig{background:rgba(20,39,58,.94);width:min(600px,88vw);padding:clamp(18px,2.4vw,28px);border-radius:22px}
   .adbig .ab-h{display:flex;justify-content:space-between;align-items:center;color:var(--sis);font-size:13px}
   .adbig .ab-h span:first-child{display:flex;align-items:center;gap:10px;color:var(--kirec);font-weight:600;font-size:15px}
   .adbig .ab-m{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
@@ -142,12 +144,83 @@
   .adbig .ln{fill:none;stroke:var(--pencere);stroke-width:3;stroke-linecap:round;stroke-dasharray:1;vector-effect:non-scaling-stroke}
   .adbig .area{fill:url(#abg);opacity:0}
 
+
+  /* ===== Çizim ortak ===== */
+  .eqs{display:block;fill:none;stroke:var(--pencere);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 10px rgba(242,183,91,.35));overflow:visible}
+  .eqs .soft{stroke:rgba(242,183,91,.45)}
+  .eqs .rot{transform-box:fill-box;transform-origin:center;animation:spin .35s linear infinite}
+  .eqs .recdot{fill:#FF4D4D;stroke:none;animation:rec 1s steps(2) infinite}
+  .hearts{position:absolute;inset:0;pointer-events:none}
+  .hearts svg{position:absolute;bottom:10%;width:22px;fill:#FF4D4D;opacity:0;animation:float 3.2s ease-out infinite}
+  @keyframes float{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-180px) scale(1.1);opacity:0}}
+  @keyframes bob{50%{transform:translateY(-10px)}}
+  .ui.phone{width:100%;border-radius:28px;padding:16px;border-color:rgba(242,183,91,.35)}
+  .ui.phone .pic{height:auto;aspect-ratio:4/5;background:linear-gradient(180deg,#1d3a55 0%,#2B4A63 30%,#c9805a 58%,#F2B75B 64%,#3a2a1c 65%,#14273A 82%,#0D1B26 100%)}
+  .ui .lines i{display:block;height:7px;border-radius:4px;background:rgba(185,198,207,.25);margin-top:7px}
+  .ui .lines i:last-child{width:60%}
+  .ui .fbtn{margin-left:auto;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;background:var(--pencere);color:var(--gece)}
+
+  /* ===== Açılış sahne panelleri ===== */
+  .scn{position:absolute;z-index:2;left:50%;top:44%;opacity:0;pointer-events:none}
+  #scn1{width:min(270px,62vw)}
+  #scn1 .n{position:absolute;white-space:nowrap}
+  #scn1 .n1{left:88%;top:16%}#scn1 .n2{right:88%;top:40%}#scn1 .n3{left:84%;top:64%}
+  @media (max-width:600px){#scn1 .n{font-size:12px;padding:7px 12px}#scn1 .n1{left:auto;right:-10%;top:-4%}#scn1 .n2{right:auto;left:-10%;top:44%}#scn1 .n3{left:auto;right:-10%;top:80%}}
+  #scn2{width:min(560px,84vw);text-align:center}
+  #scn2 .eqs{width:100%}
+  .edit{position:relative;margin-top:22px;padding:14px;text-align:left}
+  .edit .tr{position:relative;height:18px;margin-top:6px;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.04)}
+  .edit .tr span{position:absolute;top:0;bottom:0;display:flex;gap:4px;animation:slide 9s linear infinite}
+  .edit .tr i{display:block;height:100%;border-radius:3px;background:rgba(242,183,91,.75)}
+  .edit .tr.v i{background:rgba(110,160,200,.7)}.edit .tr.a i{background:rgba(110,224,122,.55)}
+  .edit .ph{position:absolute;left:38%;top:30px;bottom:10px;width:2px;background:#FF4D4D}
+  .edit .hd{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--sis)}
+  @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ===== Hero sahnesi ===== */
+  .hero-art{position:absolute;z-index:1;right:clamp(24px,5vw,90px);top:50%;width:min(300px,22vw);transform:translateY(-50%);pointer-events:none}
+  .hero-art > *{transform:translate(calc(var(--mx,0)*var(--d,10px)),calc(var(--my,0)*var(--d,10px)))}
+  .hero-art .glow{position:absolute;inset:-40%;background:radial-gradient(circle,rgba(242,183,91,.18),transparent 60%)}
+  .ha-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:14px 0 12px}
+  .ha-stats b{display:block;font-family:var(--display);font-size:24px;font-weight:800;line-height:1.1}
+  .ha-stats div:nth-child(2) b{color:var(--pencere)}
+  .ha-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+  .ha-grid i{aspect-ratio:1;border-radius:4px;background:var(--g)}
+  .ha-grid i:first-child{animation:newpost 3s ease-in-out infinite;box-shadow:0 0 0 2px var(--pencere)}
+  @keyframes newpost{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
+  .hero-art .c{position:absolute;white-space:nowrap}
+  .hero-art .c1{right:30%;top:-12%;--d:26px}.hero-art .c2{right:-20%;top:30%;width:170px;--d:32px}.hero-art .c3{right:70%;top:88%;--d:22px}.hero-art .c4{right:-14%;top:80%;--d:30px}
+  .hero-art .c > *{animation:bob 5s ease-in-out infinite}
+  .hero-art .c2 > *{animation-delay:-1.5s}.hero-art .c3 > *{animation-delay:-3s}.hero-art .c4 > *{animation-delay:-2.2s}
+  .hero-art .dr{position:absolute;width:90px;left:-30%;top:-14%;--d:44px}
+  .hero-art .dr svg{animation:bob 4s ease-in-out infinite}
+  .hero .wrap{z-index:3}
+  @media (max-width:1280px){.hero-art{width:min(300px,40vw);top:130px;transform:none;opacity:.3}.hero-art .c1,.hero-art .c3,.hero-art .dr{display:none}}
+  @media (max-width:600px){.hero-art{right:-30px;width:220px;top:90px}}
+
+  /* ===== Kart çizimleri ===== */
+  .svc.drawn{min-height:580px}
+  .svc .art{position:absolute;left:0;right:0;top:0;height:50%;z-index:-2;display:grid;place-items:center;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+  .svc:hover .art{transform:scale(1.04)}
+  .svc.drawn{background:radial-gradient(ellipse at 50% 30%,#1b3550,#0F2131 70%)}
+  .art-sm .feed{display:grid;grid-template-columns:repeat(3,64px);gap:6px;transform:rotate(-6deg)}
+  .art-sm .feed i{aspect-ratio:4/5;border-radius:6px;background:var(--g);opacity:0;animation:pop 6s ease-in-out infinite}
+  @keyframes pop{0%{opacity:0;transform:scale(.8)}10%,85%{opacity:1;transform:none}100%{opacity:0}}
+  .art-sm .pill{position:absolute;right:6%;bottom:6%}
+  .art-sm .hearts svg:nth-child(1){left:58%}.art-sm .hearts svg:nth-child(2){left:66%;animation-delay:-1.1s}.art-sm .hearts svg:nth-child(3){left:72%;animation-delay:-2.2s}
+  .art-pr .eqs{width:min(230px,52%);margin-bottom:60px}
+  .art-pr .edit{position:absolute;left:10%;right:10%;bottom:2%;padding:10px 12px;margin:0}
+  .art-pr .edit .ph{top:24px}
+  .art-ad .ui.ad{width:min(300px,76%)}
+  .art-ad .ui.ad .bars{height:70px}
+  .art-ad .pill{position:absolute;right:6%;bottom:4%}
+
   /* ===== Hero ===== */
   .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 clamp(56px,9vw,110px);overflow:hidden}
-  .hero-bg{position:absolute;inset:0;background:url(gayrimenkul/img/g-kadikoy.jpg) center/cover no-repeat;will-change:transform}
-  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(13,27,38,.6) 0%,rgba(13,27,38,.25) 35%,rgba(13,27,38,.75) 75%,var(--gece) 100%),linear-gradient(90deg,rgba(13,27,38,.75),transparent 70%)}
+  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse 60% 70% at 78% 45%,rgba(43,74,99,.45),transparent 70%),radial-gradient(ellipse 50% 50% at 10% 90%,rgba(242,183,91,.07),transparent 70%)}
   .hero .wrap{position:relative;z-index:2;width:100%}
   .hero h2{font-size:clamp(32px,8.4vw,100px);line-height:.98;text-transform:uppercase;max-width:13ch}
+  @media (min-width:1281px){.hero h2{font-size:clamp(32px,5.2vw,80px)}}
   .hero .lead{color:#DCE3E8;font-size:clamp(17px,1.6vw,20px)}
   .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
   .facts{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,56px);margin-top:48px;color:var(--sis);font-size:15px}
@@ -168,7 +241,7 @@
   .svc.ads{background:linear-gradient(135deg,#183049 0%,#0F2131 100%)}
   .svc.ads .chart{position:absolute;right:28px;top:28px;left:28px;height:46%;display:flex;align-items:flex-end;gap:10px;z-index:-1}
   .svc.ads .chart span{flex:1;border-radius:6px 6px 0 0;background:linear-gradient(180deg,var(--pencere),rgba(242,183,91,.15))}
-  @media (max-width:760px){.svc-grid{grid-template-columns:1fr}.svc{min-height:360px}}
+  @media (max-width:760px){.svc-grid{grid-template-columns:1fr}.svc{min-height:360px}.svc.drawn{min-height:540px}.svc .art{height:44%}}
 
   /* ===== Süreç ===== */
   .steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px;counter-reset:s}
@@ -249,11 +322,24 @@
   <div class="stage">
     <div class="world" id="world" aria-hidden="true"></div>
     <div class="shots" aria-hidden="true">
-      <img src="gayrimenkul/img/reels-bagdat.jpg" alt="">
-      <img src="gayrimenkul/img/video-bina.jpg" alt="">
       <img src="gayrimenkul/img/g-site-havuz.jpg" alt="">
     </div>
-    <div class="ui adbig" id="adbig" aria-hidden="true">
+    <div class="scn" id="scn1" aria-hidden="true">
+      <div class="ui phone"><div class="row"><i class="av"></i><b>markaniz</b><span class="fbtn">Takip et</span></div><div class="pic"></div><div class="row"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><b data-like>12.480</b> beğeni</div><div class="lines"><i></i><i></i></div></div>
+      <div class="hearts"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg></div>
+      <div class="ui pill n n1 row"><svg class="heart" style="width:16px" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg>+248 yeni beğeni</div>
+      <div class="ui pill n n2 row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>+86 takipçi</div>
+      <div class="ui bub n n3">Harika olmuş, nerede çekildi?</div>
+    </div>
+    <div class="scn" id="scn2" aria-hidden="true">
+      <svg class="eqs" viewBox="0 0 240 150"><rect x="30" y="40" width="110" height="70" rx="8"/><path d="M50 40 V24 H120 V40 M62 24 V14 H108 V24"/><rect x="140" y="52" width="34" height="46" rx="4"/><path d="M174 46 L214 30 V120 L174 104 Z"/><circle cx="64" cy="75" r="14" class="soft"/><path d="M30 118 H140 M60 110 V118 M110 110 V118"/><circle class="recdot" cx="128" cy="52" r="5"/></svg>
+      <div class="ui edit"><div class="hd"><span>Kurgu · Reels_v3</span><span>00:00:12:08</span></div>
+        <div class="tr v"><span><i style="width:90px"></i><i style="width:140px"></i><i style="width:60px"></i><i style="width:120px"></i><i style="width:90px"></i><i style="width:140px"></i><i style="width:60px"></i><i style="width:120px"></i></span></div>
+        <div class="tr"><span><i style="width:200px"></i><i style="width:110px"></i><i style="width:100px"></i><i style="width:200px"></i><i style="width:110px"></i><i style="width:100px"></i></span></div>
+        <div class="tr a"><span><i style="width:300px"></i><i style="width:120px"></i><i style="width:300px"></i><i style="width:120px"></i></span></div>
+        <i class="ph"></i></div>
+    </div>
+    <div class="ui scn adbig" id="adbig" aria-hidden="true">
       <div class="ab-h"><span><i class="live"></i>Kampanya yayında</span><span>Son 7 gün</span></div>
       <div class="ab-m">
         <div><small>Erişim</small><b data-to="248600">0</b></div>
@@ -295,7 +381,17 @@
 <main>
   <!-- Hero -->
   <section class="hero" id="giris">
-    <div class="hero-bg" aria-hidden="true"></div>
+    <div class="hero-art" id="heroArt" aria-hidden="true">
+      <div class="glow"></div>
+      <div class="dr"><svg class="eqs" viewBox="0 0 200 200"><path d="M80 80 L48 48 M120 80 L152 48 M80 120 L48 152 M120 120 L152 152"/><rect x="74" y="78" width="52" height="44" rx="14"/><circle cx="48" cy="48" r="30" class="soft"/><circle cx="152" cy="48" r="30" class="soft"/><circle cx="48" cy="152" r="30" class="soft"/><circle cx="152" cy="152" r="30" class="soft"/><path class="rot" d="M22 48 H74"/><path class="rot" d="M126 48 H178"/><path class="rot" d="M22 152 H74"/><path class="rot" d="M126 152 H178"/></svg></div>
+      <div class="ui phone" style="--d:12px"><div class="row"><i class="av"></i><div><b>markaniz</b><small>İstanbul</small></div><span class="fbtn">Takip et</span></div>
+        <div class="ha-stats"><div><b>128</b><small>gönderi</small></div><div><b id="haFol">1.240</b><small>takipçi</small></div><div><b>312</b><small>takip</small></div></div>
+        <div class="ha-grid"><i style="--g:linear-gradient(160deg,#F2B75B,#c9805a)"></i><i style="--g:linear-gradient(160deg,#2B4A63,#14273A)"></i><i style="--g:linear-gradient(200deg,#c9805a,#2B4A63)"></i><i style="--g:linear-gradient(160deg,#14273A,#F2B75B)"></i><i style="--g:linear-gradient(120deg,#3a2a1c,#c9805a)"></i><i style="--g:linear-gradient(160deg,#2B4A63,#F2B75B)"></i><i style="--g:linear-gradient(200deg,#F2B75B,#14273A)"></i><i style="--g:linear-gradient(160deg,#B9C6CF,#2B4A63)"></i><i style="--g:linear-gradient(120deg,#c9805a,#3a2a1c)"></i></div></div>
+      <div class="c c1"><div class="ui pill row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>+%184 etkileşim</div></div>
+      <div class="c c2"><div class="ui chart"><small>Erişim, bu ay</small><b>86,2 B</b><svg viewBox="0 0 200 70" preserveAspectRatio="none"><path pathLength="1" d="M2 62 C30 60 40 50 62 52 S96 40 118 34 S160 22 198 6"/></svg></div></div>
+      <div class="c c3"><div class="ui pill row"><i class="live"></i>Reklam yayında</div></div>
+      <div class="c c4"><div class="ui bub">Fiyat alabilir miyim?</div></div>
+    </div>
     <div class="wrap">
       <h2 id="heroTitle">Markanızı ekranda büyütüyoruz</h2>
       <p class="lead">İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri. Fikirden yayına kadar tek ekip.</p>
@@ -317,8 +413,8 @@
       <h2 class="rv">Hizmetlerimiz</h2>
       <p class="lead rv">Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.</p>
       <div class="svc-grid">
-        <a class="svc rv" href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
-          <img src="gayrimenkul/img/reels-bagdat.jpg" alt="" loading="lazy">
+        <a class="svc drawn rv" href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <div class="art art-sm" aria-hidden="true"><div class="feed"><i style="--g:linear-gradient(160deg,#F2B75B,#c9805a);animation-delay:0s"></i><i style="--g:linear-gradient(160deg,#2B4A63,#14273A);animation-delay:0.25s"></i><i style="--g:linear-gradient(200deg,#c9805a,#2B4A63);animation-delay:0.5s"></i><i style="--g:linear-gradient(160deg,#14273A,#F2B75B);animation-delay:0.75s"></i><i style="--g:linear-gradient(120deg,#3a2a1c,#c9805a);animation-delay:1s"></i><i style="--g:linear-gradient(160deg,#B9C6CF,#2B4A63);animation-delay:1.25s"></i></div><div class="ui pill pill row"><i class="live"></i>Salı 19:00 · paylaşım planlandı</div><div class="hearts"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg></div></div>
           <div class="in">
             <h3>Sosyal medya yönetimi</h3>
             <p>Hesaplarınızı planlı ve düzenli yönetiyoruz: içerik takvimi, paylaşımlar, hikayeler ve aylık rapor.</p>
@@ -326,8 +422,8 @@
             <span class="more">Teklif al</span>
           </div>
         </a>
-        <a class="svc rv" href="https://wa.me/905383132651?text=Merhaba%2C%20i%C3%A7erik%20prod%C3%BCksiyonu%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
-          <img src="gayrimenkul/img/video-bina.jpg" alt="" loading="lazy">
+        <a class="svc drawn rv" href="https://wa.me/905383132651?text=Merhaba%2C%20i%C3%A7erik%20prod%C3%BCksiyonu%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <div class="art art-pr" aria-hidden="true"><svg class="eqs" viewBox="0 0 240 150"><rect x="30" y="40" width="110" height="70" rx="8"/><path d="M50 40 V24 H120 V40 M62 24 V14 H108 V24"/><rect x="140" y="52" width="34" height="46" rx="4"/><path d="M174 46 L214 30 V120 L174 104 Z"/><circle cx="64" cy="75" r="14" class="soft"/><path d="M30 118 H140 M60 110 V118 M110 110 V118"/><circle class="recdot" cx="128" cy="52" r="5"/></svg><div class="ui edit"><div class="tr v"><span><i style="width:60px"></i><i style="width:100px"></i><i style="width:40px"></i><i style="width:80px"></i><i style="width:60px"></i><i style="width:100px"></i><i style="width:40px"></i><i style="width:80px"></i></span></div><div class="tr a"><span><i style="width:160px"></i><i style="width:70px"></i><i style="width:160px"></i><i style="width:70px"></i></span></div><i class="ph"></i></div></div>
           <div class="in">
             <h3>İçerik prodüksiyonu</h3>
             <p>Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renk ve seslendirmeye kadar.</p>
@@ -344,8 +440,8 @@
             <span class="more">Fiyat hesapla</span>
           </div>
         </a>
-        <a class="svc ads rv" href="https://wa.me/905383132651?text=Merhaba%2C%20Meta%20reklam%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
-          <div class="chart" aria-hidden="true"><span style="height:28%"></span><span style="height:42%"></span><span style="height:36%"></span><span style="height:58%"></span><span style="height:71%"></span><span style="height:88%"></span></div>
+        <a class="svc drawn ads rv" href="https://wa.me/905383132651?text=Merhaba%2C%20Meta%20reklam%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+          <div class="art art-ad" aria-hidden="true"><div class="ui ad"><small>Kampanya · yayında</small><div class="m"><span><small>Erişim</small><b>86,2 B</b></span><span><small>Gelen mesaj</small><b style="color:var(--pencere)">312</b></span></div><div class="bars"><i style="height:30%"></i><i style="height:45%;animation-delay:-.6s"></i><i style="height:40%;animation-delay:-1.2s"></i><i style="height:62%;animation-delay:-.3s"></i><i style="height:70%;animation-delay:-1.8s"></i><i style="height:86%;animation-delay:-.9s"></i><i style="height:100%;animation-delay:-2.2s"></i></div></div><div class="ui pill pill row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>Tıklama maliyeti %32 düştü</div></div>
           <div class="in">
             <h3>Meta reklam yönetimi</h3>
             <p>Instagram ve Facebook reklamlarınızı kuruyor, hedefliyor ve sonuçlarına göre sürekli iyileştiriyoruz.</p>
@@ -516,28 +612,32 @@ addEventListener("DOMContentLoaded", () => {
       .to("#hint", {opacity: 0, duration: .3}, .2)
       .to(".title-in", {opacity: 0, y: -40, duration: .6}, 1.6)
       .to(["#af", ".vf .focus"], {opacity: 0, duration: .4}, 1.6);
-    // sahneler 01-03: çekimler; sahne 04: dünyaya geri dön, reklam paneli
+    // sahneler: 01 sosyal medya, 02 prodüksiyon (çizim), 03 gayrimenkul (gerçek çekim), 04 reklam (panel)
+    const scenes = ["#scn1", "#scn2", shots[0], "#adbig"];
     osd.forEach((o, i) => {
-      const at = 2 + i * 1.3;
-      if (shots[i]){
-        tl.to(shots[i], {opacity: 1, duration: .5}, at)
-          .fromTo(shots[i], {scale: 1.12}, {scale: 1, duration: 1.4}, at);
+      const at = 2 + i * 1.3, el = scenes[i], prev = scenes[i - 1];
+      if (prev) tl.to(prev, {opacity: 0, duration: .4}, at);
+      if (el.tagName === "IMG"){
+        tl.to(el, {opacity: 1, duration: .5}, at).fromTo(el, {scale: 1.12}, {scale: 1, duration: 1.4}, at);
       } else {
+        tl.fromTo(el, {opacity: 0, yPercent: -40, scale: .9}, {opacity: 1, yPercent: -50, scale: 1, duration: .6, ease: "power2.out"}, at + .1);
+      }
+      if (i === 0) tl.fromTo("#scn1 .n", {opacity: 0, x: -20}, {opacity: 1, x: 0, stagger: .15, duration: .3}, at + .35);
+      if (el === "#adbig"){
         const nums = gsap.utils.toArray("#adbig [data-to]"), cnt = {v: 0};
-        tl.to(shots, {opacity: 0, duration: .5}, at)
-          .fromTo("#adbig", {opacity: 0, y: 50, scale: .9}, {opacity: 1, y: 0, scale: 1, duration: .6, ease: "power2.out"}, at + .1)
-          .fromTo("#adbig .ln", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: .9}, at + .35)
+        tl.fromTo("#adbig .ln", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: .9}, at + .35)
           .to("#adbig .area", {opacity: 1, duration: .5}, at + .8)
           .to(cnt, {v: 1, duration: .9, onUpdate: () => nums.forEach(n => n.textContent = Math.round(+n.dataset.to * cnt.v).toLocaleString("tr-TR"))}, at + .35);
       }
       tl.to(o, {opacity: 1, y: 0, duration: .4, ease: "power2.out"}, at + .15)
         .to(o, {opacity: 0, y: -26, duration: .35, ease: "power2.in"}, at + 1.05);
     });
+    gsap.set(".scn", {xPercent: -50, yPercent: -50});
     // dünya: kaydırma kamerayı ileri taşır, fotoğraf tam kaplarken çizim durur
     ScrollTrigger.create({trigger: "#intro", start: "top top", end: "bottom bottom", onUpdate: self => {
       if (!window.introWorld) return;
       introWorld.p = self.progress;
-      const t = tl.time(); introWorld.visible = t < 2.5 || t > 5.85;
+      const t = tl.time(); introWorld.visible = !(t > 5.0 && t < 5.85);
     }, onLeave: () => window.introWorld && (introWorld.visible = false), onEnterBack: () => window.introWorld && (introWorld.visible = true)});
     // vizör açılır, sayfaya geçiş
     tl.to("#adbig", {opacity: 0, scale: 1.1, duration: .8, ease: "power2.in"}, 7.4)
@@ -566,7 +666,11 @@ addEventListener("DOMContentLoaded", () => {
     if (root.classList.contains("intro-on")) ScrollTrigger.create({trigger: "#giris", start: "top 70%", once: true, onEnter: heroIn});
     else heroIn();
   });
-  gsap.fromTo(".hero-bg", {scale: 1.08}, {scale: 1.18, yPercent: 8, ease: "none", scrollTrigger: {trigger: ".hero", start: "top bottom", end: "bottom top", scrub: true}});
+  gsap.from("#heroArt > *", {opacity: 0, y: 40, duration: 1, stagger: .1, ease: "power3.out", scrollTrigger: {trigger: ".hero", start: "top 60%"}});
+  { const f = {v: 1240}, el = $("#haFol");
+    gsap.to(f, {v: 48600, duration: 3, ease: "power2.out", scrollTrigger: {trigger: ".hero", start: "top 60%"}, onUpdate: () => el.textContent = Math.round(f.v).toLocaleString("tr-TR"),
+      onComplete: () => setInterval(() => { f.v += 1 + Math.floor(Math.random() * 5); el.textContent = Math.round(f.v).toLocaleString("tr-TR"); }, 1100)}); }
+  if (matchMedia("(hover: hover)").matches){ const art = $("#heroArt"); addEventListener("pointermove", e => { art.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); art.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); }, {passive: true}); }
 
   // ---- kaydırınca beliren öğeler ----
   const rv = gsap.utils.toArray(".rv");
@@ -576,7 +680,6 @@ addEventListener("DOMContentLoaded", () => {
   // süreç çizgileri sırayla dolar
   gsap.to(".steps .line", {scaleX: 1, ease: "none", stagger: .25, scrollTrigger: {trigger: ".steps", start: "top 80%", end: "bottom 55%", scrub: true}});
   // reklam grafiği büyür
-  gsap.from(".svc.ads .chart span", {scaleY: 0, transformOrigin: "50% 100%", stagger: .08, duration: .8, ease: "power3.out", scrollTrigger: {trigger: ".svc.ads", start: "top 75%"}});
 
   addEventListener("load", () => ScrollTrigger.refresh());
 });
