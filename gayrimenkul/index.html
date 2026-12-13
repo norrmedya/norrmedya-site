@@ -304,7 +304,7 @@
   .intro-title{position:absolute;left:0;right:0;bottom:16vh;text-align:center;padding:0 20px}
   .it-small{font-size:15px;color:var(--sis);letter-spacing:.02em}
   .it-big{font-family:var(--wide);font-stretch:125%;font-weight:800;text-transform:uppercase;font-size:clamp(26px,4.4vw,56px);line-height:1.05;margin-top:8px;text-wrap:balance}
-  .intro-hint{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);font-size:14px;color:var(--sis);padding-bottom:30px}
+  .intro-hint{position:absolute;left:50%;bottom:5vh;transform:translateX(-50%);font-size:16px;color:var(--kirec);padding-bottom:30px;white-space:nowrap}
   .intro-hint::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:22px;margin-left:-1px;background:linear-gradient(var(--pencere),transparent);animation:hint 1.6s ease-in-out infinite}
   @keyframes hint{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
   .icaps{position:absolute;left:clamp(20px,5vw,64px);bottom:clamp(28px,9vh,96px);pointer-events:none}
@@ -318,6 +318,13 @@
   .d-led{animation:blink 1.4s steps(2) infinite}
   @keyframes blink{50%{opacity:.2}}
   @media (max-width:700px){.scene{width:160vw}.intro-title{bottom:22vh}.icaps{bottom:96px}.skip{right:50%;transform:translateX(50%);bottom:22px}}
+
+  /* Büyük "Siteye geç" düğmesi (bilgisayar) */
+  .skip.big{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;font:700 19px/1 var(--body,"Figtree"),system-ui,sans-serif;color:#0D1B26;background:#F2B75B;border:0;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.45);cursor:pointer;transition:opacity .3s,transform .2s,background .2s}
+  .skip.big:hover{background:#FFC877;transform:translateY(-2px)}
+  .skip.big:focus-visible{outline:3px solid #F3F5F4;outline-offset:4px}
+  .skip.big svg{animation:skipnudge 1.6s ease-in-out infinite}
+  @keyframes skipnudge{50%{transform:translateY(4px)}}
 </style>
 </head>
 <body>
@@ -330,7 +337,7 @@
       <p class="it-small">Norr Medya</p>
       <p class="it-big">Mülkünüzü havadan anlatıyoruz</p>
     </div>
-    <p class="intro-hint">Kaydırın</p>
+    <p class="intro-hint">Fare tekerleğiyle aşağı kaydırın ya da sağ alttaki düğmeye basın</p>
     <div class="icaps" aria-hidden="true">
       <p class="icap"><b>Fotoğraf</b><span>İç ve dış mekan, Standart veya HDR</span></p>
       <p class="icap"><b>Tanıtım videosu</b><span>Yatay, sinematik, iç ve dış çekim</span></p>
@@ -338,7 +345,7 @@
       <p class="icap"><b>Reels</b><span>Dikey, seslendirmeli satış videosu</span></p>
     </div>
     <div class="stage-fade" aria-hidden="true"></div>
-    <button type="button" class="skip" id="skipIntro">Gezintiyi geç</button>
+    <button type="button" class="skip big" id="skipIntro">Siteye geç <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
   </div>
 </section>
 <div class="top">

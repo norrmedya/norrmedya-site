@@ -105,7 +105,7 @@
   .osd p{position:absolute;left:0;bottom:0;white-space:nowrap;opacity:0}
   .osd small{display:block;font-family:var(--mono);font-size:13px;color:var(--pencere);margin-bottom:6px}
   .osd b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(30px,5.4vw,72px);line-height:1;text-transform:uppercase}
-  .hint{position:absolute;z-index:3;left:50%;bottom:clamp(54px,9vh,90px);transform:translateX(-50%);font-size:14px;color:#E4EAEE}
+  .hint{position:absolute;z-index:3;left:50%;bottom:clamp(108px,15vh,140px);transform:translateX(-50%);font-size:16px;color:#E4EAEE;white-space:nowrap}
   .skip{position:absolute;z-index:4;right:clamp(28px,5vw,72px);bottom:clamp(76px,12vh,120px);padding:10px 20px;font:600 15px var(--body);color:var(--kirec);border-radius:999px;background:rgba(5,9,13,.55);border:1.5px solid rgba(255,255,255,.3);cursor:pointer}
   .skip.gone{opacity:0;pointer-events:none}
   .fadeout{position:absolute;inset:0;z-index:5;background:var(--gece);opacity:0;pointer-events:none}
@@ -333,6 +333,13 @@
   .split-line{overflow:hidden;padding-bottom:.06em}
   @media (hover:none),(prefers-reduced-motion:reduce){.cursor{display:none}}
   @media (prefers-reduced-motion:reduce){.progress{display:none}.svc img{transition:none}}
+
+  /* Büyük "Siteye geç" düğmesi (bilgisayar) */
+  .skip.big{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;font:700 19px/1 var(--body,"Figtree"),system-ui,sans-serif;color:#0D1B26;background:#F2B75B;border:0;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.45);cursor:pointer;transition:opacity .3s,transform .2s,background .2s}
+  .skip.big:hover{background:#FFC877;transform:translateY(-2px)}
+  .skip.big:focus-visible{outline:3px solid #F3F5F4;outline-offset:4px}
+  .skip.big svg{animation:skipnudge 1.6s ease-in-out infinite}
+  @keyframes skipnudge{50%{transform:translateY(4px)}}
 </style>
 </head>
 <body>
@@ -407,8 +414,8 @@
       <p><small>SAHNE 03</small><b>Gayrimenkul</b></p>
       <p><small>SAHNE 04</small><b>Reklam</b></p>
     </div>
-    <p class="hint" id="hint">Kaydırın, netleyelim</p>
-    <button type="button" class="skip" id="skip">Açılışı geç</button>
+    <p class="hint" id="hint">Fare tekerleğiyle aşağı kaydırın ya da sağ alttaki düğmeye basın</p>
+    <button type="button" class="skip big" id="skip">Siteye geç <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
     <div class="fadeout" aria-hidden="true"></div>
   </div>
 </section>
