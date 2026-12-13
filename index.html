@@ -340,6 +340,16 @@
   .skip.big:focus-visible{outline:3px solid #F3F5F4;outline-offset:4px}
   .skip.big svg{animation:skipnudge 1.6s ease-in-out infinite}
   @keyframes skipnudge{50%{transform:translateY(4px)}}
+
+  /* "Siteye geç": ortada, neon parlama */
+  .skip.big{left:50%;right:auto;transform:translateX(-50%);
+    box-shadow:0 0 0 2px rgba(255,214,140,.9),0 0 14px rgba(242,183,91,.95),0 0 36px rgba(242,183,91,.75),0 0 80px rgba(242,183,91,.45);
+    text-shadow:0 0 1px rgba(13,27,38,.4);animation:neon 2.2s ease-in-out infinite}
+  .skip.big:hover{transform:translate(-50%,-2px);background:#FFC877}
+  @keyframes neon{50%{box-shadow:0 0 0 2px rgba(255,224,160,1),0 0 22px rgba(242,183,91,1),0 0 56px rgba(242,183,91,.9),0 0 120px rgba(242,183,91,.6)}}
+  @media (prefers-reduced-motion:reduce){.skip.big,.skip.big svg{animation:none}}
+  .skip.big{bottom:clamp(96px,13vh,124px)}
+  .hint{bottom:clamp(176px,23vh,206px)!important}
 </style>
 </head>
 <body>
@@ -414,7 +424,7 @@
       <p><small>SAHNE 03</small><b>Gayrimenkul</b></p>
       <p><small>SAHNE 04</small><b>Reklam</b></p>
     </div>
-    <p class="hint" id="hint">Fare tekerleğiyle aşağı kaydırın ya da sağ alttaki düğmeye basın</p>
+    <p class="hint" id="hint">Fare tekerleğiyle aşağı kaydırın ya da aşağıdaki düğmeye basın</p>
     <button type="button" class="skip big" id="skip">Siteye geç <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
     <div class="fadeout" aria-hidden="true"></div>
   </div>

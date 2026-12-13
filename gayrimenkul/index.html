@@ -325,6 +325,17 @@
   .skip.big:focus-visible{outline:3px solid #F3F5F4;outline-offset:4px}
   .skip.big svg{animation:skipnudge 1.6s ease-in-out infinite}
   @keyframes skipnudge{50%{transform:translateY(4px)}}
+
+  /* "Siteye geç": ortada, neon parlama */
+  .skip.big{left:50%;right:auto;transform:translateX(-50%);
+    box-shadow:0 0 0 2px rgba(255,214,140,.9),0 0 14px rgba(242,183,91,.95),0 0 36px rgba(242,183,91,.75),0 0 80px rgba(242,183,91,.45);
+    text-shadow:0 0 1px rgba(13,27,38,.4);animation:neon 2.2s ease-in-out infinite}
+  .skip.big:hover{transform:translate(-50%,-2px);background:#FFC877}
+  @keyframes neon{50%{box-shadow:0 0 0 2px rgba(255,224,160,1),0 0 22px rgba(242,183,91,1),0 0 56px rgba(242,183,91,.9),0 0 120px rgba(242,183,91,.6)}}
+  @media (prefers-reduced-motion:reduce){.skip.big,.skip.big svg{animation:none}}
+  .skip.big{bottom:calc(2.5vh + 34px)}
+  .intro-hint{bottom:2.5vh!important;padding-bottom:0!important;font-size:15px!important}
+  .intro-hint::after{display:none}
 </style>
 </head>
 <body>
@@ -337,7 +348,7 @@
       <p class="it-small">Norr Medya</p>
       <p class="it-big">Mülkünüzü havadan anlatıyoruz</p>
     </div>
-    <p class="intro-hint">Fare tekerleğiyle aşağı kaydırın ya da sağ alttaki düğmeye basın</p>
+    <p class="intro-hint">Fare tekerleğiyle aşağı kaydırın ya da yukarıdaki düğmeye basın</p>
     <div class="icaps" aria-hidden="true">
       <p class="icap"><b>Fotoğraf</b><span>İç ve dış mekan, Standart veya HDR</span></p>
       <p class="icap"><b>Tanıtım videosu</b><span>Yatay, sinematik, iç ve dış çekim</span></p>
