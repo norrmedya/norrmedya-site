@@ -729,6 +729,9 @@ function heroSlider(g){
   hs.addEventListener("focusout", e => { if (!hs.contains(e.relatedTarget)) pause(false); });
   document.addEventListener("visibilitychange", () => pause(document.hidden));
   addEventListener("resize", () => place(true));
+  // hizmet sayfasından "Ana sayfaya dön" ile gelindiyse o hizmetin slaytı açık başlar
+  { const k = SLAYTLAR.findIndex(x => x.sayfa === (new URLSearchParams(location.search).get("hizmet") || "") + "/");
+    if (k > 0){ cur = k; setText(SLAYTLAR[k], false); $("#hsNum").textContent = pad(k); bgs.forEach((b, i) => b.classList.toggle("on", i === k)); } }
   place(true);
   if (g){
     g.from("#hsTitle .lt", {yPercent: 110, duration: 1, ease: "power4.out", stagger: .08, delay: .2});

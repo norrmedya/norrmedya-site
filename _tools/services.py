@@ -73,10 +73,11 @@ def card(slug, d):
     return (f'<a href="{url}"><img src="/assets/slider/{d["foto"]}-k.webp" alt="" loading="lazy">'
             f'<span><small>{d["kart"]}</small><b>{"<br>".join(d["baslik"])}</b></span></a>')
 
-def hero(crumbs, etiket, baslik, lead, foto, alt, ctas):
+def hero(crumbs, etiket, baslik, lead, foto, alt, ctas, back="/#giris"):
     return f'''<section class="svh">
   {pic(foto, alt, True)}
   <div class="svh-in">
+    <a class="backhome" href="{back}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Ana sayfaya dön</a>
     {crumbs_html(crumbs)}
     <p class="svh-label">{etiket}</p>
     <h1>{"<br>".join(baslik)}</h1>
@@ -93,7 +94,7 @@ for slug, d in SERVICES.items():
     others = "".join(card(k, v) for k, v in SERVICES.items() if k != slug) + card("gayrimenkul", GM)
     ctas = (f'<a class="btn go" href="{wa(d["wa"])}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a>'
             f'<a class="btn" href="tel:{TEL}">{TEL_TXT}</a>')
-    body = hero(crumbs, d["etiket"], d["baslik"], d["lead"], d["foto"], d["alt"], ctas) + f'''
+    body = hero(crumbs, d["etiket"], d["baslik"], d["lead"], d["foto"], d["alt"], ctas, back=f"/?hizmet={slug}#giris") + f'''
 <section class="sec">
   <h2>Neler yapıyoruz</h2>
   <div class="items">{"".join(f"<article><h3>{a}</h3><p>{b}</p></article>" for a, b in d["items"])}</div>
@@ -129,7 +130,7 @@ allcards = "".join(card(k, v) for k, v in SERVICES.items()) + card("gayrimenkul"
 body = hero(crumbs, "Tek ekip, dört hizmet", ["Tüm", "hizmetlerimiz"],
             "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.",
             "drone", "Tarlalar arasında bahçeli iki villanın havadan fotoğrafı, Norr Medya drone çekimi",
-            f'<a class="btn go" href="{wa("Merhaba Norr Medya, teklif almak istiyorum.")}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>') + f'''
+            f'<a class="btn go" href="{wa("Merhaba Norr Medya, teklif almak istiyorum.")}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>', back="/?hizmet=hizmetler#giris") + f'''
 <section class="sec">
   <h2>Hizmetler</h2>
   <p class="lead">Detayları görmek için bir hizmete tıklayın.</p>
