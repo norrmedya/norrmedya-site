@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gayrimenkul Çekimi Fiyat Hesapla | Norr Medya</title>
 <meta name="description" content="İstanbul'da gayrimenkul fotoğraf, video, drone ve Reels çekimi. Mülkünüzü seçin, fiyatı anında görün, WhatsApp'tan teklif alın.">
-<script>if(!matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("intro-on")</script>
+<script>/* açılış animasyonu yalnızca bilgisayarda; telefonda site doğrudan açılır */if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 761px)").matches)document.documentElement.classList.add("intro-on")</script>
 <link rel="icon" href="favicon.png">
 <link rel="preload" as="image" href="img/hero-moda.webp" type="image/webp" media="(min-width: 701px)">
 <link rel="preload" as="image" href="img/hero-moda-m.webp" type="image/webp" media="(max-width: 700px)">
@@ -209,6 +209,7 @@
   .gfaq details p{color:var(--sis);padding:0 0 20px;max-width:70ch}
   .gfaq a{color:var(--pencere)}
   .hero .crumbs{margin-bottom:18px}
+  .hero .crumbs li+li::before{color:var(--sis)}
 
   @media (max-width:600px){
     .bar nav a:not(.cta){display:none}
