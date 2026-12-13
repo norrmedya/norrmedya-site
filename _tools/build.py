@@ -117,7 +117,7 @@ page("404.html", "Sayfa bulunamadı | Norr Medya",
      "Aradığınız sayfa taşınmış ya da hiç olmamış olabilir. Norr Medya ana sayfasına veya hizmetlerimize buradan ulaşın.",
      None, f'''<style>
   .nf{{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(32px,6vw,80px);align-items:center;min-height:56vh}}
-  .vf{{position:relative;aspect-ratio:16/10;border-radius:6px;background:radial-gradient(ellipse at 50% 45%,#16304a,#0a1620 70%);overflow:hidden}}
+  .vf{{position:relative;aspect-ratio:16/10;border-radius:6px;background:linear-gradient(rgba(9,19,27,.55),rgba(9,19,27,.55)),url(/assets/img/sosyal/vizor-arka.webp) center/cover;overflow:hidden}}
   .vf i{{position:absolute;width:28px;height:28px;border:2px solid var(--pencere)}}
   .vf i:nth-child(1){{left:16px;top:16px;border-right:0;border-bottom:0}}.vf i:nth-child(2){{right:16px;top:16px;border-left:0;border-bottom:0}}
   .vf i:nth-child(3){{left:16px;bottom:16px;border-right:0;border-top:0}}.vf i:nth-child(4){{right:16px;bottom:16px;border-left:0;border-top:0}}

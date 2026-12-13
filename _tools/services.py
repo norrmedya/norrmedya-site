@@ -8,55 +8,64 @@ def wa(text):
 SERVICES = {
   "sosyal-medya-yonetimi": dict(
     ad="Sosyal medya yönetimi", baslik=["Sosyal medya", "yönetimi"], foto="sosyal", kart="İçerik · paylaşım",
-    alt="Haydarpaşa ve Kadıköy'ün havadan görünümü, Norr Medya drone çekimi",
+    alt="Kafede telefonla sosyal medya içeriği çekilirken",
     etiket="Hizmet · Norr Medya",
     title="Sosyal Medya Yönetimi İstanbul | Norr Medya",
     desc="İstanbul'da sosyal medya yönetimi: içerik planı, çekim, Reels, paylaşım, hikayeler ve aylık rapor. Norr Medya'dan teklif alın.",
     lead="Hesaplarınızı planlı ve düzenli yönetiyoruz: içerik takvimi, çekim, paylaşımlar, hikayeler ve aylık rapor.",
     wa="Merhaba Norr Medya, sosyal medya yönetimi için teklif almak istiyorum.",
-    items=[("İçerik planı", "Her ayın başında markanıza ve hedefinize göre içerik takvimini birlikte hazırlıyoruz."),
-           ("Çekim ve tasarım", "Gönderi, Reels ve hikaye içeriklerini kendi prodüksiyon ekibimizle çekip hazırlıyoruz."),
-           ("Reels", "Kısa dikey videolar: çekim, kurgu, müzik ve altyazı bir arada."),
-           ("Paylaşım ve hikayeler", "İçerikleri planlanan gün ve saatte paylaşıyor, hikayelerle hesabı canlı tutuyoruz."),
-           ("Aylık rapor", "Ay sonunda neyin işe yaradığını gösteren sade bir rapor ve bir sonraki ayın planı."),
+    items=[("İçerik planı", "Her ayın başında markanıza ve hedefinize göre içerik takvimini birlikte hazırlıyoruz.", "sosyal-plan"),
+           ("Çekim ve Reels", "Gönderi, Reels ve hikaye içeriklerini kendi prodüksiyon ekibimizle çekip kurguluyoruz.", "produksiyon-reels"),
+           ("Paylaşım ve hikayeler", "İçerikleri planlanan gün ve saatte paylaşıyor, hikayelerle hesabı canlı tutuyoruz.", "sosyal-hikaye"),
+           ("Topluluk", "Yorum ve mesajları takip ediyor, takipçilerinizle iletişimi canlı tutuyoruz.", "sosyal-topluluk"),
+           ("Aylık rapor", "Ay sonunda neyin işe yaradığını gösteren sade bir rapor ve bir sonraki ayın planı.", "sosyal-rapor"),
            ("Reklamla birlikte", 'İsterseniz <a href="/reklam-yonetimi/">Meta reklam yönetimini</a> de aynı ekipten alabilirsiniz.')],
     faq=[("Sosyal medya yönetimi ne kadar?", "Fiyat; hesap sayısına, aylık içerik adedine ve çekim ihtiyacına göre değişiyor. Kısa bir görüşmeden sonra size özel teklif hazırlıyoruz."),
          ("İçerikler yayınlanmadan önce onayıma gelir mi?", "Evet. Her içeriği yayından önce onayınıza sunuyoruz."),
          ("Çekimleri nerede yapıyorsunuz?", "İstanbul'un iki yakasında da çekim yapıyoruz. Ekibimiz Anadolu yakasında.")]),
   "produksiyon": dict(
-    ad="Prodüksiyon hizmeti", baslik=["Prodüksiyon", "hizmeti"], foto="tanitim", kart="Video · fotoğraf",
-    alt="Yeşil çatılı yeni bir konut projesinin havadan görünümü, Norr Medya çekimi",
+    ad="Prodüksiyon hizmeti", baslik=["Prodüksiyon", "hizmeti"], foto="produksiyon", kart="Video · fotoğraf",
+    alt="Bir salonda gimbal, kamera ve ışıkla kurulmuş çekim seti",
     etiket="Hizmet · Norr Medya",
     title="Video Prodüksiyon ve Tanıtım Filmi İstanbul | Norr Medya",
     desc="İstanbul'da video prodüksiyon: Reels, tanıtım filmi, ürün ve mekan çekimi, drone, kurgu, renk ve seslendirme. Norr Medya'dan teklif alın.",
     lead="Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renk ve seslendirmeye kadar tek ekip.",
     wa="Merhaba Norr Medya, prodüksiyon hizmeti için teklif almak istiyorum.",
-    items=[("Reels ve dikey video", "Instagram ve TikTok için kısa, dikkat çeken dikey videolar."),
-           ("Tanıtım filmi", "Markanızı, projenizi ya da mekanınızı anlatan yatay, sinematik tanıtım filmi."),
-           ("Ürün çekimi", "Ürünlerinizi sosyal medya, web sitesi ve reklam için fotoğraf ve videoyla çekiyoruz."),
-           ("Mekan ve gayrimenkul", 'Daire, villa, ofis ve konut projeleri için iç ve dış çekim. <a href="/gayrimenkul/">Fiyatını hesaplayın</a>.'),
-           ("Drone çekimi", "Mekanı ve çevresini havadan anlatan fotoğraf ve videolar."),
-           ("Kurgu, renk ve seslendirme", "Çektiğimiz görüntüleri kurguluyor, renk düzenlemesini yapıyor ve gerekirse profesyonel dış ses ekliyoruz.")],
+    items=[("Reels ve dikey video", "Instagram ve TikTok için kısa, dikkat çeken dikey videolar.", "produksiyon-reels"),
+           ("Tanıtım filmi", "Markanızı, projenizi ya da mekanınızı anlatan yatay, sinematik tanıtım filmi.", "produksiyon-tanitim"),
+           ("Ürün çekimi", "Ürünlerinizi sosyal medya, web sitesi ve reklam için fotoğraf ve videoyla çekiyoruz.", "produksiyon-urun"),
+           ("Mekan ve gayrimenkul", 'Restoran, kafe, otel, daire ve villa için iç ve dış çekim. <a href="/gayrimenkul/">Gayrimenkul fiyatını hesaplayın</a>.', "produksiyon-mekan"),
+           ("Drone çekimi", "Mekanı ve çevresini havadan anlatan fotoğraf ve videolar.", "produksiyon-drone"),
+           ("Kurgu, renk ve seslendirme", "Çektiğimiz görüntüleri kurguluyor, renk düzenlemesini yapıyor ve gerekirse profesyonel dış ses ekliyoruz.", "produksiyon-kurgu")],
     faq=[("Fiyat nasıl belirleniyor?", "İşin kapsamına, çekim süresine ve teslim edilecek içerik sayısına göre. Kısa bir görüşmeden sonra size özel teklif hazırlıyoruz."),
          ("İçerikler ne kadar sürede teslim edilir?", "Gayrimenkul çekimlerinde standart teslim 3–5 iş günü. Diğer prodüksiyonlarda süre işin kapsamına göre planlama aşamasında belirlenir."),
          ("Drone çekimi her yerde yapılabiliyor mu?", "Hayır. Havalimanı çevresi, askeri alanlar gibi bölgelerde uçuş yasak ya da izne bağlıdır. Çekimden önce adresi kontrol ediyor, uçuş mümkün değilse önceden haber veriyoruz.")]),
   "reklam-yonetimi": dict(
-    ad="Reklam yönetimi", baslik=["Reklam", "yönetimi"], foto="istanbul", kart="Meta reklam",
-    alt="Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi",
+    ad="Reklam yönetimi", baslik=["Reklam", "yönetimi"], foto="reklam", kart="Meta reklam",
+    alt="Akşam İstanbul manzaralı bir masada reklam raporu açık dizüstü bilgisayar",
     etiket="Instagram · Facebook",
     title="Meta Reklam Yönetimi İstanbul | Instagram ve Facebook Reklam | Norr Medya",
     desc="Instagram ve Facebook reklamlarınızı kuruyor, hedefliyor ve sonuçlarına göre iyileştiriyoruz. İstanbul'da Meta reklam yönetimi için Norr Medya.",
     lead="Instagram ve Facebook reklamlarınızı kuruyor, hedefliyor ve sonuçlarına göre sürekli iyileştiriyoruz.",
     wa="Merhaba Norr Medya, reklam yönetimi için teklif almak istiyorum.",
-    items=[("Kampanya kurulumu", "Hedefinize göre doğru kampanya türünü seçip reklamlarınızı kuruyoruz."),
-           ("Hedefleme", "Reklamın, ürününüzle ya da hizmetinizle gerçekten ilgilenecek kişilere gösterilmesini sağlıyoruz."),
-           ("Reklam içeriği", 'Reklam görsellerini ve videolarını kendi <a href="/produksiyon/">prodüksiyon ekibimizle</a> hazırlayabiliyoruz.'),
-           ("Takip ve iyileştirme", "Sonuçları düzenli izliyor, işe yaramayanı durdurup işe yarayanı büyütüyoruz."),
-           ("Raporlama", "Bütçenin nereye gittiğini ve ne getirdiğini sade bir raporla gösteriyoruz.")],
+    items=[("Kampanya kurulumu", "Hedefinize göre doğru kampanya türünü seçip Instagram ve Facebook reklamlarınızı kuruyoruz.", "reklam-meta"),
+           ("Hedefleme", "Reklamın, ürününüzle ya da hizmetinizle gerçekten ilgilenecek kişilere gösterilmesini sağlıyoruz.", "reklam-hedefleme"),
+           ("Reklam içeriği", 'Reklam görsellerini ve videolarını kendi <a href="/produksiyon/">prodüksiyon ekibimizle</a> hazırlayabiliyoruz.', "reklam-kreatif"),
+           ("Takip ve raporlama", "Sonuçları düzenli izliyor, işe yarayanı büyütüyor; bütçenin ne getirdiğini sade bir raporla gösteriyoruz.", "reklam-rapor")],
     faq=[("Reklam bütçesi ücrete dahil mi?", "Hayır. Reklam bütçesi doğrudan Meta'ya ödenir. Bizim ücretimiz reklamların kurulumu, yönetimi ve raporlanması içindir."),
          ("Reklamlar hangi platformlarda yayınlanıyor?", "Meta'nın reklam sistemiyle Instagram ve Facebook'ta."),
          ("Reklam görsellerini kim hazırlıyor?", "İsterseniz kendi prodüksiyon ekibimizle hazırlıyoruz; elinizdeki görsellerle de çalışabiliyoruz.")]),
 }
+GRID = [("g1-site", "Konut sitesi"), ("g2-kahvalti", "Kahvaltı"), ("g3-mutfak", "Mutfak"), ("g4-bogaz", "Boğaz"), ("g5-kozmetik", "Kozmetik"),
+        ("g6-kahve", "Kahve"), ("g7-set", "Set arkası"), ("g8-yatak", "Otel odası"), ("g9-butik", "Butik")]
+SERVICES["sosyal-medya-yonetimi"]["extra"] = """
+<section class="sec">
+  <h2>Hangi içerikleri üretiyoruz</h2>
+  <p class="lead">Mekan, yemek, ürün, gayrimenkul ve set arkası: markanızın akışına uygun içerik türleri.</p>
+  <div class="feed">""" + "".join(f'<figure><img src="/assets/img/sosyal/k/{f}.webp" alt="{t} içeriği örneği" loading="lazy" width="480" height="480"><figcaption>{t}</figcaption></figure>' for f, t in GRID) + """</div>
+  <p class="note">Görseller içerik türlerini anlatmak için kullanılan örneklerdir.</p>
+</section>"""
+
 GM = dict(ad="Gayrimenkul çekimi", baslik=["Gayrimenkul", "çekimi"], foto="gayrimenkul", kart="Fotoğraf · drone", url="/gayrimenkul/")
 
 STEPS = [("Tanışma", "Markanızı, hedefinizi ve ihtiyacınızı dinliyoruz."),
@@ -64,13 +73,15 @@ STEPS = [("Tanışma", "Markanızı, hedefinizi ve ihtiyacınızı dinliyoruz.")
          ("Çekim ve üretim", "Çekiyor, kurguluyor, tasarlıyor ve onayınıza sunuyoruz."),
          ("Yayın ve rapor", "Yayınlıyor, sonuçları ölçüyor ve bir sonraki adımı buna göre planlıyoruz.")]
 
+G = "/assets/img/giris/"
 def pic(foto, alt, eager=False):
-    return (f'<picture><source type="image/webp" srcset="/assets/slider/{foto}.webp">'
-            f'<img src="/assets/slider/{foto}.jpg" alt="{html.escape(alt)}" {"fetchpriority=\"high\"" if eager else "loading=\"lazy\""}></picture>')
+    return (f'<picture><source media="(max-width: 760px)" srcset="{G}{foto}-arka-mobil.webp">'
+            f'<img src="{G}{foto}-arka.webp" srcset="{G}{foto}-arka-1280.webp 1280w, {G}{foto}-arka.webp 2560w" sizes="100vw" '
+            f'alt="{html.escape(alt)}" {"fetchpriority=\"high\"" if eager else "loading=\"lazy\""}></picture>')
 
 def card(slug, d):
     url = d.get("url", f"/{slug}/")
-    return (f'<a href="{url}"><img src="/assets/slider/{d["foto"]}-k.webp" alt="" loading="lazy">'
+    return (f'<a href="{url}"><img src="{G}{d["foto"]}-kart-k.webp" alt="" loading="lazy">'
             f'<span><small>{d["kart"]}</small><b>{"<br>".join(d["baslik"])}</b></span></a>')
 
 def hero(crumbs, etiket, baslik, lead, foto, alt, ctas, back="/#giris"):
@@ -86,6 +97,10 @@ def hero(crumbs, etiket, baslik, lead, foto, alt, ctas, back="/#giris"):
   </div>
 </section>'''
 
+def item(a, b, img=None):
+    im = f'<img src="/assets/img/hizmet/{img}.webp" alt="" loading="lazy" width="960" height="720">' if img else ""
+    return f"<article>{im}<h3>{a}</h3><p>{b}</p></article>"
+
 def steps_html():
     return '<ol class="steps">' + "".join(f"<li><h3>{a}</h3><p>{b}</p></li>" for a, b in STEPS) + "</ol>"
 
@@ -97,8 +112,8 @@ for slug, d in SERVICES.items():
     body = hero(crumbs, d["etiket"], d["baslik"], d["lead"], d["foto"], d["alt"], ctas, back=f"/?hizmet={slug}#giris") + f'''
 <section class="sec">
   <h2>Neler yapıyoruz</h2>
-  <div class="items">{"".join(f"<article><h3>{a}</h3><p>{b}</p></article>" for a, b in d["items"])}</div>
-</section>
+  <div class="items">{"".join(item(*it) for it in d["items"])}</div>
+</section>{d.get("extra", "")}
 <section class="sec">
   <h2>Nasıl çalışıyoruz</h2>
   {steps_html()}
@@ -122,14 +137,14 @@ for slug, d in SERVICES.items():
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": re.sub(r"<[^>]+>", "", a)}} for q, a in d["faq"]]}
     page(f"{slug}/index.html", d["title"], d["desc"], crumbs, body, extra_ld=[service_ld, faq_ld],
-         extra_head=f'<link rel="preload" as="image" href="/assets/slider/{d["foto"]}.webp" type="image/webp">', show_crumbs=False)
+         extra_head=f'<link rel="preload" as="image" href="{G}{d["foto"]}-arka-1280.webp" imagesrcset="{G}{d["foto"]}-arka-1280.webp 1280w, {G}{d["foto"]}-arka.webp 2560w" imagesizes="100vw" media="(min-width: 761px)">', show_crumbs=False)
 
 # ---------------- Tüm hizmetler ----------------
 crumbs = [HOME, ("Hizmetler", "/hizmetler/")]
 allcards = "".join(card(k, v) for k, v in SERVICES.items()) + card("gayrimenkul", GM)
 body = hero(crumbs, "Tek ekip, dört hizmet", ["Tüm", "hizmetlerimiz"],
             "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.",
-            "drone", "Tarlalar arasında bahçeli iki villanın havadan fotoğrafı, Norr Medya drone çekimi",
+            "islerimiz", "Akşam ışığında iki monitörlü kurgu masası",
             f'<a class="btn go" href="{wa("Merhaba Norr Medya, teklif almak istiyorum.")}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>', back="/?hizmet=hizmetler#giris") + f'''
 <section class="sec">
   <h2>Hizmetler</h2>
@@ -151,4 +166,4 @@ list_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Norr 
 page("hizmetler/index.html", "Hizmetlerimiz: Sosyal Medya, Prodüksiyon, Reklam, Gayrimenkul Çekimi | Norr Medya",
      "Norr Medya hizmetleri: sosyal medya yönetimi, video prodüksiyon, Meta reklam yönetimi ve gayrimenkul çekimi. İstanbul'da tek ekip.",
      crumbs, body, extra_ld=[list_ld],
-     extra_head='<link rel="preload" as="image" href="/assets/slider/drone.webp" type="image/webp">', show_crumbs=False)
+     show_crumbs=False)
