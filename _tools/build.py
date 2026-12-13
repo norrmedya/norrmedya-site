@@ -1,12 +1,12 @@
 """Alt sayfaları ortak şablondan üretir: 404, teşekkürler, gizlilik politikası, vaka çalışmaları.
 Çalıştırma: python3 _tools/build.py   (repo kökünden)
 Ortak alt bilgi (FOOTER) ana sayfa ve gayrimenkul sayfasına da aynı metinle yerleştirilir."""
-import json, os, html
+import json, os, html, re
 
 SITE = "https://norrmedya.com"
 TEL, TEL_TXT, WA = "+905383132651", "0538 313 26 51", "905383132651"
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
-         '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">')
+         '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">')
 
 FOOTER = f'''<footer class="sitefoot">
   <div class="sf-in">
@@ -18,11 +18,12 @@ FOOTER = f'''<footer class="sitefoot">
     <nav aria-label="Hizmetler">
       <h2>Hizmetler</h2>
       <ul>
-        <li><a href="/#sosyal-medya">Sosyal medya yönetimi</a></li>
-        <li><a href="/#produksiyon">İçerik prodüksiyonu</a></li>
-        <li><a href="/#reklam">Meta reklam yönetimi</a></li>
+        <li><a href="/sosyal-medya-yonetimi/">Sosyal medya yönetimi</a></li>
+        <li><a href="/produksiyon/">Prodüksiyon hizmeti</a></li>
+        <li><a href="/reklam-yonetimi/">Reklam yönetimi</a></li>
         <li><a href="/gayrimenkul/">Gayrimenkul çekimi</a></li>
         <li><a href="/gayrimenkul/#hesapla">Çekim fiyatı hesapla</a></li>
+        <li><a href="/hizmetler/">Tüm hizmetlerimiz</a></li>
       </ul>
     </nav>
     <nav aria-label="Kurumsal">
@@ -56,7 +57,8 @@ def crumbs_ld(crumbs):
                                 for i, (n, u) in enumerate(crumbs)]}
 
 
-def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-norrmedya.jpg", extra_head=""):
+def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-norrmedya.jpg", extra_head="", show_crumbs=True):
+    body_cls = "" if show_crumbs else " has-hero"
     url = SITE + ("/" if path == "404.html" else "/" + os.path.dirname(path) + "/")
     lds = ([crumbs_ld(crumbs)] if crumbs else []) + list(extra_ld)
     ld = "\n".join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in lds)
@@ -85,18 +87,18 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 <link rel="stylesheet" href="/assets/site.css">
 {extra_head}
 </head>
-<body class="sub">
+<body class="sub{body_cls}">
 <header class="bar">
   <a href="/" aria-label="Norr Medya ana sayfa"><img src="/gayrimenkul/norr-logo.png" alt="Norr Medya" width="38" height="52"></a>
   <nav aria-label="Ana menü">
-    <a href="/#hizmetler">Hizmetler</a>
+    <a href="/hizmetler/">Hizmetler</a>
     <a href="/vaka-calismalari/">Vaka çalışmaları</a>
     <a href="/gayrimenkul/">Gayrimenkul</a>
     <a class="btn go" href="https://wa.me/{WA}?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">Teklif al</a>
   </nav>
 </header>
 <main>
-{crumbs_html(crumbs) if crumbs else ""}
+{crumbs_html(crumbs) if crumbs and show_crumbs else ""}
 {body}
 </main>
 {FOOTER}
@@ -295,5 +297,6 @@ page("vaka-calismalari/index.html", "Vaka Çalışmaları: Gayrimenkul Reels, Dr
   </div>
 </div>''', extra_ld=[case_ld], og="/gayrimenkul/og-gayrimenkul.jpg")
 
+exec(open("_tools/services.py").read())
 open("_tools/footer.html", "w").write(FOOTER)
 print("ok")

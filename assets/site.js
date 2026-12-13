@@ -17,7 +17,7 @@
     tc.setAttribute("role", "region");
     tc.setAttribute("aria-label", "Duyuru");
     tc.innerHTML = isGm
-      ? '<span class="tc-long">Sosyal medya, reklam ve prodüksiyonda da yanınızdayız. <a href="/#hizmetler">Tüm hizmetlerimiz</a></span><span class="tc-short">Sosyal medya ve reklam için <a href="/#hizmetler">hizmetlerimiz</a></span>'
+      ? '<span class="tc-long">Sosyal medya, reklam ve prodüksiyonda da yanınızdayız. <a href="/hizmetler/">Tüm hizmetlerimiz</a></span><span class="tc-short">Sosyal medya ve reklam için <a href="/hizmetler/">hizmetlerimiz</a></span>'
       : '<span class="tc-long">Gayrimenkul çekimi fiyatınızı 1 dakikada görün. <a href="/gayrimenkul/">Fiyat hesapla</a></span><span class="tc-short">Gayrimenkul çekim fiyatınızı <a href="/gayrimenkul/">hemen hesaplayın</a></span><a class="tc-long" href="tel:' + TEL + '">' + TEL_TXT + '</a>';
     var x = document.createElement("button");
     x.type = "button"; x.className = "tc-x"; x.setAttribute("aria-label", "Duyuruyu kapat"); x.textContent = "×";
@@ -51,6 +51,10 @@
     };
     addEventListener("scroll", chk, { passive: true }); addEventListener("load", chk); chk();
   }
+
+  /* ---- Alt sayfalarda menü, kaydırınca koyulaşır ---- */
+  var subBar = document.querySelector("body.sub .bar");
+  if (subBar) { var sb = function () { subBar.classList.toggle("scrolled", scrollY > 40); }; addEventListener("scroll", sb, { passive: true }); sb(); }
 
   /* ---- WhatsApp'a gidince bu sekmede teşekkür sayfası ---- */
   document.addEventListener("click", function (e) {
