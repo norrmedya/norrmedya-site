@@ -320,16 +320,16 @@
   <!-- Giriş: tam ekran kartlı slayt. Slaytlar aşağıdaki SLAYTLAR listesinden gelir. -->
   <section class="hs" id="giris" aria-roledescription="slayt gösterisi" aria-label="Hizmetlerimiz">
     <div class="hs-bg" id="hsBg">
-      <div class="hs-bgi on"><picture><source type="image/webp" srcset="assets/slider/istanbul.webp"><img src="assets/slider/istanbul.jpg" alt="Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi" fetchpriority="high"></picture></div>
+      <div class="hs-bgi on"><picture><source type="image/webp" srcset="assets/slider/sosyal.webp"><img src="assets/slider/sosyal.jpg" alt="Haydarpaşa ve Kadıköy'ün havadan görünümü, Norr Medya drone çekimi" fetchpriority="high"></picture></div>
     </div>
     <div class="hs-shade" aria-hidden="true"></div>
     <div class="hs-text" id="hsText">
       <p class="hs-label" id="hsLabel">Norr Medya · İstanbul</p>
-      <h1 class="hs-title" id="hsTitle"><span class="ln"><span class="lt">Markanızı</span></span><span class="ln"><span class="lt">dijitalde</span></span><span class="ln"><span class="lt">büyütüyoruz</span></span></h1>
-      <p class="hs-desc" id="hsDesc">Sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.</p>
+      <h1 class="hs-title" id="hsTitle"><span class="ln"><span class="lt">Sosyal medya</span></span><span class="ln"><span class="lt">yönetimi</span></span></h1>
+      <p class="hs-desc" id="hsDesc">İçerik planı, çekim, paylaşım ve aylık rapor. Hesaplarınızı düzenli ve markanıza uygun yönetiyoruz.</p>
       <div class="hs-ctas" id="hsCtas">
-        <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
-        <a class="btn" href="#hizmetler">Hizmetlerimiz</a>
+        <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
+        <a class="btn" href="#sosyal-medya">Detaylar</a>
       </div>
     </div>
     <div class="hs-cards" id="hsCards"></div>
@@ -584,30 +584,26 @@ document.querySelectorAll(".faq details").forEach(d => d.addEventListener("toggl
 /* ===== GİRİŞ SLAYTLARI — sıra, yazı ve fotoğraflar buradan değişir (fotoğraflar assets/slider/) ===== */
 const WA = t => "https://wa.me/905383132651?text=" + encodeURIComponent(t);
 const SLAYTLAR = [
-  {foto: "istanbul", etiket: "Norr Medya · İstanbul", baslik: ["Markanızı", "dijitalde", "büyütüyoruz"], kart: "İstanbul",
+  {foto: "sosyal", etiket: "Norr Medya · İstanbul", baslik: ["Sosyal medya", "yönetimi"], kart: "İçerik · paylaşım",
+   alt: "Haydarpaşa ve Kadıköy'ün havadan görünümü, Norr Medya drone çekimi",
+   metin: "İçerik planı, çekim, paylaşım ve aylık rapor. Hesaplarınızı düzenli ve markanıza uygun yönetiyoruz.",
+   d1: ["WhatsApp'tan teklif al", WA("Merhaba Norr Medya, sosyal medya yönetimi için teklif almak istiyorum.")], d2: ["Detaylar", "#sosyal-medya"]},
+  {foto: "tanitim", etiket: "Video · fotoğraf", baslik: ["Prodüksiyon", "hizmeti"], kart: "Video · fotoğraf",
+   alt: "Yeşil çatılı yeni bir konut projesinin havadan görünümü, Norr Medya çekimi",
+   metin: "Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renkten seslendirmeye tek ekip.",
+   d1: ["Teklif al", WA("Merhaba Norr Medya, prodüksiyon hizmeti için teklif almak istiyorum.")], d2: ["Vaka çalışmaları", "vaka-calismalari/"]},
+  {foto: "istanbul", etiket: "Instagram · Facebook", baslik: ["Reklam", "yönetimi"], kart: "Meta reklam",
    alt: "Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi",
-   metin: "Sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.",
-   d1: ["WhatsApp'tan teklif al", WA("Merhaba Norr Medya, teklif almak istiyorum.")], d2: ["Hizmetlerimiz", "#hizmetler"]},
-  {foto: "gayrimenkul", etiket: "Moda, Kadıköy", baslik: ["Gayrimenkul", "çekimi"], kart: "Satılık · kiralık",
+   metin: "Meta reklamlarının kurulumu, yönetimi ve raporlanması. Doğru kişiye, doğru bütçeyle ulaşın.",
+   d1: ["Teklif al", WA("Merhaba Norr Medya, reklam yönetimi için teklif almak istiyorum.")], d2: ["Detaylar", "#reklam"]},
+  {foto: "gayrimenkul", etiket: "Moda, Kadıköy", baslik: ["Gayrimenkul", "çekimi"], kart: "Fotoğraf · drone",
    alt: "Moda burnu ve Kadıköy'ün havadan fotoğrafı, Norr Medya drone çekimi",
    metin: "Satılık ve kiralık mülkler için fotoğraf, video, drone ve Reels. Fiyatı bir dakikada kendiniz hesaplayın.",
    d1: ["Fiyat hesapla", "gayrimenkul/"], d2: ["Örnek işler", "vaka-calismalari/"]},
-  {foto: "ic-mekan", etiket: "İç mekan", baslik: ["HDR", "fotoğraf"], kart: "İç mekan",
-   alt: "Orman manzaralı, geniş pencereli boş bir dairenin salonu, HDR iç mekan fotoğrafı",
-   metin: "Pencereden görünen manzara ve iç mekan aynı karede, dengeli ışıkla. İlanınız ilk bakışta ayrışsın.",
-   d1: ["Fiyat hesapla", "gayrimenkul/#hesapla"], d2: ["Örnek fotoğraflar", "gayrimenkul/#isler"]},
-  {foto: "drone", etiket: "Havadan çekim", baslik: ["Drone", "çekimi"], kart: "Havadan",
-   alt: "Tarlalar arasında bahçeli iki villanın havadan fotoğrafı",
-   metin: "Mülkü, arsayı ve çevresini havadan anlatan fotoğraf ve videolar. Konumun avantajı tek karede.",
-   d1: ["Fiyat hesapla", "gayrimenkul/"], d2: ["Vaka çalışmaları", "vaka-calismalari/"]},
-  {foto: "tanitim", etiket: "Prodüksiyon", baslik: ["Tanıtım", "videosu"], kart: "Prodüksiyon",
-   alt: "Yeşil çatılı yeni bir konut projesinin havadan görünümü",
-   metin: "Konut projeleri, markalar ve mekanlar için çekimden kurguya, renkten seslendirmeye tanıtım filmi.",
-   d1: ["Teklif al", WA("Merhaba Norr Medya, tanıtım videosu için teklif almak istiyorum.")], d2: ["Vaka çalışmaları", "vaka-calismalari/"]},
-  {foto: "sosyal", etiket: "Sosyal medya · Meta reklam", baslik: ["Sosyal medya", "ve reklam"], kart: "Sosyal medya",
-   alt: "Haydarpaşa ve Kadıköy'ün havadan görünümü",
-   metin: "İçerik planı, paylaşım, Reels ve Meta reklam yönetimi. Doğru kişiye, doğru bütçeyle ulaşın.",
-   d1: ["Teklif al", WA("Merhaba Norr Medya, sosyal medya ve reklam yönetimi için teklif almak istiyorum.")], d2: ["Hizmetlerimiz", "#hizmetler"]}
+  {foto: "drone", etiket: "Tek ekip, dört hizmet", baslik: ["Tüm", "hizmetlerimiz"], kart: "Tümü",
+   alt: "Tarlalar arasında bahçeli iki villanın havadan fotoğrafı, Norr Medya drone çekimi",
+   metin: "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.",
+   d1: ["Hizmetleri incele", "#hizmetler"], d2: ["Teklif al", WA("Merhaba Norr Medya, teklif almak istiyorum.")]}
 ];
 
 function heroSlider(g){
