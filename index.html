@@ -244,16 +244,16 @@
   <!-- Giriş: tam ekran kartlı slayt. Slaytlar aşağıdaki SLAYTLAR listesinden gelir. -->
   <section class="hs" id="giris" aria-roledescription="slayt gösterisi" aria-label="Hizmetlerimiz">
     <div class="hs-bg" id="hsBg">
-      <div class="hs-bgi on"><picture><source media="(max-width: 760px)" srcset="assets/img/giris/sosyal-arka-mobil.webp"><img src="assets/img/giris/sosyal-arka.webp" srcset="assets/img/giris/sosyal-arka-1280.webp 1280w, assets/img/giris/sosyal-arka.webp 2560w" sizes="100vw" alt="Kafede telefonla sosyal medya içeriği çekilirken" fetchpriority="high"></picture></div>
+      <div class="hs-bgi on"><picture><source media="(max-width: 760px)" srcset="assets/img/giris/hosgeldin-arka-mobil.webp"><img src="assets/img/giris/hosgeldin-arka.webp" srcset="assets/img/giris/hosgeldin-arka-1280.webp 1280w, assets/img/giris/hosgeldin-arka.webp 2560w" sizes="100vw" alt="Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi" fetchpriority="high"></picture></div>
     </div>
     <div class="hs-shade" aria-hidden="true"></div>
     <div class="hs-text" id="hsText">
-      <p class="hs-label" id="hsLabel">Norr Medya · İstanbul</p>
-      <h1 class="hs-title" id="hsTitle"><span class="ln"><span class="lt">Sosyal medya</span></span><span class="ln"><span class="lt">yönetimi</span></span></h1>
-      <p class="hs-desc" id="hsDesc">İçerik planı, çekim, paylaşım ve aylık rapor. Hesaplarınızı düzenli ve markanıza uygun yönetiyoruz.</p>
+      <p class="hs-label" id="hsLabel">Hoş geldiniz</p>
+      <h1 class="hs-title" id="hsTitle"><span class="ln"><span class="lt">Markanızı</span></span><span class="ln"><span class="lt">dijitalde</span></span><span class="ln"><span class="lt">büyütüyoruz</span></span></h1>
+      <p class="hs-desc" id="hsDesc">Norr Medya; İstanbul'da sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi yapan bir ekip. Size nasıl yardımcı olabiliriz?</p>
       <div class="hs-ctas" id="hsCtas">
-        <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
-        <a class="btn" href="sosyal-medya-yonetimi/">Detaylı bilgi</a>
+        <a class="btn go" href="hizmetler/">Hizmetlerimizi görün</a>
+        <a class="btn" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener">Bize yazın</a>
       </div>
     </div>
     <div class="hs-cards" id="hsCards"></div>
@@ -518,7 +518,11 @@ document.querySelectorAll(".faq details").forEach(d => d.addEventListener("toggl
 /* ===== GİRİŞ SLAYTLARI — sıra, yazı ve fotoğraflar buradan değişir (fotoğraflar assets/img/giris/) ===== */
 const WA = t => "https://wa.me/905383132651?text=" + encodeURIComponent(t);
 const SLAYTLAR = [
-  {sayfa: "sosyal-medya-yonetimi/", foto: "sosyal", etiket: "Norr Medya · İstanbul", baslik: ["Sosyal medya", "yönetimi"], kart: "İçerik · paylaşım",
+  {sayfa: null, foto: "hosgeldin", etiket: "Hoş geldiniz", baslik: ["Markanızı", "dijitalde", "büyütüyoruz"], kart: "Norr Medya",
+   alt: "Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi",
+   metin: "Norr Medya; İstanbul'da sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi yapan bir ekip. Size nasıl yardımcı olabiliriz?",
+   d1: ["Hizmetlerimizi görün", "hizmetler/"], d2: ["Bize yazın", WA("Merhaba Norr Medya, bilgi almak istiyorum.")]},
+  {sayfa: "sosyal-medya-yonetimi/", foto: "sosyal", etiket: "Hizmet", baslik: ["Sosyal medya", "yönetimi"], kart: "İçerik · paylaşım",
    alt: "Kafede telefonla sosyal medya içeriği çekilirken",
    metin: "İçerik planı, çekim, paylaşım ve aylık rapor. Hesaplarınızı düzenli ve markanıza uygun yönetiyoruz.",
    d1: ["WhatsApp'tan teklif al", WA("Merhaba Norr Medya, sosyal medya yönetimi için teklif almak istiyorum.")], d2: ["Detaylı bilgi", "sosyal-medya-yonetimi/"]},
@@ -553,7 +557,7 @@ function heroSlider(g){
   SLAYTLAR.forEach((s, i) => { if (i) bgWrap.insertAdjacentHTML("beforeend", `<div class="hs-bgi">${pic(s, true)}</div>`); });
   const bgs = [...bgWrap.children];
   // kartlar
-  cardsWrap.innerHTML = SLAYTLAR.map((s, i) => `<button type="button" class="hs-card" data-i="${i}" aria-label="${esc(s.baslik.join(" "))} sayfasına git">${pic(s, false)}<span><small>${esc(s.kart)}</small><b>${s.baslik.map(esc).join("<br>")}</b></span></button>`).join("");
+  cardsWrap.innerHTML = SLAYTLAR.map((s, i) => `<button type="button" class="hs-card" data-i="${i}" aria-label="${esc(s.baslik.join(" "))}${s.sayfa ? " sayfasına git" : " slaytına geç"}">${pic(s, false)}<span><small>${esc(s.kart)}</small><b>${s.baslik.map(esc).join("<br>")}</b></span></button>`).join("");
   const cards = [...cardsWrap.children];
   let cur = 0, busy = false, timer = null, paused = false;
 
@@ -647,6 +651,7 @@ function heroSlider(g){
   // karta tıklayınca kart ekranı kaplar ve o hizmetin sayfası açılır
   cards.forEach(el => el.addEventListener("click", e => {
     const i = +el.dataset.i, url = SLAYTLAR[i].sayfa;
+    if (!url){ go(i, "next"); return; }
     if (e.metaKey || e.ctrlKey){ open(url, "_blank"); return; }
     if (g && !busy){ go(i, "next"); setTimeout(() => location.href = url, 950); } else location.href = url;
   }));
@@ -666,7 +671,7 @@ function heroSlider(g){
   document.addEventListener("visibilitychange", () => pause(document.hidden));
   addEventListener("resize", () => place(true));
   // hizmet sayfasından "Ana sayfaya dön" ile gelindiyse o hizmetin slaytı açık başlar
-  { const k = SLAYTLAR.findIndex(x => x.sayfa === (new URLSearchParams(location.search).get("hizmet") || "") + "/");
+  { const h = new URLSearchParams(location.search).get("hizmet"), k = h ? SLAYTLAR.findIndex(x => x.sayfa === h + "/") : -1;
     if (k > 0){ cur = k; setText(SLAYTLAR[k], false); $("#hsNum").textContent = pad(k); bgs.forEach((b, i) => b.classList.toggle("on", i === k)); } }
   place(true);
   if (g){
