@@ -406,6 +406,12 @@
   /* ok simgesi: büyük ve dairenin tam ortasında */
   .vit-center .vit-arrow{padding:0;display:flex;align-items:center;justify-content:center;line-height:0}
   .vit-center .vit-arrow svg{width:38px;height:38px;stroke-width:2.6;display:block;flex:none}
+
+  /* mülk tipi modelin üstünde */
+  .vit-head{text-align:center;margin-bottom:4px}
+  .vit-head .vit-type{margin:4px 0 0;font-size:clamp(36px,3.2vw,52px)}
+  .vit-center .vit-arrow{top:52%}
+  @media (max-width:980px){.vit-head .vit-type{font-size:34px}.vit-center{margin-top:32px!important}}
 </style>
 </head>
 <body>
@@ -434,14 +440,13 @@
       <a class="vit-cta" id="vitCta" href="#hesapla">Fiyatı hesapla <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
     </div>
     <div class="vit-center">
+      <div class="vit-head"><p class="vit-small">Mülk tipi</p><p class="vit-type" id="vitType">Daire</p></div>
       <button type="button" class="vit-arrow" id="vitPrev" aria-label="Önceki mülk tipi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
       <div class="vit-stage" aria-hidden="true"></div>
       <button type="button" class="vit-arrow" id="vitNx" aria-label="Sonraki mülk tipi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
       <span class="vit-count" id="vitCount">01 / 05</span>
     </div>
     <div class="vit-right">
-      <p class="vit-small">Mülk tipi</p>
-      <p class="vit-type" id="vitType">Daire</p>
       <div class="vit-price" aria-live="polite"><p class="vit-small">Başlangıç fiyatı</p><b id="vitPrice">₺8.990</b><small id="vitNote">Satış Paketi: fotoğraf, video ve drone · KDV hariç</small></div>
       <p class="vit-small">Büyüklük (m²) seçin</p>
       <div class="vit-m2" id="vitM2" role="group" aria-label="Büyüklük"></div>
