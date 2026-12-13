@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Norr Medya | Sosyal Medya, Prodüksiyon ve Reklam Ajansı · İstanbul</title>
 <meta name="description" content="İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri. Fikirden yayına kadar tek ekip.">
-<script>/* açılış animasyonu yalnızca bilgisayarda; telefonda site doğrudan açılır */if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&matchMedia("(min-width: 761px)").matches)document.documentElement.classList.add("intro-on")</script>
 <link rel="icon" href="gayrimenkul/favicon.png">
 <link rel="apple-touch-icon" href="gayrimenkul/favicon.png">
 <link rel="canonical" href="https://norrmedya.com/">
@@ -64,53 +63,16 @@
   /* ===== Üst menü ===== */
   .progress{position:fixed;top:0;left:0;right:0;height:3px;background:var(--pencere);transform:scaleX(0);transform-origin:0 50%;z-index:60;pointer-events:none}
   .bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,5vw,64px);transition:background .35s,padding .35s,backdrop-filter .35s}
-  .intro-on:not(.past-intro) .bar{opacity:0;transform:translateY(-100%);pointer-events:none}
   .bar{transition:background .35s,padding .35s,backdrop-filter .35s,opacity .4s,transform .4s}
   .bar.scrolled{background:rgba(13,27,38,.72);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);padding-top:12px;padding-bottom:12px;box-shadow:0 1px 0 rgba(255,255,255,.06)}
   .wordmark img{height:76px;width:auto;transition:height .35s}
   .bar.scrolled .wordmark img{height:50px}
   .bar nav{display:flex;align-items:center;gap:26px;font-size:15px}
-  .bar nav a{text-decoration:none;color:var(--sis)}
+  .bar nav a{text-decoration:none;color:#E7ECEF;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+  .bar.scrolled nav a{text-shadow:none}
   .bar nav a:hover{color:var(--kirec)}
   .bar nav .btn{padding:10px 20px;color:var(--gece)}
   @media (max-width:860px){.bar nav a:not(.btn){display:none}.wordmark img{height:58px}}
-
-  /* ===== Kamera vizörü açılışı ===== */
-  .intro{display:none}
-  .intro-on .intro{display:block;height:460vh;position:relative}
-  .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#05090D}
-  .shots{position:absolute;inset:0}
-  .shots img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
-  .stage::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(5,9,13,.32),rgba(5,9,13,.32)),radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.6) 100%);pointer-events:none}
-  .vf{position:absolute;inset:clamp(14px,3.5vw,44px);z-index:2;pointer-events:none;font-family:var(--mono);font-size:clamp(11px,1.1vw,14px);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-  .vf .c{position:absolute;width:clamp(28px,4vw,56px);height:clamp(28px,4vw,56px);border:2.5px solid rgba(255,255,255,.9)}
-  .vf .tl{top:0;left:0;border-right:0;border-bottom:0}.vf .tr{top:0;right:0;border-left:0;border-bottom:0}
-  .vf .bl{bottom:0;left:0;border-right:0;border-top:0}.vf .br{bottom:0;right:0;border-left:0;border-top:0}
-  .vf .rec{position:absolute;top:clamp(10px,2vw,22px);left:clamp(44px,6vw,80px);display:flex;align-items:center;gap:8px}
-  .vf .rec i{width:11px;height:11px;border-radius:50%;background:var(--rec);animation:rec 1s steps(2) infinite}
-  @keyframes rec{50%{opacity:.15}}
-  .vf .tc{position:absolute;top:clamp(10px,2vw,22px);left:50%;transform:translateX(-50%);letter-spacing:.06em}
-  .vf .bat{position:absolute;top:clamp(10px,2vw,22px);right:clamp(44px,6vw,80px)}
-  .vf .info{position:absolute;bottom:clamp(10px,2vw,22px);left:clamp(44px,6vw,80px);right:clamp(44px,6vw,80px);display:flex;justify-content:space-between;gap:12px;opacity:.9}
-  .vf .focus{position:absolute;left:50%;top:50%;width:clamp(120px,16vw,220px);aspect-ratio:3/2;transform:translate(-50%,-50%);border:1.5px solid rgba(255,255,255,.75)}
-  .vf .focus::before,.vf .focus::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,255,255,.8)}
-  .vf .focus::before{width:14px;height:1.5px;margin:-.75px 0 0 -7px}.vf .focus::after{width:1.5px;height:14px;margin:-7px 0 0 -.75px}
-  .vf .focus.ok{border-color:#6EE07A}
-  .vf .af{position:absolute;left:50%;top:calc(50% + clamp(50px,7vw,90px));transform:translateX(-50%);font-size:12px;color:#6EE07A;opacity:0}
-  .title-in{position:absolute;inset:0;z-index:3;display:grid;place-items:center;text-align:center;padding:0 20px;pointer-events:none}
-  .title-in h1{font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(44px,9vw,128px);line-height:.95;letter-spacing:.01em;text-transform:uppercase;filter:blur(14px)}
-  .title-in p{margin-top:14px;font-size:clamp(15px,1.5vw,19px);color:#fff;text-shadow:0 1px 12px rgba(0,0,0,.8)}
-  .title-in h1,.osd b{text-shadow:0 2px 30px rgba(0,0,0,.45)}
-  .osd{position:absolute;z-index:3;left:clamp(44px,8vw,120px);bottom:clamp(70px,14vh,140px);pointer-events:none}
-  .osd p{position:absolute;left:0;bottom:0;white-space:nowrap;opacity:0}
-  .osd small{display:block;font-family:var(--mono);font-size:13px;color:var(--pencere);margin-bottom:6px}
-  .osd b{display:block;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:clamp(30px,5.4vw,72px);line-height:1;text-transform:uppercase}
-  .hint{position:absolute;z-index:3;left:50%;bottom:clamp(108px,15vh,140px);transform:translateX(-50%);font-size:16px;color:#E4EAEE;white-space:nowrap}
-  .skip{position:absolute;z-index:4;right:clamp(28px,5vw,72px);bottom:clamp(76px,12vh,120px);padding:10px 20px;font:600 15px var(--body);color:var(--kirec);border-radius:999px;background:rgba(5,9,13,.55);border:1.5px solid rgba(255,255,255,.3);cursor:pointer}
-  .skip.gone{opacity:0;pointer-events:none}
-  .fadeout{position:absolute;inset:0;z-index:5;background:var(--gece);opacity:0;pointer-events:none}
-  @media (max-width:600px){.vf .info span:nth-child(2),.vf .info span:nth-child(3){display:none}.skip{top:clamp(50px,9vh,70px);bottom:auto;right:28px;padding:8px 16px;font-size:14px}.hint{bottom:90px}.title-in h1{filter:blur(7px)}}
-
 
   /* ===== Açılış dünyası: ekipman + arayüz katmanı ===== */
   .world{position:absolute;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 50%,#132a3d 0%,#0a1620 55%,#05090D 100%)}
@@ -180,44 +142,6 @@
   .ui .lines i:last-child{width:60%}
   .ui .fbtn{margin-left:auto;font-size:12px;font-weight:600;padding:5px 12px;border-radius:8px;background:var(--pencere);color:var(--gece)}
 
-  /* ===== Açılış sahne panelleri ===== */
-  .scn{position:absolute;z-index:2;left:50%;top:44%;opacity:0;pointer-events:none}
-  #scn1{width:min(270px,62vw)}
-  #scn1 .n{position:absolute;white-space:nowrap}
-  #scn1 .n1{left:88%;top:16%}#scn1 .n2{right:88%;top:40%}#scn1 .n3{left:84%;top:64%}
-  @media (max-width:600px){#scn1 .n{font-size:12px;padding:7px 12px}#scn1 .n1{left:auto;right:-10%;top:-4%}#scn1 .n2{right:auto;left:-10%;top:44%}#scn1 .n3{left:auto;right:-10%;top:80%}}
-  #scn2{width:min(560px,84vw);text-align:center}
-  #scn2 .eqs{width:100%}
-  .edit{position:relative;margin-top:22px;padding:14px;text-align:left}
-  .edit .tr{position:relative;height:18px;margin-top:6px;overflow:hidden;border-radius:4px;background:rgba(255,255,255,.04)}
-  .edit .tr span{position:absolute;top:0;bottom:0;display:flex;gap:4px;animation:slide 9s linear infinite}
-  .edit .tr i{display:block;height:100%;border-radius:3px;background:rgba(242,183,91,.75)}
-  .edit .tr.v i{background:rgba(110,160,200,.7)}.edit .tr.a i{background:rgba(110,224,122,.55)}
-  .edit .ph{position:absolute;left:38%;top:30px;bottom:10px;width:2px;background:#FF4D4D}
-  .edit .hd{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--sis)}
-  @keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-
-  /* ===== Hero sahnesi ===== */
-  .hero-art{position:absolute;z-index:1;right:clamp(24px,5vw,90px);top:50%;width:min(300px,22vw);transform:translateY(-50%);pointer-events:none}
-  .hero-art > *{transform:translate(calc(var(--mx,0)*var(--d,10px)),calc(var(--my,0)*var(--d,10px)))}
-  .hero-art .glow{position:absolute;inset:-40%;background:radial-gradient(circle,rgba(242,183,91,.18),transparent 60%)}
-  .ha-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:14px 0 12px}
-  .ha-stats b{display:block;font-family:var(--display);font-size:24px;font-weight:800;line-height:1.1}
-  .ha-stats div:nth-child(2) b{color:var(--pencere)}
-  .ha-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
-  .ha-grid i{aspect-ratio:1;border-radius:4px;background:var(--g)}
-  .ha-grid i:first-child{animation:newpost 3s ease-in-out infinite;box-shadow:0 0 0 2px var(--pencere)}
-  @keyframes newpost{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
-  .hero-art .c{position:absolute;white-space:nowrap}
-  .hero-art .c1{right:30%;top:-12%;--d:26px}.hero-art .c2{right:-20%;top:30%;width:170px;--d:32px}.hero-art .c3{right:70%;top:88%;--d:22px}.hero-art .c4{right:-14%;top:80%;--d:30px}
-  .hero-art .c > *{animation:bob 5s ease-in-out infinite}
-  .hero-art .c2 > *{animation-delay:-1.5s}.hero-art .c3 > *{animation-delay:-3s}.hero-art .c4 > *{animation-delay:-2.2s}
-  .hero-art .dr{position:absolute;width:90px;left:-30%;top:-14%;--d:44px}
-  .hero-art .dr svg{animation:bob 4s ease-in-out infinite}
-  .hero .wrap{z-index:3}
-  @media (max-width:1280px){.hero-art{width:min(300px,40vw);top:130px;transform:none;opacity:.3}.hero-art .c1,.hero-art .c3,.hero-art .dr{display:none}}
-  @media (max-width:600px){.hero-art{right:-30px;width:220px;top:90px}}
-
   /* ===== Kart çizimleri ===== */
   .svc.drawn{min-height:580px}
   .svc .art{position:absolute;left:0;right:0;top:0;height:50%;z-index:-2;display:grid;place-items:center;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
@@ -235,16 +159,55 @@
   .art-ad .ui.ad .bars{height:70px}
   .art-ad .pill{position:absolute;right:6%;bottom:4%}
 
-  /* ===== Hero ===== */
-  .hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:flex-end;padding:140px 0 clamp(56px,9vw,110px);overflow:hidden}
-  .hero::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse 60% 70% at 78% 45%,rgba(43,74,99,.45),transparent 70%),radial-gradient(ellipse 50% 50% at 10% 90%,rgba(242,183,91,.07),transparent 70%)}
-  .hero .wrap{position:relative;z-index:2;width:100%}
-  .hero h2{font-size:clamp(32px,8.4vw,100px);line-height:.98;text-transform:uppercase;max-width:13ch}
-  @media (min-width:1281px){.hero h2{font-size:clamp(32px,5.2vw,80px)}}
-  .hero .lead{color:#DCE3E8;font-size:clamp(17px,1.6vw,20px)}
-  .hero .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-  .facts{display:flex;flex-wrap:wrap;gap:clamp(20px,4vw,56px);margin-top:48px;color:var(--sis);font-size:15px}
-  .facts b{display:block;font-family:var(--display);font-weight:800;font-size:clamp(34px,4vw,48px);line-height:1;color:var(--kirec)}
+  /* ===== Giriş: tam ekran kartlı slayt (referans: sitearayüzü) ===== */
+  .hs{position:relative;height:100vh;height:100svh;min-height:640px;overflow:hidden;background:var(--gece);color:var(--kirec);isolation:isolate}
+  .hs-bg,.hs-bgi,.hs-grow{position:absolute;inset:0}
+  .hs-bgi{opacity:0;z-index:0}
+  .hs-bgi.on{opacity:1;z-index:1}
+  .hs-bgi img,.hs-grow img{width:100%;height:100%;object-fit:cover}
+  .hs-grow{z-index:2;overflow:hidden;border-radius:14px}
+  .hs-shade{position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:linear-gradient(90deg,rgba(9,19,27,.82) 0%,rgba(9,19,27,.55) 34%,rgba(9,19,27,.12) 62%,rgba(9,19,27,0) 80%),linear-gradient(0deg,rgba(9,19,27,.7) 0%,rgba(9,19,27,0) 34%),linear-gradient(180deg,rgba(9,19,27,.75) 0%,rgba(9,19,27,.35) 14%,rgba(9,19,27,0) 28%)}
+  .hs-text{position:absolute;z-index:4;left:clamp(24px,6vw,96px);top:50%;transform:translateY(-46%);width:min(40vw,560px)}
+  .hs-label{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:500;color:#E7ECEF}
+  .hs-label::before{content:"";width:28px;height:2px;background:var(--pencere);flex:none}
+  .hs-title{font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:clamp(56px,6.6vw,108px);line-height:.9;letter-spacing:.005em;margin-top:14px}
+  .hs-title .ln{display:block;overflow:hidden;padding:.17em 0 .04em;margin-top:-.17em}
+  .hs-title .lt{display:block}
+  .hs-desc{margin-top:18px;max-width:40ch;font-size:clamp(16px,1.25vw,18px);line-height:1.55;color:#DCE3E8}
+  .hs-ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+  .hs-ctas .btn{padding:15px 26px;font-size:16px}
+  .hs-ctas .btn:not(.go){background:rgba(9,19,27,.35);border-color:rgba(243,245,244,.55);backdrop-filter:blur(6px)}
+  .hs-cards{position:absolute;z-index:4;left:0;top:0;width:100%;height:100%;pointer-events:none}
+  .hs-card{position:absolute;top:var(--cy);width:var(--cw);height:var(--ch);padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;pointer-events:auto;background:var(--gece-2);
+    box-shadow:0 24px 50px rgba(0,0,0,.45);color:var(--kirec);text-align:left;font:inherit;transition:box-shadow .25s}
+  .hs-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+  .hs-card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,19,27,.85) 0%,rgba(9,19,27,.2) 48%,rgba(9,19,27,0) 70%)}
+  .hs-card span{position:absolute;z-index:1;left:16px;right:14px;bottom:16px}
+  .hs-card small{display:flex;align-items:center;gap:8px;font-size:12px;color:#DCE3E8}
+  .hs-card small::before{content:"";width:14px;height:2px;background:var(--pencere)}
+  .hs-card b{display:block;margin-top:6px;font-family:var(--display);font-weight:800;font-size:clamp(20px,1.6vw,26px);line-height:.95;text-transform:uppercase}
+  .hs-card:hover img{transform:scale(1.06)}
+  .hs-card:focus-visible{outline:3px solid var(--pencere);outline-offset:3px}
+  .hs-nav{position:absolute;z-index:5;left:var(--cx);right:calc(clamp(24px,5vw,72px) + 220px);bottom:clamp(28px,6vh,56px);display:flex;align-items:center;gap:14px}
+  .hs-arrow{width:58px;height:58px;flex:none;border-radius:50%;border:1.5px solid rgba(243,245,244,.6);background:rgba(9,19,27,.3);color:var(--kirec);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
+  .hs-arrow:hover{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
+  .hs-arrow svg{width:22px;height:22px}
+  .hs-prog{flex:1;height:2px;margin:0 16px;background:rgba(243,245,244,.25);position:relative;overflow:hidden}
+  .hs-prog i{position:absolute;inset:0;background:var(--pencere);transform-origin:0 50%;transform:scaleX(0)}
+  .hs-num{font-family:var(--display);font-weight:800;font-size:clamp(48px,4.6vw,72px);line-height:1;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+  .hs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (max-width:900px){
+    .hs{height:auto;min-height:100svh}
+    .hs-cards{display:none}
+    .hs-shade{background:linear-gradient(0deg,rgba(9,19,27,.92) 0%,rgba(9,19,27,.7) 45%,rgba(9,19,27,.25) 75%,rgba(9,19,27,.45) 100%)}
+    .hs-text{position:relative;left:auto;top:auto;transform:none;width:auto;padding:calc(150px + var(--tc-h,0px)) clamp(20px,5vw,40px) 196px;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end}
+    .hs-title{font-size:clamp(46px,13vw,72px)}
+    .hs-nav{left:clamp(20px,5vw,40px);right:clamp(20px,5vw,40px);bottom:calc(100px + env(safe-area-inset-bottom))}
+    .hs-arrow{width:52px;height:52px}
+  }
+  @media (min-width:761px) and (max-width:900px){.hs-nav{bottom:32px;right:240px}.hs-text{padding-bottom:120px}}
+  @media (prefers-reduced-motion:reduce){.hs-card img{transition:none}}
 
   /* ===== Hizmetler ===== */
   .svc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:44px}
@@ -334,22 +297,6 @@
   @media (hover:none),(prefers-reduced-motion:reduce){.cursor{display:none}}
   @media (prefers-reduced-motion:reduce){.progress{display:none}.svc img{transition:none}}
 
-  /* Büyük "Siteye geç" düğmesi (bilgisayar) */
-  .skip.big{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;font:700 19px/1 var(--body,"Figtree"),system-ui,sans-serif;color:#0D1B26;background:#F2B75B;border:0;border-radius:999px;box-shadow:0 14px 40px rgba(0,0,0,.45);cursor:pointer;transition:opacity .3s,transform .2s,background .2s}
-  .skip.big:hover{background:#FFC877;transform:translateY(-2px)}
-  .skip.big:focus-visible{outline:3px solid #F3F5F4;outline-offset:4px}
-  .skip.big svg{animation:skipnudge 1.6s ease-in-out infinite}
-  @keyframes skipnudge{50%{transform:translateY(4px)}}
-
-  /* "Siteye geç": ortada, neon parlama */
-  .skip.big{left:50%;right:auto;transform:translateX(-50%);
-    box-shadow:0 0 0 2px rgba(255,214,140,.9),0 0 14px rgba(242,183,91,.95),0 0 36px rgba(242,183,91,.75),0 0 80px rgba(242,183,91,.45);
-    text-shadow:0 0 1px rgba(13,27,38,.4);animation:neon 2.2s ease-in-out infinite}
-  .skip.big:hover{transform:translate(-50%,-2px);background:#FFC877}
-  @keyframes neon{50%{box-shadow:0 0 0 2px rgba(255,224,160,1),0 0 22px rgba(242,183,91,1),0 0 56px rgba(242,183,91,.9),0 0 120px rgba(242,183,91,.6)}}
-  @media (prefers-reduced-motion:reduce){.skip.big,.skip.big svg{animation:none}}
-  .skip.big{bottom:clamp(96px,13vh,124px)}
-  .hint{bottom:clamp(176px,23vh,206px)!important}
 </style>
 </head>
 <body>
@@ -369,94 +316,30 @@
   </nav>
 </header>
 
-<!-- Kamera vizörü açılışı -->
-<section class="intro" id="intro" aria-label="Açılış">
-  <div class="stage">
-    <div class="world" id="world" aria-hidden="true"></div>
-    <div class="shots" aria-hidden="true">
-      <img src="gayrimenkul/img/g-site-havuz.jpg" alt="">
-    </div>
-    <div class="scn" id="scn1" aria-hidden="true">
-      <div class="ui phone"><div class="row"><i class="av"></i><b>markaniz</b><span class="fbtn">Takip et</span></div><div class="pic"></div><div class="row"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><b data-like>12.480</b> beğeni</div><div class="lines"><i></i><i></i></div></div>
-      <div class="hearts"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg></div>
-      <div class="ui pill n n1 row"><svg class="heart" style="width:16px" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg>+248 yeni beğeni</div>
-      <div class="ui pill n n2 row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>+86 takipçi</div>
-      <div class="ui bub n n3">Harika olmuş, nerede çekildi?</div>
-    </div>
-    <div class="scn" id="scn2" aria-hidden="true">
-      <svg class="eqs" viewBox="0 0 240 150"><rect x="30" y="40" width="110" height="70" rx="8"/><path d="M50 40 V24 H120 V40 M62 24 V14 H108 V24"/><rect x="140" y="52" width="34" height="46" rx="4"/><path d="M174 46 L214 30 V120 L174 104 Z"/><circle cx="64" cy="75" r="14" class="soft"/><path d="M30 118 H140 M60 110 V118 M110 110 V118"/><circle class="recdot" cx="128" cy="52" r="5"/></svg>
-      <div class="ui edit"><div class="hd"><span>Kurgu · Reels_v3</span><span>00:00:12:08</span></div>
-        <div class="tr v"><span><i style="width:90px"></i><i style="width:140px"></i><i style="width:60px"></i><i style="width:120px"></i><i style="width:90px"></i><i style="width:140px"></i><i style="width:60px"></i><i style="width:120px"></i></span></div>
-        <div class="tr"><span><i style="width:200px"></i><i style="width:110px"></i><i style="width:100px"></i><i style="width:200px"></i><i style="width:110px"></i><i style="width:100px"></i></span></div>
-        <div class="tr a"><span><i style="width:300px"></i><i style="width:120px"></i><i style="width:300px"></i><i style="width:120px"></i></span></div>
-        <i class="ph"></i></div>
-    </div>
-    <div class="ui scn adbig" id="adbig" aria-hidden="true">
-      <div class="ab-h"><span><i class="live"></i>Kampanya yayında</span><span>Son 7 gün</span></div>
-      <div class="ab-m">
-        <div><small>Erişim</small><b data-to="248600">0</b></div>
-        <div><small>Tıklama</small><b data-to="9450">0</b></div>
-        <div><small>Gelen mesaj</small><b data-to="312">0</b></div>
-      </div>
-      <svg viewBox="0 0 400 120" preserveAspectRatio="none"><defs><linearGradient id="abg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B75B" stop-opacity=".35"/><stop offset="1" stop-color="#F2B75B" stop-opacity="0"/></linearGradient></defs>
-        <path class="area" d="M0 110 L0 100 C40 98 60 92 90 88 S140 90 170 74 S230 70 260 52 S330 38 360 22 L400 10 L400 120 L0 120Z"/>
-        <path class="ln" pathLength="1" d="M0 100 C40 98 60 92 90 88 S140 90 170 74 S230 70 260 52 S330 38 360 22 L400 10"/>
-      </svg>
-    </div>
-    <div class="vf" aria-hidden="true">
-      <span class="c tl"></span><span class="c tr"></span><span class="c bl"></span><span class="c br"></span>
-      <span class="rec"><i></i>REC</span>
-      <span class="tc" id="tc">00:00:00:00</span>
-      <span class="bat">▮▮▮▯ 78%</span>
-      <span class="focus" id="focus"></span>
-      <span class="af" id="af">AF ●</span>
-      <span class="info"><span>4K 25p</span><span>ISO 400</span><span>f/2.8</span><span>1/50</span></span>
-    </div>
-    <div class="title-in">
-      <div>
-        <h1 id="vfTitle">Norr Medya</h1>
-        <p>Sosyal medya · Prodüksiyon · Reklam · Gayrimenkul</p>
-      </div>
-    </div>
-    <div class="osd" aria-hidden="true">
-      <p><small>SAHNE 01</small><b>Sosyal medya</b></p>
-      <p><small>SAHNE 02</small><b>Prodüksiyon</b></p>
-      <p><small>SAHNE 03</small><b>Gayrimenkul</b></p>
-      <p><small>SAHNE 04</small><b>Reklam</b></p>
-    </div>
-    <p class="hint" id="hint">Fare tekerleğiyle aşağı kaydırın ya da aşağıdaki düğmeye basın</p>
-    <button type="button" class="skip big" id="skip">Siteye geç <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
-    <div class="fadeout" aria-hidden="true"></div>
-  </div>
-</section>
-
 <main>
-  <!-- Hero -->
-  <section class="hero" id="giris">
-    <div class="hero-art" id="heroArt" aria-hidden="true">
-      <div class="glow"></div>
-      <div class="dr"><svg class="eqs" viewBox="0 0 200 200"><path d="M80 80 L48 48 M120 80 L152 48 M80 120 L48 152 M120 120 L152 152"/><rect x="74" y="78" width="52" height="44" rx="14"/><circle cx="48" cy="48" r="30" class="soft"/><circle cx="152" cy="48" r="30" class="soft"/><circle cx="48" cy="152" r="30" class="soft"/><circle cx="152" cy="152" r="30" class="soft"/><path class="rot" d="M22 48 H74"/><path class="rot" d="M126 48 H178"/><path class="rot" d="M22 152 H74"/><path class="rot" d="M126 152 H178"/></svg></div>
-      <div class="ui phone" style="--d:12px"><div class="row"><i class="av"></i><div><b>markaniz</b><small>İstanbul</small></div><span class="fbtn">Takip et</span></div>
-        <div class="ha-stats"><div><b>128</b><small>gönderi</small></div><div><b id="haFol">1.240</b><small>takipçi</small></div><div><b>312</b><small>takip</small></div></div>
-        <div class="ha-grid"><i style="--g:linear-gradient(160deg,#F2B75B,#c9805a)"></i><i style="--g:linear-gradient(160deg,#2B4A63,#14273A)"></i><i style="--g:linear-gradient(200deg,#c9805a,#2B4A63)"></i><i style="--g:linear-gradient(160deg,#14273A,#F2B75B)"></i><i style="--g:linear-gradient(120deg,#3a2a1c,#c9805a)"></i><i style="--g:linear-gradient(160deg,#2B4A63,#F2B75B)"></i><i style="--g:linear-gradient(200deg,#F2B75B,#14273A)"></i><i style="--g:linear-gradient(160deg,#B9C6CF,#2B4A63)"></i><i style="--g:linear-gradient(120deg,#c9805a,#3a2a1c)"></i></div></div>
-      <div class="c c1"><div class="ui pill row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>+%184 etkileşim</div></div>
-      <div class="c c2"><div class="ui chart"><small>Erişim, bu ay</small><b>86,2 B</b><svg viewBox="0 0 200 70" preserveAspectRatio="none"><path pathLength="1" d="M2 62 C30 60 40 50 62 52 S96 40 118 34 S160 22 198 6"/></svg></div></div>
-      <div class="c c3"><div class="ui pill row"><i class="live"></i>Reklam yayında</div></div>
-      <div class="c c4"><div class="ui bub">Fiyat alabilir miyim?</div></div>
+  <!-- Giriş: tam ekran kartlı slayt. Slaytlar aşağıdaki SLAYTLAR listesinden gelir. -->
+  <section class="hs" id="giris" aria-roledescription="slayt gösterisi" aria-label="Hizmetlerimiz">
+    <div class="hs-bg" id="hsBg">
+      <div class="hs-bgi on"><picture><source type="image/webp" srcset="assets/slider/istanbul.webp"><img src="assets/slider/istanbul.jpg" alt="Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi" fetchpriority="high"></picture></div>
     </div>
-    <div class="wrap">
-      <h2 id="heroTitle">Markanızı dijitalde büyütüyoruz</h2>
-      <p class="lead">İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri. Fikirden yayına kadar tek ekip.</p>
-      <div class="ctas">
+    <div class="hs-shade" aria-hidden="true"></div>
+    <div class="hs-text" id="hsText">
+      <p class="hs-label" id="hsLabel">Norr Medya · İstanbul</p>
+      <h1 class="hs-title" id="hsTitle"><span class="ln"><span class="lt">Markanızı</span></span><span class="ln"><span class="lt">dijitalde</span></span><span class="ln"><span class="lt">büyütüyoruz</span></span></h1>
+      <p class="hs-desc" id="hsDesc">Sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.</p>
+      <div class="hs-ctas" id="hsCtas">
         <a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
         <a class="btn" href="#hizmetler">Hizmetlerimiz</a>
       </div>
-      <div class="facts">
-        <div><b data-count="2024">2024</b>Kuruluş</div>
-        <div><b data-count="4">4</b>Kişilik ekip</div>
-        <div><b>İstanbul</b>İki yakada çekim</div>
-      </div>
     </div>
+    <div class="hs-cards" id="hsCards"></div>
+    <div class="hs-nav" id="hsNav">
+      <button type="button" class="hs-arrow" id="hsPrev" aria-label="Önceki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="hs-arrow" id="hsNext" aria-label="Sonraki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      <div class="hs-prog" aria-hidden="true"><i id="hsProg"></i></div>
+      <div class="hs-num" id="hsNum" aria-hidden="true">01</div>
+    </div>
+    <p class="hs-sr" id="hsLive" aria-live="polite"></p>
   </section>
 
   <!-- Hizmetler -->
@@ -642,7 +525,6 @@
 <script src="gayrimenkul/vendor/ScrollTrigger.min.js" defer></script>
 <script src="gayrimenkul/vendor/SplitText.min.js" defer></script>
 <script src="gayrimenkul/vendor/lenis.min.js" defer></script>
-<script src="intro-world.js" defer></script>
 <script src="assets/site.js" defer></script>
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
@@ -686,16 +568,6 @@ if (REFERANSLAR.length){
   addEventListener("scroll", f, {passive:true}); f();
 }
 
-// vizör zaman kodu (25 fps)
-{
-  const tc = $("#tc"), t0 = performance.now(), p = n => String(n).padStart(2, "0");
-  (function tick(now){
-    const f = Math.floor((now - t0) / 40), s = Math.floor(f / 25);
-    tc.textContent = `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}:${p(f % 25)}`;
-    if ($("#intro").offsetHeight) requestAnimationFrame(tick);
-  })(t0);
-}
-
 // imleç ışığı
 if (matchMedia("(hover: hover)").matches && !az){
   const c = $("#cursor"); let x = -100, y = -100, cx = -100, cy = -100;
@@ -709,10 +581,165 @@ document.querySelectorAll(".faq details").forEach(d => d.addEventListener("toggl
   if (d.open) document.querySelectorAll(".faq details").forEach(o => { if (o !== d) o.open = false; });
 }));
 
+/* ===== GİRİŞ SLAYTLARI — sıra, yazı ve fotoğraflar buradan değişir (fotoğraflar assets/slider/) ===== */
+const WA = t => "https://wa.me/905383132651?text=" + encodeURIComponent(t);
+const SLAYTLAR = [
+  {foto: "istanbul", etiket: "Norr Medya · İstanbul", baslik: ["Markanızı", "dijitalde", "büyütüyoruz"], kart: "İstanbul",
+   alt: "Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi",
+   metin: "Sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.",
+   d1: ["WhatsApp'tan teklif al", WA("Merhaba Norr Medya, teklif almak istiyorum.")], d2: ["Hizmetlerimiz", "#hizmetler"]},
+  {foto: "gayrimenkul", etiket: "Moda, Kadıköy", baslik: ["Gayrimenkul", "çekimi"], kart: "Satılık · kiralık",
+   alt: "Moda burnu ve Kadıköy'ün havadan fotoğrafı, Norr Medya drone çekimi",
+   metin: "Satılık ve kiralık mülkler için fotoğraf, video, drone ve Reels. Fiyatı bir dakikada kendiniz hesaplayın.",
+   d1: ["Fiyat hesapla", "gayrimenkul/"], d2: ["Örnek işler", "vaka-calismalari/"]},
+  {foto: "ic-mekan", etiket: "İç mekan", baslik: ["HDR", "fotoğraf"], kart: "İç mekan",
+   alt: "Orman manzaralı, geniş pencereli boş bir dairenin salonu, HDR iç mekan fotoğrafı",
+   metin: "Pencereden görünen manzara ve iç mekan aynı karede, dengeli ışıkla. İlanınız ilk bakışta ayrışsın.",
+   d1: ["Fiyat hesapla", "gayrimenkul/#hesapla"], d2: ["Örnek fotoğraflar", "gayrimenkul/#isler"]},
+  {foto: "drone", etiket: "Havadan çekim", baslik: ["Drone", "çekimi"], kart: "Havadan",
+   alt: "Tarlalar arasında bahçeli iki villanın havadan fotoğrafı",
+   metin: "Mülkü, arsayı ve çevresini havadan anlatan fotoğraf ve videolar. Konumun avantajı tek karede.",
+   d1: ["Fiyat hesapla", "gayrimenkul/"], d2: ["Vaka çalışmaları", "vaka-calismalari/"]},
+  {foto: "tanitim", etiket: "Prodüksiyon", baslik: ["Tanıtım", "videosu"], kart: "Prodüksiyon",
+   alt: "Yeşil çatılı yeni bir konut projesinin havadan görünümü",
+   metin: "Konut projeleri, markalar ve mekanlar için çekimden kurguya, renkten seslendirmeye tanıtım filmi.",
+   d1: ["Teklif al", WA("Merhaba Norr Medya, tanıtım videosu için teklif almak istiyorum.")], d2: ["Vaka çalışmaları", "vaka-calismalari/"]},
+  {foto: "sosyal", etiket: "Sosyal medya · Meta reklam", baslik: ["Sosyal medya", "ve reklam"], kart: "Sosyal medya",
+   alt: "Haydarpaşa ve Kadıköy'ün havadan görünümü",
+   metin: "İçerik planı, paylaşım, Reels ve Meta reklam yönetimi. Doğru kişiye, doğru bütçeyle ulaşın.",
+   d1: ["Teklif al", WA("Merhaba Norr Medya, sosyal medya ve reklam yönetimi için teklif almak istiyorum.")], d2: ["Hizmetlerimiz", "#hizmetler"]}
+];
+
+function heroSlider(g){
+  const hs = $("#giris"); if (!hs) return;
+  const N = SLAYTLAR.length, SURE = 8;            // her slayt 8 saniye
+  const bgWrap = $("#hsBg"), cardsWrap = $("#hsCards"), prog = $("#hsProg");
+  const pad = n => String(n + 1).padStart(2, "0");
+  const pic = (s, big) => `<picture><source type="image/webp" srcset="assets/slider/${s.foto}${big ? "" : "-k"}.webp"><img src="assets/slider/${s.foto}${big ? ".jpg" : "-k.webp"}" alt="${big ? esc(s.alt) : ""}" ${big ? "" : 'loading="lazy"'}></picture>`;
+  // arka planlar
+  SLAYTLAR.forEach((s, i) => { if (i) bgWrap.insertAdjacentHTML("beforeend", `<div class="hs-bgi">${pic(s, true)}</div>`); });
+  const bgs = [...bgWrap.children];
+  // kartlar
+  cardsWrap.innerHTML = SLAYTLAR.map((s, i) => `<button type="button" class="hs-card" data-i="${i}" aria-label="${esc(s.baslik.join(" "))} slaytına geç">${pic(s, false)}<span><small>${esc(s.kart)}</small><b>${s.baslik.map(esc).join("<br>")}</b></span></button>`).join("");
+  const cards = [...cardsWrap.children];
+  let cur = 0, busy = false, timer = null, paused = false;
+
+  const geo = () => {
+    const W = hs.clientWidth, H = hs.clientHeight;
+    const cw = Math.round(Math.min(230, Math.max(150, W * .135))), ch = Math.round(cw * 1.45), gap = Math.round(cw * .1);
+    const cx = Math.round(Math.max(W * .47, Math.min(W * .5, 560 + W * .06)));
+    hs.style.setProperty("--cw", cw + "px"); hs.style.setProperty("--ch", ch + "px");
+    hs.style.setProperty("--cy", Math.round(H * .52 - ch / 2 + 10) + "px"); hs.style.setProperty("--cx", cx + "px");
+    return {W, H, cw, gap, cx};
+  };
+  const slotX = (k, G) => G.cx + k * (G.cw + G.gap);
+  const order = c => Array.from({length: N - 1}, (_, k) => (c + 1 + k) % N);
+  const visible = () => getComputedStyle(cardsWrap).display !== "none";
+
+  function place(instant){
+    const G = geo(), ord = order(cur);
+    cards.forEach(el => {
+      const i = +el.dataset.i, k = ord.indexOf(i);
+      if (k < 0){ el.style.opacity = 0; el.style.visibility = "hidden"; el.tabIndex = -1; return; }
+      el.style.visibility = ""; el.style.opacity = 1; el.tabIndex = 0;
+      if (instant || !g) el.style.left = slotX(k, G) + "px";
+    });
+  }
+
+  function setText(s, animate){
+    const lines = s.baslik.map(t => `<span class="ln"><span class="lt">${esc(t)}</span></span>`).join("");
+    const swap = () => {
+      $("#hsLabel").textContent = s.etiket; $("#hsTitle").innerHTML = lines; $("#hsDesc").textContent = s.metin;
+      const ext = h => /^https?:/.test(h) ? ' target="_blank" rel="noopener"' : "";
+      $("#hsCtas").innerHTML = `<a class="btn go" href="${s.d1[1]}"${ext(s.d1[1])}>${esc(s.d1[0])}</a><a class="btn" href="${s.d2[1]}"${ext(s.d2[1])}>${esc(s.d2[0])}</a>`;
+    };
+    if (!g || !animate){ swap(); return; }
+    g.timeline()
+      .to("#hsTitle .lt", {yPercent: -110, duration: .45, ease: "power3.in", stagger: .05})
+      .to(["#hsLabel", "#hsDesc", "#hsCtas"], {opacity: 0, y: -10, duration: .35, ease: "power2.in"}, 0)
+      .add(swap)
+      .from("#hsTitle .lt", {yPercent: 110, duration: .8, ease: "power4.out", stagger: .07})
+      .fromTo(["#hsLabel", "#hsDesc", "#hsCtas"], {opacity: 0, y: 14}, {opacity: 1, y: 0, duration: .6, ease: "power3.out", stagger: .08}, "-=.55");
+  }
+
+  function setNum(i){
+    const el = $("#hsNum");
+    if (!g){ el.textContent = pad(i); return; }
+    g.timeline().to(el, {yPercent: -40, opacity: 0, duration: .25}).add(() => el.textContent = pad(i)).fromTo(el, {yPercent: 40, opacity: 0}, {yPercent: 0, opacity: 1, duration: .35});
+  }
+
+  function startTimer(){
+    if (timer) timer.kill(); if (!g) return;
+    g.set(prog, {scaleX: 0});
+    timer = g.to(prog, {scaleX: 1, duration: SURE, ease: "none", onComplete: () => go((cur + 1) % N, "next")});
+    if (paused) timer.pause();
+  }
+
+  function go(t, dir){
+    if (busy || t === cur) return;
+    busy = true;
+    const prev = cur, s = SLAYTLAR[t]; cur = t;
+    setText(s, true); setNum(t);
+    $("#hsLive").textContent = `${pad(t)} / ${pad(N - 1)}: ${s.baslik.join(" ")}`;
+    const done = () => { bgs.forEach((b, i) => b.classList.toggle("on", i === t)); busy = false; startTimer(); };
+    const card = cards[t];
+    if (g && visible() && dir === "next" && card.style.visibility !== "hidden"){
+      // kart büyüyüp arka plan olur
+      const r = card.getBoundingClientRect(), R = hs.getBoundingClientRect();
+      const grow = document.createElement("div");
+      grow.className = "hs-grow"; grow.innerHTML = bgs[t].innerHTML;
+      Object.assign(grow.style, {left: r.left - R.left + "px", top: r.top - R.top + "px", width: r.width + "px", height: r.height + "px", right: "auto", bottom: "auto"});
+      bgWrap.appendChild(grow);
+      g.set(card, {opacity: 0});
+      g.to(grow, {left: 0, top: 0, width: R.width, height: R.height, borderRadius: 0, duration: 1.05, ease: "power3.inOut", onComplete: () => { done(); grow.remove(); }});
+    } else if (g){
+      bgs[t].classList.add("on"); bgs[t].style.zIndex = 2;
+      g.fromTo(bgs[t], {opacity: 0, scale: 1.06}, {opacity: 1, scale: 1, duration: 1, ease: "power2.out", onComplete: () => { bgs[t].style.zIndex = ""; g.set(bgs[t], {clearProps: "opacity,scale,transform"}); done(); }});
+    } else { done(); }
+    // kartları yeni sıraya taşı
+    if (g && visible()){
+      const G = geo(), ord = order(cur);
+      cards.forEach(el => {
+        const i = +el.dataset.i, k = ord.indexOf(i);
+        if (k < 0){ el.tabIndex = -1; g.to(el, {opacity: 0, duration: .3, onComplete: () => el.style.visibility = "hidden"}); return; }
+        el.tabIndex = 0;
+        const x = slotX(k, G), oldX = parseFloat(el.style.left) || x;
+        const wrap = i === prev || (dir === "next" ? x > oldX : x < oldX);
+        if (wrap){ el.style.visibility = ""; g.set(el, {left: x + (dir === "next" ? 60 : -60), opacity: 0}); g.to(el, {left: x, opacity: 1, duration: .7, delay: .45, ease: "power3.out"}); }
+        else g.to(el, {left: x, opacity: 1, duration: .95, delay: .08 + k * .04, ease: "power3.inOut"});
+      });
+    } else place(true);
+  }
+
+  cards.forEach(el => el.addEventListener("click", () => go(+el.dataset.i, "next")));
+  $("#hsNext").addEventListener("click", () => go((cur + 1) % N, "next"));
+  $("#hsPrev").addEventListener("click", () => go((cur - 1 + N) % N, "prev"));
+  hs.addEventListener("keydown", e => { if (e.key === "ArrowRight") go((cur + 1) % N, "next"); if (e.key === "ArrowLeft") go((cur - 1 + N) % N, "prev"); });
+  // telefonda kaydırarak geçiş
+  let sx = null;
+  hs.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") sx = e.clientX; });
+  hs.addEventListener("pointerup", e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 50) dx < 0 ? go((cur + 1) % N, "next") : go((cur - 1 + N) % N, "prev"); });
+  // fare üstündeyken ya da klavye odağı içerideyken bekler
+  const pause = v => { paused = v; if (timer) v ? timer.pause() : timer.resume(); };
+  hs.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") pause(true); });
+  hs.addEventListener("pointerleave", () => pause(false));
+  hs.addEventListener("focusin", () => pause(true));
+  hs.addEventListener("focusout", e => { if (!hs.contains(e.relatedTarget)) pause(false); });
+  document.addEventListener("visibilitychange", () => pause(document.hidden));
+  addEventListener("resize", () => place(true));
+  place(true);
+  if (g){
+    g.from("#hsTitle .lt", {yPercent: 110, duration: 1, ease: "power4.out", stagger: .08, delay: .2});
+    g.from(["#hsLabel", "#hsDesc", "#hsCtas"], {opacity: 0, y: 16, duration: .8, ease: "power3.out", stagger: .1, delay: .5});
+    g.from(cards, {opacity: 0, x: 80, duration: 1, ease: "power3.out", stagger: .08, delay: .4});
+    startTimer();
+  }
+}
+
 /* ===== GSAP + Lenis ===== */
 addEventListener("DOMContentLoaded", () => {
   const root = document.documentElement;
-  if (!window.gsap || !window.ScrollTrigger || az){ root.classList.remove("intro-on"); return; }
+  if (!window.gsap || !window.ScrollTrigger || az){ heroSlider(null); return; }
   gsap.registerPlugin(ScrollTrigger, SplitText);
 
   if (window.Lenis){
@@ -722,77 +749,7 @@ addEventListener("DOMContentLoaded", () => {
     gsap.ticker.lagSmoothing(0);
   }
 
-  // ---- vizör açılışı ----
-  if (root.classList.contains("intro-on")){
-    const shots = gsap.utils.toArray(".shots img"), osd = gsap.utils.toArray(".osd p");
-    gsap.set(osd, {y: 26});
-    gsap.set(".vf .focus", {scale: 1.25});
-    const tl = gsap.timeline({defaults: {ease: "none"}, scrollTrigger: {trigger: "#intro", start: "top top", end: "bottom bottom", scrub: .7}});
-    tl.to("#vfTitle", {filter: "blur(0px)", duration: 1}, 0)                       // netleme
-      .to(".vf .focus", {scale: 1, duration: 1}, 0)
-      .to("#af", {opacity: 1, duration: .2}, .9)
-      .to("#hint", {opacity: 0, duration: .3}, .2)
-      .to(".title-in", {opacity: 0, y: -40, duration: .6}, 1.6)
-      .to(["#af", ".vf .focus"], {opacity: 0, duration: .4}, 1.6);
-    // sahneler: 01 sosyal medya, 02 prodüksiyon (çizim), 03 gayrimenkul (gerçek çekim), 04 reklam (panel)
-    const scenes = ["#scn1", "#scn2", shots[0], "#adbig"];
-    osd.forEach((o, i) => {
-      const at = 2 + i * 1.3, el = scenes[i], prev = scenes[i - 1];
-      if (prev) tl.to(prev, {opacity: 0, duration: .4}, at);
-      if (el.tagName === "IMG"){
-        tl.to(el, {opacity: 1, duration: .5}, at).fromTo(el, {scale: 1.12}, {scale: 1, duration: 1.4}, at);
-      } else {
-        tl.fromTo(el, {opacity: 0, yPercent: -40, scale: .9}, {opacity: 1, yPercent: -50, scale: 1, duration: .6, ease: "power2.out"}, at + .1);
-      }
-      if (i === 0) tl.fromTo("#scn1 .n", {opacity: 0, x: -20}, {opacity: 1, x: 0, stagger: .15, duration: .3}, at + .35);
-      if (el === "#adbig"){
-        const nums = gsap.utils.toArray("#adbig [data-to]"), cnt = {v: 0};
-        tl.fromTo("#adbig .ln", {strokeDashoffset: 1}, {strokeDashoffset: 0, duration: .9}, at + .35)
-          .to("#adbig .area", {opacity: 1, duration: .5}, at + .8)
-          .to(cnt, {v: 1, duration: .9, onUpdate: () => nums.forEach(n => n.textContent = Math.round(+n.dataset.to * cnt.v).toLocaleString("tr-TR"))}, at + .35);
-      }
-      tl.to(o, {opacity: 1, y: 0, duration: .4, ease: "power2.out"}, at + .15)
-        .to(o, {opacity: 0, y: -26, duration: .35, ease: "power2.in"}, at + 1.05);
-    });
-    gsap.set(".scn", {xPercent: -50, yPercent: -50});
-    // dünya: kaydırma kamerayı ileri taşır, fotoğraf tam kaplarken çizim durur
-    ScrollTrigger.create({trigger: "#intro", start: "top top", end: "bottom bottom", onUpdate: self => {
-      if (!window.introWorld) return;
-      introWorld.p = self.progress;
-      const t = tl.time(); introWorld.visible = !(t > 5.0 && t < 5.85);
-    }, onLeave: () => window.introWorld && (introWorld.visible = false), onEnterBack: () => window.introWorld && (introWorld.visible = true)});
-    // vizör açılır, sayfaya geçiş
-    tl.to("#adbig", {opacity: 0, scale: 1.1, duration: .8, ease: "power2.in"}, 7.4)
-      .to(".vf", {scale: 1.35, opacity: 0, duration: 1.2, ease: "power2.in"}, 7.4)
-      .to(".fadeout", {opacity: 1, duration: .8}, 8.1);
-    // netleme kutusu yeşile dönsün
-    ScrollTrigger.create({trigger: "#intro", start: "top top", end: "8% top", onLeave: () => $("#focus").classList.add("ok"), onEnterBack: () => $("#focus").classList.remove("ok")});
-    ScrollTrigger.create({trigger: "#intro", start: "bottom 15%", onEnter: () => root.classList.add("past-intro"), onLeaveBack: () => root.classList.remove("past-intro")});
-    const skip = $("#skip");
-    skip.addEventListener("click", () => window.lenis ? lenis.scrollTo("#giris", {offset: 0, duration: 1.2}) : $("#giris").scrollIntoView({behavior: "smooth"}));
-    ScrollTrigger.create({trigger: "#intro", start: "bottom 90%", onEnter: () => skip.classList.add("gone"), onLeaveBack: () => skip.classList.remove("gone")});
-  }
-
-  // ---- hero ----
-  const heroIn = () => {
-    const sp = SplitText.create("#heroTitle", {type: "lines,chars", linesClass: "split-line"});
-    gsap.timeline({onComplete: () => sp.revert()})
-      .from(sp.chars, {yPercent: 110, rotate: 4, duration: .9, ease: "power4.out", stagger: .016})
-      .from(".hero .lead, .hero .ctas, .hero .facts", {opacity: 0, y: 20, duration: .8, ease: "power3.out", stagger: .12}, "-=.55");
-    document.querySelectorAll("[data-count]").forEach(b => {
-      const n = +b.dataset.count, o = {v: n > 100 ? n - 12 : 0};
-      gsap.to(o, {v: n, duration: 1.4, ease: "power2.out", delay: .5, onUpdate: () => b.textContent = Math.round(o.v)});
-    });
-  };
-  document.fonts.ready.then(() => {
-    if (root.classList.contains("intro-on")) ScrollTrigger.create({trigger: "#giris", start: "top 70%", once: true, onEnter: heroIn});
-    else heroIn();
-  });
-  gsap.from("#heroArt > *", {opacity: 0, y: 40, duration: 1, stagger: .1, ease: "power3.out", scrollTrigger: {trigger: ".hero", start: "top 60%"}});
-  { const f = {v: 1240}, el = $("#haFol");
-    gsap.to(f, {v: 48600, duration: 3, ease: "power2.out", scrollTrigger: {trigger: ".hero", start: "top 60%"}, onUpdate: () => el.textContent = Math.round(f.v).toLocaleString("tr-TR"),
-      onComplete: () => setInterval(() => { f.v += 1 + Math.floor(Math.random() * 5); el.textContent = Math.round(f.v).toLocaleString("tr-TR"); }, 1100)}); }
-  if (matchMedia("(hover: hover)").matches){ const art = $("#heroArt"); addEventListener("pointermove", e => { art.style.setProperty("--mx", (e.clientX / innerWidth - .5).toFixed(3)); art.style.setProperty("--my", (e.clientY / innerHeight - .5).toFixed(3)); }, {passive: true}); }
+  heroSlider(gsap);
 
   // ---- kaydırınca beliren öğeler ----
   const rv = gsap.utils.toArray(".rv");
