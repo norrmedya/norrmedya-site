@@ -26,6 +26,8 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "ProfessionalService", "name": "Norr Medya", "url": "https://norrmedya.com/", "logo": "https://norrmedya.com/gayrimenkul/norr-logo.png", "image": "https://norrmedya.com/og-norrmedya.jpg", "description": "İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimleri.", "telephone": "+90 538 313 26 51", "foundingDate": "2024-01-25", "areaServed": {"@type": "City", "name": "İstanbul"}, "address": {"@type": "PostalAddress", "addressLocality": "İstanbul", "addressCountry": "TR"}, "sameAs": ["https://www.instagram.com/norrmedya/"], "founder": [{"@type": "Person", "name": "Ege Turuca"}, {"@type": "Person", "name": "İsmail Emre Ödemiş"}], "knowsAbout": ["Sosyal medya yönetimi", "İçerik prodüksiyonu", "Meta reklam yönetimi", "Gayrimenkul fotoğraf ve video çekimi", "Drone çekimi"]}</script>
 
 <link rel="stylesheet" href="gayrimenkul/vendor/lenis.css">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Hangi bölgelerde çalışıyorsunuz?", "acceptedAnswer": {"@type": "Answer", "text": "İstanbul'un iki yakasında da çekim yapıyoruz. Ekibimiz Anadolu yakasında. Sosyal medya ve reklam yönetimini her şehirden müşterimiz için uzaktan yürütüyoruz."}}, {"@type": "Question", "name": "Sosyal medya yönetimi ne kadar?", "acceptedAnswer": {"@type": "Answer", "text": "Fiyat; hesap sayısına, aylık içerik adedine ve çekim ihtiyacına göre değişiyor. Kısa bir görüşmeden sonra size özel teklif hazırlıyoruz. WhatsApp'tan yazın."}}, {"@type": "Question", "name": "Gayrimenkul çekimi fiyatını nasıl öğrenirim?", "acceptedAnswer": {"@type": "Answer", "text": "Gayrimenkul sayfamızda mülk tipini, metrekareyi ve istediğiniz hizmetleri seçerek fiyatı anında görebilirsiniz."}}, {"@type": "Question", "name": "Reklam bütçesi ücrete dahil mi?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır. Reklam bütçesi doğrudan Meta'ya ödenir. Bizim ücretimiz reklamların kurulumu, yönetimi ve raporlanması içindir."}}, {"@type": "Question", "name": "İçerikler ne kadar sürede teslim edilir?", "acceptedAnswer": {"@type": "Answer", "text": "Gayrimenkul çekimlerinde standart teslim 3–5 iş günü. Diğer prodüksiyonlarda süre işin kapsamına göre planlama aşamasında belirlenir."}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800&family=Big+Shoulders+Display:wght@700;800&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -284,7 +286,23 @@
   @media (max-width:860px){.about{grid-template-columns:1fr}}
 
   /* ===== Referanslar ===== */
-  .refs[hidden]{display:none}
+  .refs[hidden],#yorumlar[hidden]{display:none}
+  .works{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+  .work{display:block;text-decoration:none;color:var(--kirec)}
+  .work img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:14px;transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .4s;filter:brightness(.9)}
+  .work:hover img{transform:scale(1.02);filter:none}
+  .work span{display:block;margin-top:14px;font-size:14px;color:var(--pencere);font-weight:600}
+  .work b{display:block;margin-top:4px;font-size:19px;line-height:1.3}
+  @media (max-width:760px){.works{grid-template-columns:1fr}.work img{aspect-ratio:16/11}}
+  .quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:36px}
+  .quotes figure{margin:0;padding:26px;border-radius:16px;background:var(--gece-2);border:1px solid var(--ufuk)}
+  .quotes blockquote{margin:0;font-size:17px;line-height:1.6}
+  .quotes figcaption{margin-top:16px;color:var(--sis);font-size:15px}
+  .quotes figcaption b{color:var(--kirec);display:block}
+  .quotes .stars{color:var(--pencere);letter-spacing:2px;margin-bottom:10px}
+  .map{margin-top:30px;border-radius:16px;overflow:hidden;border:1px solid var(--ufuk);aspect-ratio:16/7}
+  .map iframe{display:block;width:100%;height:100%;border:0;filter:invert(.9) hue-rotate(180deg) saturate(.6)}
+  @media (max-width:760px){.map{aspect-ratio:4/3}}
   .logos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:36px}
   .logos div{display:grid;place-items:center;height:96px;border-radius:12px;background:var(--gece-2);border:1px solid var(--ufuk);padding:18px}
   .logos img{max-height:48px;width:auto;filter:grayscale(1) brightness(1.8);opacity:.8;transition:filter .3s,opacity .3s}
@@ -307,8 +325,6 @@
   .contact{display:flex;flex-wrap:wrap;gap:12px 36px;margin-top:34px;color:var(--sis)}
   .contact a{color:var(--kirec);text-decoration:none;border-bottom:1px solid var(--ufuk)}
   .contact a:hover{border-color:var(--pencere)}
-  footer{padding:40px 0 48px;color:var(--sis);font-size:14px}
-  footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--ufuk);padding-top:28px}
 
   /* ===== Hareket ===== */
   .cursor{position:fixed;top:0;left:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;pointer-events:none;z-index:9999;opacity:0;
@@ -328,6 +344,7 @@
   <nav aria-label="Ana menü">
     <a href="#hizmetler">Hizmetler</a>
     <a href="#surec">Süreç</a>
+    <a href="vaka-calismalari/">Vaka çalışmaları</a>
     <a href="#hakkimizda">Hakkımızda</a>
     <a href="#sss">SSS</a>
     <a href="gayrimenkul/">Gayrimenkul</a>
@@ -431,7 +448,7 @@
       <h2 class="rv">Hizmetlerimiz</h2>
       <p class="lead rv">Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.</p>
       <div class="svc-grid">
-        <a class="svc drawn rv" href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+        <a class="svc drawn rv" id="sosyal-medya" href="https://wa.me/905383132651?text=Merhaba%2C%20sosyal%20medya%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
           <div class="art art-sm" aria-hidden="true"><div class="feed"><i style="--g:linear-gradient(160deg,#F2B75B,#c9805a);animation-delay:0s"></i><i style="--g:linear-gradient(160deg,#2B4A63,#14273A);animation-delay:0.25s"></i><i style="--g:linear-gradient(200deg,#c9805a,#2B4A63);animation-delay:0.5s"></i><i style="--g:linear-gradient(160deg,#14273A,#F2B75B);animation-delay:0.75s"></i><i style="--g:linear-gradient(120deg,#3a2a1c,#c9805a);animation-delay:1s"></i><i style="--g:linear-gradient(160deg,#B9C6CF,#2B4A63);animation-delay:1.25s"></i></div><div class="ui pill pill row"><i class="live"></i>Salı 19:00 · paylaşım planlandı</div><div class="hearts"><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg><svg class="heart" viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11a4.6 4.6 0 0 1 8-3 4.6 4.6 0 0 1 8 3c0 5.8-8 11-8 11z"/></svg></div></div>
           <div class="in">
             <h3>Sosyal medya yönetimi</h3>
@@ -440,7 +457,7 @@
             <span class="more">Teklif al</span>
           </div>
         </a>
-        <a class="svc drawn rv" href="https://wa.me/905383132651?text=Merhaba%2C%20i%C3%A7erik%20prod%C3%BCksiyonu%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+        <a class="svc drawn rv" id="produksiyon" href="https://wa.me/905383132651?text=Merhaba%2C%20i%C3%A7erik%20prod%C3%BCksiyonu%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
           <div class="art art-pr" aria-hidden="true"><svg class="eqs" viewBox="0 0 240 150"><rect x="30" y="40" width="110" height="70" rx="8"/><path d="M50 40 V24 H120 V40 M62 24 V14 H108 V24"/><rect x="140" y="52" width="34" height="46" rx="4"/><path d="M174 46 L214 30 V120 L174 104 Z"/><circle cx="64" cy="75" r="14" class="soft"/><path d="M30 118 H140 M60 110 V118 M110 110 V118"/><circle class="recdot" cx="128" cy="52" r="5"/></svg><div class="ui edit"><div class="tr v"><span><i style="width:60px"></i><i style="width:100px"></i><i style="width:40px"></i><i style="width:80px"></i><i style="width:60px"></i><i style="width:100px"></i><i style="width:40px"></i><i style="width:80px"></i></span></div><div class="tr a"><span><i style="width:160px"></i><i style="width:70px"></i><i style="width:160px"></i><i style="width:70px"></i></span></div><i class="ph"></i></div></div>
           <div class="in">
             <h3>İçerik prodüksiyonu</h3>
@@ -449,8 +466,8 @@
             <span class="more">Teklif al</span>
           </div>
         </a>
-        <a class="svc rv" href="gayrimenkul/">
-          <img src="gayrimenkul/img/g-site-havuz.jpg" alt="" loading="lazy">
+        <a class="svc rv" id="gayrimenkul-cekimi" href="gayrimenkul/">
+          <img src="gayrimenkul/img/g-site-havuz.jpg" alt="Havuzlu konut sitesinin Norr Medya tarafından çekilmiş drone fotoğrafı" loading="lazy" width="1400" height="1050">
           <div class="in">
             <h3>Gayrimenkul çekimleri</h3>
             <p>HDR fotoğraf, yatay tanıtım videosu, drone ve seslendirmeli satış Reels'i. Fiyatınızı sitemizde hemen hesaplayın.</p>
@@ -458,7 +475,7 @@
             <span class="more">Fiyat hesapla</span>
           </div>
         </a>
-        <a class="svc drawn ads rv" href="https://wa.me/905383132651?text=Merhaba%2C%20Meta%20reklam%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
+        <a class="svc drawn ads rv" id="reklam" href="https://wa.me/905383132651?text=Merhaba%2C%20Meta%20reklam%20y%C3%B6netimi%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">
           <div class="art art-ad" aria-hidden="true"><div class="ui ad"><small>Kampanya · yayında</small><div class="m"><span><small>Erişim</small><b>86,2 B</b></span><span><small>Gelen mesaj</small><b style="color:var(--pencere)">312</b></span></div><div class="bars"><i style="height:30%"></i><i style="height:45%;animation-delay:-.6s"></i><i style="height:40%;animation-delay:-1.2s"></i><i style="height:62%;animation-delay:-.3s"></i><i style="height:70%;animation-delay:-1.8s"></i><i style="height:86%;animation-delay:-.9s"></i><i style="height:100%;animation-delay:-2.2s"></i></div></div><div class="ui pill pill row"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg>Tıklama maliyeti %32 düştü</div></div>
           <div class="in">
             <h3>Meta reklam yönetimi</h3>
@@ -472,6 +489,20 @@
   </section>
 
   <!-- Süreç -->
+  <!-- Son işler → vaka çalışmaları -->
+  <section class="band" id="isler" style="padding-top:0">
+    <div class="wrap">
+      <h2 class="rv">Son işlerimizden</h2>
+      <p class="lead rv">Ne gerekiyordu, biz ne yaptık; işlerin hikâyesi vaka çalışmalarında.</p>
+      <div class="works">
+        <a class="work rv" href="vaka-calismalari/#bagdat-caddesi-reels"><img src="gayrimenkul/img/t/reels-bagdat.jpg" alt="Bağdat Caddesi'ndeki satılık daire için çekilen Reels videosundan bir kare" loading="lazy" width="640" height="1138"><span>Gayrimenkul · Reels</span><b>Bağdat Caddesi'nde satılık daire için drone'lu Reels</b></a>
+        <a class="work rv" href="vaka-calismalari/#arnavutkoy-arsa"><img src="gayrimenkul/img/t/reels-arnavutkoy.jpg" alt="Arnavutköy'deki arsanın yapay zeka destekli tanıtım videosundan bir kare" loading="lazy" width="640" height="1138"><span>Gayrimenkul · Yapay zeka destekli</span><b>Arnavutköy'de 14.322 m² arsa tanıtımı</b></a>
+        <a class="work rv" href="vaka-calismalari/#kadikoy-drone-fotograf"><img src="gayrimenkul/img/t/g-moda-burun.jpg" alt="Moda burnunun havadan çekilmiş fotoğrafı" loading="lazy" width="1400" height="1050"><span>Drone · Fotoğraf</span><b>Kadıköy ve Moda'da drone fotoğraf serisi</b></a>
+      </div>
+      <p class="rv" style="margin-top:28px"><a class="btn" href="vaka-calismalari/">Tüm vaka çalışmaları</a></p>
+    </div>
+  </section>
+
   <section class="band" id="surec" style="padding-top:0">
     <div class="wrap">
       <h2 class="rv">Nasıl çalışıyoruz</h2>
@@ -509,6 +540,14 @@
     </div>
   </section>
 
+  <!-- Müşteri yorumları: YORUMLAR listesine gerçek yorum eklendiğinde görünür -->
+  <section class="band" id="yorumlar" style="padding-top:0" hidden>
+    <div class="wrap">
+      <h2 class="rv">Müşterilerimiz ne diyor?</h2>
+      <div class="quotes" id="quotes"></div>
+    </div>
+  </section>
+
   <!-- SSS -->
   <section class="band" id="sss" style="padding-top:0">
     <div class="wrap">
@@ -542,17 +581,44 @@
           <span>WhatsApp: <a href="https://wa.me/905383132651" target="_blank" rel="noopener">0538 313 26 51</a></span>
           <span>E-posta: <a href="mailto:info@norrmedya.com">info@norrmedya.com</a></span>
           <span>Instagram: <a href="https://instagram.com/norrmedya" target="_blank" rel="noopener">@norrmedya</a></span>
+          <span id="adresSatir" hidden>Adres: <a id="adresLink" href="#" target="_blank" rel="noopener"></a></span>
         </div>
+        <div class="map" id="harita" hidden></div>
       </div>
     </div>
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <span>© 2026 Norr Medya · İstanbul</span>
-    <span><a href="gayrimenkul/">Gayrimenkul çekimi fiyat hesapla</a></span>
+<footer class="sitefoot">
+  <div class="sf-in">
+    <div class="sf-brand">
+      <a href="/" aria-label="Norr Medya ana sayfa"><img src="/gayrimenkul/norr-logo.png" alt="Norr Medya logosu" width="41" height="56" loading="lazy"></a>
+      <p>İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimi yapan ekip.</p>
+      <p><a href="tel:+905383132651">0538 313 26 51</a> · <a href="https://instagram.com/norrmedya" target="_blank" rel="noopener">@norrmedya</a></p>
+    </div>
+    <nav aria-label="Hizmetler">
+      <h2>Hizmetler</h2>
+      <ul>
+        <li><a href="/#sosyal-medya">Sosyal medya yönetimi</a></li>
+        <li><a href="/#produksiyon">İçerik prodüksiyonu</a></li>
+        <li><a href="/#reklam">Meta reklam yönetimi</a></li>
+        <li><a href="/gayrimenkul/">Gayrimenkul çekimi</a></li>
+        <li><a href="/gayrimenkul/#hesapla">Çekim fiyatı hesapla</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Kurumsal">
+      <h2>Norr Medya</h2>
+      <ul>
+        <li><a href="/vaka-calismalari/">Vaka çalışmaları</a></li>
+        <li><a href="/#hakkimizda">Hakkımızda</a></li>
+        <li><a href="/#sss">Sık sorulan sorular</a></li>
+        <li><a href="/#iletisim">İletişim</a></li>
+        <li><a href="/gizlilik-politikasi/">Gizlilik politikası</a></li>
+      </ul>
+    </nav>
   </div>
+  <div class="sf-bottom"><span>© <span data-year>2026</span> Norr Medya · İstanbul</span><span>Kuruluş: 2024</span></div>
+  <script>document.querySelectorAll("[data-year]").forEach(e=>e.textContent=new Date().getFullYear())</script>
 </footer>
 
 <script src="gayrimenkul/vendor/gsap.min.js" defer></script>
@@ -560,13 +626,34 @@
 <script src="gayrimenkul/vendor/SplitText.min.js" defer></script>
 <script src="gayrimenkul/vendor/lenis.min.js" defer></script>
 <script src="intro-world.js" defer></script>
+<script src="assets/site.js" defer></script>
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
 const REFERANSLAR = [
   // {ad: "Marka adı", logo: "assets/logos/marka.png"},
 ];
 
+/* ===== MÜŞTERİ YORUMLARI — yalnızca gerçek ve izin alınmış yorumlar (Google yorumlarından da alınabilir) ===== */
+const YORUMLAR = [
+  // {ad: "Ad Soyad", unvan: "Gayrimenkul danışmanı", metin: "Yorum metni", puan: 5},
+];
+/* ===== ADRES — doldurulunca iletişim bölümünde adres ve Google Haritalar görünür ===== */
+const ADRES = {metin: "", haritaSorgusu: ""};   // örn. {metin: "Caferağa Mah. ... Kadıköy/İstanbul", haritaSorgusu: "Norr Medya Kadıköy"}
+
 const $ = s => document.querySelector(s);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+if (YORUMLAR.length){
+  $("#quotes").innerHTML = YORUMLAR.map(y => `<figure class="rv">${y.puan ? `<div class="stars" aria-label="${y.puan} üzerinden 5 puan">${"★".repeat(y.puan)}</div>` : ""}<blockquote>${esc(y.metin)}</blockquote><figcaption><b>${esc(y.ad)}</b>${esc(y.unvan || "")}</figcaption></figure>`).join("");
+  $("#yorumlar").hidden = false;
+}
+if (ADRES.metin){
+  const q = encodeURIComponent(ADRES.haritaSorgusu || ADRES.metin);
+  $("#adresLink").textContent = ADRES.metin;
+  $("#adresLink").href = "https://www.google.com/maps/search/?api=1&query=" + q;
+  $("#adresSatir").hidden = false;
+  $("#harita").innerHTML = `<iframe src="https://www.google.com/maps?q=${q}&output=embed" title="Norr Medya konumu, Google Haritalar" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+  $("#harita").hidden = false;
+}
 const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // referanslar

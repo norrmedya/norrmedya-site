@@ -1,0 +1,63 @@
+/* Norr Medya — tüm sayfalarda ortak davranış:
+   üst CTA şeridi, sabit telefon/WhatsApp çubuğu, WhatsApp tıklamasından sonra teşekkür sayfası */
+(function () {
+  var TEL = "+905383132651", TEL_TXT = "0538 313 26 51", WA = "905383132651";
+  var root = document.documentElement, path = location.pathname;
+  var isGm = path.indexOf("/gayrimenkul") === 0, isThanks = path.indexOf("/tesekkurler") === 0;
+  var waIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+  var telIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+
+  function store(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function stored(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+
+  /* ---- Üst CTA şeridi ---- */
+  if (!isThanks && stored("nm-tc") !== "0") {
+    var tc = document.createElement("div");
+    tc.className = "topcta";
+    tc.setAttribute("role", "region");
+    tc.setAttribute("aria-label", "Duyuru");
+    tc.innerHTML = isGm
+      ? '<span class="tc-long">Sosyal medya, reklam ve prodüksiyonda da yanınızdayız. <a href="/#hizmetler">Tüm hizmetlerimiz</a></span><span class="tc-short">Sosyal medya ve reklam için <a href="/#hizmetler">hizmetlerimiz</a></span>'
+      : '<span class="tc-long">Gayrimenkul çekimi fiyatınızı 1 dakikada görün. <a href="/gayrimenkul/">Fiyat hesapla</a></span><span class="tc-short">Gayrimenkul çekim fiyatınızı <a href="/gayrimenkul/">hemen hesaplayın</a></span><a class="tc-long" href="tel:' + TEL + '">' + TEL_TXT + '</a>';
+    var x = document.createElement("button");
+    x.type = "button"; x.className = "tc-x"; x.setAttribute("aria-label", "Duyuruyu kapat"); x.textContent = "×";
+    x.addEventListener("click", function () { tc.remove(); root.classList.remove("has-topcta"); store("nm-tc", "0"); });
+    tc.appendChild(x);
+    document.body.prepend(tc);
+    root.classList.add("has-topcta");
+    var hideAt = 160;
+    addEventListener("scroll", function () { root.classList.toggle("tc-hide", scrollY > hideAt); }, { passive: true });
+  }
+
+  /* ---- Sabit telefon / WhatsApp ---- */
+  if (!isThanks) {
+    var cb = document.createElement("div");
+    cb.className = "callbar";
+    cb.innerHTML =
+      '<a class="cb-tel" href="tel:' + TEL + '" aria-label="Telefonla ara: ' + TEL_TXT + '">' + telIcon + '<span>Ara</span></a>' +
+      '<a class="cb-wa" href="https://wa.me/' + WA + '?text=' + encodeURIComponent(isGm ? "Merhaba Norr Medya, gayrimenkul çekimi için bilgi almak istiyorum." : "Merhaba Norr Medya, teklif almak istiyorum.") +
+      '" target="_blank" rel="noopener">' + waIcon + '<span>WhatsApp</span></a>';
+    document.body.appendChild(cb);
+    var tel = cb.querySelector(".cb-tel span");
+    if (matchMedia("(min-width: 761px)").matches) tel.textContent = TEL_TXT;
+  }
+
+  /* ---- Gayrimenkul sayfasındaki drone açılışı bitince şerit ve çubuk görünsün ---- */
+  if (isGm) {
+    var intro = document.getElementById("intro");
+    var chk = function () {
+      if (!root.classList.contains("intro-on") || !intro || !intro.offsetHeight) { root.classList.add("past-intro"); return; }
+      root.classList.toggle("past-intro", scrollY > intro.offsetTop + intro.offsetHeight - innerHeight * 1.2);
+    };
+    addEventListener("scroll", chk, { passive: true }); addEventListener("load", chk); chk();
+  }
+
+  /* ---- WhatsApp'a gidince bu sekmede teşekkür sayfası ---- */
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
+    if (!a || e.defaultPrevented || a.hasAttribute("data-no-thanks") || isThanks) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+    var from = isGm ? "gayrimenkul" : "genel";
+    setTimeout(function () { location.href = "/tesekkurler/?k=" + from; }, 600);
+  });
+})();

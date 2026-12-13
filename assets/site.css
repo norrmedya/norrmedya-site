@@ -1,0 +1,91 @@
+/* Norr Medya — tüm sayfalarda ortak parçalar:
+   üst CTA şeridi, sabit telefon/WhatsApp çubuğu, işaret yolu, alt bilgi, alt sayfa düzeni */
+:root{
+  --gece:#0D1B26; --gece-2:#14273A; --ufuk:#2B4A63; --sis:#B9C6CF; --kirec:#F3F5F4; --pencere:#F2B75B;
+  --tc-h:40px;
+}
+
+/* ---------- Üst CTA şeridi ---------- */
+.topcta{position:fixed;top:0;left:0;right:0;z-index:60;height:var(--tc-h);display:flex;align-items:center;justify-content:center;gap:14px;
+  padding:0 16px;background:var(--pencere);color:var(--gece);font:600 14px/1.2 "Figtree",system-ui,sans-serif;text-align:center;
+  transition:transform .35s ease}
+.topcta a{color:var(--gece);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.topcta .tc-x{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border:0;border-radius:50%;
+  background:transparent;color:var(--gece);font-size:18px;line-height:1;cursor:pointer}
+.topcta .tc-x:hover{background:rgba(13,27,38,.12)}
+html.has-topcta .bar{top:var(--tc-h)}
+html.has-topcta.tc-hide .topcta{transform:translateY(-100%)}
+html.has-topcta.tc-hide .bar{top:0}
+html.intro-on:not(.past-intro) .topcta{transform:translateY(-100%)}
+@media (max-width:600px){.topcta{font-size:13px;justify-content:flex-start;padding-right:44px}.topcta .tc-long{display:none}}
+@media (min-width:601px){.topcta .tc-short{display:none}}
+
+/* ---------- Sabit telefon / WhatsApp ---------- */
+.callbar{position:fixed;z-index:55;font:600 15px/1 "Figtree",system-ui,sans-serif;transition:transform .35s ease,opacity .35s}
+.callbar a{display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;border-radius:999px}
+.callbar svg{width:19px;height:19px;flex:none}
+.callbar .cb-tel{background:var(--gece-2);color:var(--kirec);border:1.5px solid var(--ufuk)}
+.callbar .cb-wa{background:#25D366;color:#06210f}
+html.intro-on:not(.past-intro) .callbar{transform:translateY(140%);opacity:0;pointer-events:none}
+@media (min-width:761px){
+  .sitefoot{padding-bottom:140px}
+  .callbar{right:24px;bottom:24px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  .callbar a{padding:13px 20px;box-shadow:0 12px 34px rgba(0,0,0,.4)}
+  .callbar a:hover{filter:brightness(1.08)}
+}
+@media (max-width:760px){
+  .callbar{left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(13,27,38,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--ufuk)}
+  .callbar a{padding:14px 10px}
+  body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+
+/* ---------- İşaret yolu ---------- */
+.crumbs{font:500 14px/1.4 "Figtree",system-ui,sans-serif;color:var(--sis)}
+.crumbs ol{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.crumbs li{display:flex;align-items:center;gap:6px}
+.crumbs li+li::before{content:"/";color:var(--ufuk)}
+.crumbs a{color:var(--sis);text-decoration:none}
+.crumbs a:hover{color:var(--pencere)}
+.crumbs [aria-current]{color:var(--kirec)}
+
+/* ---------- Alt bilgi ---------- */
+.sitefoot{border-top:1px solid var(--ufuk);margin-top:40px;padding:48px clamp(20px,5vw,40px) 40px;color:var(--sis);font:15px/1.7 "Figtree",system-ui,sans-serif}
+.sitefoot .sf-in{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px}
+.sitefoot h2{font:600 13px/1.2 "Figtree",system-ui,sans-serif;color:var(--kirec);margin:0 0 12px;letter-spacing:.02em}
+.sitefoot ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sitefoot a{color:var(--sis);text-decoration:none}
+.sitefoot a:hover{color:var(--pencere)}
+.sitefoot .sf-brand p{margin:10px 0 0;max-width:34ch}
+.sitefoot .sf-brand img{height:56px;width:auto}
+.sitefoot .sf-bottom{max-width:1180px;margin:32px auto 0;padding-top:20px;border-top:1px solid rgba(43,74,99,.5);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px}
+@media (max-width:760px){.sitefoot .sf-in{grid-template-columns:1fr 1fr}.sitefoot .sf-brand{grid-column:1/-1}}
+
+/* ---------- Alt sayfa düzeni (404, teşekkürler, gizlilik, vaka çalışmaları) ---------- */
+body.sub{margin:0;background:var(--gece);color:var(--kirec);font:17px/1.65 "Figtree",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body.sub *{box-sizing:border-box}
+body.sub img{display:block;max-width:100%;height:auto}
+body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;border-radius:4px}
+.sub .bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:center;padding:16px clamp(20px,5vw,64px);
+  background:rgba(13,27,38,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(43,74,99,.5);transition:top .35s}
+.sub .bar img{height:52px;width:auto}
+.sub .bar nav{display:flex;align-items:center;gap:24px;font-size:15px}
+.sub .bar nav a{color:var(--sis);text-decoration:none}
+.sub .bar nav a:hover{color:var(--kirec)}
+.sub .bar nav .btn{color:var(--gece)}
+@media (max-width:860px){.sub .bar nav a:not(.btn){display:none}}
+.sub main{max-width:1180px;margin:0 auto;padding:calc(130px + var(--tc-h)) clamp(20px,5vw,40px) 40px}
+.sub .narrow{max-width:760px}
+.sub h1{font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:800;font-size:clamp(34px,6vw,72px);line-height:1;text-wrap:balance;margin:18px 0 0;text-transform:uppercase}
+.sub h2{font-family:"Archivo","Arial Black",sans-serif;font-stretch:125%;font-weight:800;font-size:clamp(22px,3vw,32px);line-height:1.1;margin:48px 0 0}
+.sub h3{font-size:19px;margin:28px 0 0}
+.sub p,.sub ul,.sub ol{margin:14px 0 0}
+.sub .lead{color:var(--sis);font-size:19px;max-width:60ch}
+.sub .prose{color:#d5dde2}
+.sub .prose li{margin-top:6px}
+.sub .prose a{color:var(--pencere)}
+.sub .btn{display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:999px;font-weight:600;text-decoration:none;border:1.5px solid var(--ufuk);color:var(--kirec)}
+.sub .btn.go{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
+.sub .btn:hover{border-color:var(--pencere)}
+.sub .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.sub .updated{color:var(--sis);font-size:14px;margin-top:10px}
