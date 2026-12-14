@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/site.css?v=2612141918">
-<link rel="preload" as="image" href="/assets/img/giris/produksiyon-arka-1280.webp" imagesrcset="/assets/img/giris/produksiyon-arka-1280.webp 1280w, /assets/img/giris/produksiyon-arka.webp 2560w" imagesizes="100vw" media="(min-width: 761px)">
+<link rel="stylesheet" href="/assets/site.css?v=2612141934">
+<link rel="preload" as="image" href="/assets/img/hizmet/produksiyon-tanitim.webp">
 </head>
 <body class="sub has-hero">
 <header class="bar">
@@ -38,21 +38,61 @@
 </header>
 <main>
 
-<section class="svh">
-  <picture><source media="(max-width: 760px)" srcset="/assets/img/giris/produksiyon-arka-mobil.webp"><img src="/assets/img/giris/produksiyon-arka.webp" srcset="/assets/img/giris/produksiyon-arka-1280.webp 1280w, /assets/img/giris/produksiyon-arka.webp 2560w" sizes="100vw" alt="Işık ve kamerayla kurulmuş bir röportaj çekimi seti" fetchpriority="high"></picture>
-  <div class="svh-in">
-    <a class="backhome" href="/?hizmet=produksiyon#giris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Ana sayfaya dön</a>
-    <nav class="crumbs" aria-label="Sayfa yolu"><ol><li><a href="/">Ana sayfa</a></li><li><a href="/hizmetler/">Hizmetler</a></li><li><span aria-current="page">Prodüksiyon hizmeti</span></li></ol></nav>
-    <p class="svh-label">Hizmet · Norr Medya</p>
-    <h1>Prodüksiyon<br>hizmeti</h1>
-    <p class="lead">Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renk ve seslendirmeye kadar tek ekip.</p>
-    <div class="ctas"><a class="btn go" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20prod%C3%BCksiyon%20hizmeti%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a><a class="btn" href="tel:+905383132651">0538 313 26 51</a></div>
+<section class="pv" id="vitrin">
+  <div class="pv-bg" aria-hidden="true"><div class="pv-bgp on" style="background-image:url(/assets/img/hizmet/produksiyon-tanitim.webp)"></div><div class="pv-bgp" style="background-image:url(/assets/img/hizmet/produksiyon-reels.webp)"></div><div class="pv-bgp" style="background-image:url(/assets/img/giris/produksiyon-arka-1280.webp)"></div></div>
+  <div class="pv-grid">
+    <div class="pv-left">
+      <a class="backhome" href="/?hizmet=produksiyon#giris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>Ana sayfaya dön</a>
+      <nav class="crumbs" aria-label="Sayfa yolu"><ol><li><a href="/">Ana sayfa</a></li><li><a href="/hizmetler/">Hizmetler</a></li><li><span aria-current="page">Prodüksiyon hizmeti</span></li></ol></nav>
+      <h1>Markanızı videoyla anlatalım</h1>
+      <p class="pv-desc" id="pvDesc">Markanızı, mekânınızı ya da ürününüzü anlatan yatay, sinematik film. Çekimden kurguya tek ekip.</p>
+      <div class="pv-btns">
+        <a class="pv-cta" href="#vitrin-teklif" id="pvCta">Teklif al</a>
+        <a class="pv-cta ikinci" href="#ornekler">Örnek işlerimiz <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg></a>
+      </div>
+    </div>
+    <div class="pv-center">
+      <p class="pv-head"><span>Prodüksiyon türü</span><b id="pvType" aria-live="polite">Tanıtım ve reklam filmi</b></p>
+      <div class="pv-row">
+        <button type="button" class="pv-arrow" id="pvPrev" aria-label="Önceki tür"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <div class="pv-stage"><img class="pv-card on" src="/assets/img/hizmet/produksiyon-tanitim.webp" alt="Tanıtım ve reklam filmi çekiminden bir kare" width="960" height="1200"><img class="pv-card" src="/assets/img/hizmet/produksiyon-reels.webp" alt="Reels ve sosyal medya videoları çekiminden bir kare" width="960" height="1200" loading="lazy"><img class="pv-card" src="/assets/img/giris/produksiyon-arka-1280.webp" alt="Röportaj, podcast ve etkinlik çekiminden bir kare" width="960" height="1200" loading="lazy"></div>
+        <button type="button" class="pv-arrow" id="pvNext" aria-label="Sonraki tür"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <p class="pv-count" id="pvCount">01 / 03</p>
+    </div>
+    <aside class="pv-panel" id="vitrin-teklif" aria-labelledby="pvPT">
+      <p class="pv-pt" id="pvPT">Başlangıç fiyatı</p>
+      <p class="pv-price"><b id="pvPrice">11.990 ₺</b><small id="pvBirim">KDV hariç</small></p>
+      <ul class="pv-dahil" id="pvDahil"><li>Ön görüşme ve çekim planı</li><li>Profesyonel kamera, ışık ve ses</li><li>Kurgu, renk düzenleme ve müzik</li><li>İsteğe göre drone ve seslendirme</li></ul>
+      <a class="pv-go" id="pvGo" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20prod%C3%BCksiyon%20hizmeti%20i%C3%A7in%20teklif%20almak%20istiyorum." target="_blank" rel="noopener" data-not="İlgilendiğim tür: Tanıtım ve reklam filmi" data-tur="tanitim">Bu çekim için teklif al</a>
+      <p class="pv-fine">Kesin fiyat; çekim süresine, video sayısına ve konuma göre teklifte netleşir.</p>
+    </aside>
   </div>
+  <script type="application/json" id="pvData">[{"id": "tanitim", "ad": "Tanıtım ve reklam filmi", "foto": "/assets/img/hizmet/produksiyon-tanitim.webp", "fiyat": "11.990 ₺", "birim": "", "metin": "Markanızı, mekânınızı ya da ürününüzü anlatan yatay, sinematik film. Çekimden kurguya tek ekip.", "dahil": ["Ön görüşme ve çekim planı", "Profesyonel kamera, ışık ve ses", "Kurgu, renk düzenleme ve müzik", "İsteğe göre drone ve seslendirme"]}, {"id": "reels", "ad": "Reels ve sosyal medya videoları", "foto": "/assets/img/hizmet/produksiyon-reels.webp", "fiyat": "4.490 ₺", "birim": "video başı", "metin": "Instagram ve TikTok akışında durduran, kısa ve dikey videolar.", "dahil": ["Dikey (9:16) çekim", "Hızlı kurgu, altyazı ve müzik", "15–60 saniye", "Birden fazla video için paket teklif"]}, {"id": "roportaj", "ad": "Röportaj, podcast ve etkinlik", "foto": "/assets/img/giris/produksiyon-arka-1280.webp", "fiyat": "6.990 ₺", "birim": "", "metin": "Kamera karşısında konuşan uzmanlar, podcast bölümleri ve organizasyonlarınızın özet videoları.", "dahil": ["Kamera, ışık ve yaka mikrofonu", "Net konuşma sesi", "Kurgu ve altyazı", "Etkinlikte özet video"]}]</script>
 </section>
 <section class="sec">
   <h2>Neler yapıyoruz</h2>
   <div class="items"><article><img src="/assets/img/hizmet/produksiyon-reels.webp" alt="" loading="lazy" width="960" height="720"><h3>Reels ve dikey video</h3><p>Instagram ve TikTok için kısa, dikkat çeken dikey videolar.</p></article><article><img src="/assets/img/hizmet/produksiyon-tanitim.webp" alt="" loading="lazy" width="960" height="720"><h3>Tanıtım filmi</h3><p>Markanızı, projenizi ya da mekanınızı anlatan yatay, sinematik tanıtım filmi.</p></article><article><img src="/assets/img/hizmet/produksiyon-urun.webp" alt="" loading="lazy" width="960" height="720"><h3>Ürün çekimi</h3><p>Ürünlerinizi sosyal medya, web sitesi ve reklam için fotoğraf ve videoyla çekiyoruz.</p></article><article><img src="/assets/img/hizmet/produksiyon-mekan.webp" alt="" loading="lazy" width="960" height="720"><h3>Mekan ve gayrimenkul</h3><p>Restoran, kafe, otel, daire ve villa için iç ve dış çekim. <a href="/gayrimenkul/">Gayrimenkul fiyatını hesaplayın</a>.</p></article><article><img src="/assets/img/hizmet/produksiyon-drone.webp" alt="" loading="lazy" width="960" height="720"><h3>Drone çekimi</h3><p>Mekanı ve çevresini havadan anlatan fotoğraf ve videolar.</p></article><article><img src="/assets/img/hizmet/produksiyon-kurgu.webp" alt="" loading="lazy" width="960" height="720"><h3>Kurgu, renk ve seslendirme</h3><p>Çektiğimiz görüntüleri kurguluyor, renk düzenlemesini yapıyor ve gerekirse profesyonel dış ses ekliyoruz.</p></article></div>
 </section>
+<section class="sec" id="ornekler">
+  <h2>Örnek işlerimiz</h2>
+  <p class="lead">Türe göre filtreleyip izleyin.</p>
+  <div class="pv-filtre" role="group" aria-label="Video türü"><button type="button" class="pv-f" data-f="hepsi" aria-pressed="true">Tümü</button><button type="button" class="pv-f" data-f="tanitim" aria-pressed="false">Tanıtım filmi</button><button type="button" class="pv-f" data-f="reels" aria-pressed="false">Reels</button><button type="button" class="pv-f" data-f="roportaj" aria-pressed="false">Röportaj ve podcast</button><button type="button" class="pv-f" data-f="etkinlik" aria-pressed="false">Etkinlik</button></div>
+  <div class="pv-galeri" id="pvGaleri"><figure class="pv-gi" data-tur="tanitim"><img src="/assets/img/hizmet/produksiyon-tanitim.webp" alt="Restoran tanıtım filmi" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Restoran tanıtım filmi<small>Tanıtım filmi</small></figcaption></figure><figure class="pv-gi dik" data-tur="reels"><img src="/assets/img/hizmet/produksiyon-reels.webp" alt="Kafe Reels serisi" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Kafe Reels serisi<small>Reels</small></figcaption></figure><figure class="pv-gi" data-tur="roportaj"><img src="/assets/img/giris/produksiyon-arka-1280.webp" alt="Kurumsal röportaj" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Kurumsal röportaj<small>Röportaj ve podcast</small></figcaption></figure><figure class="pv-gi" data-tur="tanitim"><img src="/assets/img/hizmet/produksiyon-mekan.webp" alt="Mekân tanıtımı" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Mekân tanıtımı<small>Tanıtım filmi</small></figcaption></figure><figure class="pv-gi dik" data-tur="reels"><img src="/assets/img/hizmet/produksiyon-urun.webp" alt="Ürün Reels'i" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Ürün Reels'i<small>Reels</small></figcaption></figure><figure class="pv-gi" data-tur="etkinlik"><img src="/assets/img/sosyal/g7-set.webp" alt="Etkinlik özet videosu" loading="lazy" width="960" height="720"><span class="pv-yakinda">Video yakında</span><figcaption>Etkinlik özet videosu<small>Etkinlik</small></figcaption></figure></div>
+  <p class="note">Bu alandaki görseller yer tutucudur; gerçek çekimlerimiz yakında eklenecek.</p>
+</section>
+<section class="sec" id="video-testi">
+  <h2>Hangi video size uygun?</h2>
+  <p class="lead">8 kısa soruyu cevaplayın, ihtiyacınıza en uygun prodüksiyon türünü ve başlangıç fiyatını görün.</p>
+  <div class="kt" id="videoTest"><noscript><p>Testi çözmek için tarayıcınızda JavaScript açık olmalı.</p></noscript></div>
+</section>
+<section class="sec" id="ekipman">
+  <h2>Ekipmanımız</h2>
+  <p class="lead">Çekime kamera, gimbal, drone, ışık ve ses ekipmanıyla, hazırlıklı geliyoruz.</p>
+  <figure class="gear-top"><img src="/assets/img/ekipman/ekipman-ust.webp" alt="Masaya dizilmiş kamera, lensler, drone, gimbal, ışık ve ses ekipmanı" loading="lazy" width="1920" height="1080"></figure>
+  <div class="gear"><figure><img src="/assets/img/ekipman/kamera.webp" alt="Aynasız kamera" loading="lazy" width="640" height="640"><figcaption>Aynasız kamera<small>Fotoğraf ve video</small></figcaption></figure><figure><img src="/assets/img/ekipman/gimbal.webp" alt="Gimbal" loading="lazy" width="640" height="640"><figcaption>Gimbal<small>Akıcı hareketli çekim</small></figcaption></figure><figure><img src="/assets/img/ekipman/drone-yan.webp" alt="Drone" loading="lazy" width="640" height="640"><figcaption>Drone<small>Havadan fotoğraf ve video</small></figcaption></figure><figure><img src="/assets/img/ekipman/lens.webp" alt="Lens" loading="lazy" width="640" height="640"><figcaption>Lens<small>Geniş ve yakın açılar</small></figcaption></figure><figure><img src="/assets/img/ekipman/mikrofon.webp" alt="Mikrofon" loading="lazy" width="640" height="640"><figcaption>Mikrofon<small>Temiz ses kaydı</small></figcaption></figure><figure><img src="/assets/img/ekipman/softbox.webp" alt="Softbox" loading="lazy" width="640" height="640"><figcaption>Softbox<small>Yumuşak ana ışık</small></figcaption></figure><figure><img src="/assets/img/ekipman/isik-panel.webp" alt="LED panel" loading="lazy" width="640" height="640"><figcaption>LED panel<small>Taşınabilir ışık</small></figcaption></figure><figure><img src="/assets/img/ekipman/isik-cob.webp" alt="COB ışık" loading="lazy" width="640" height="640"><figcaption>COB ışık<small>Güçlü sürekli ışık</small></figcaption></figure><figure><img src="/assets/img/ekipman/isik-tup.webp" alt="Tüp ışık" loading="lazy" width="640" height="640"><figcaption>Tüp ışık<small>Renkli efekt ışığı</small></figcaption></figure><figure><img src="/assets/img/ekipman/klaket.webp" alt="Klaket" loading="lazy" width="640" height="640"><figcaption>Klaket<small>Set düzeni</small></figcaption></figure></div>
+</section>
+<script src="/assets/produksiyon.js?v=2612141931" defer></script>
 <section class="sec">
   <h2>Nasıl çalışıyoruz</h2>
   <ol class="steps"><li><h3>Tanışma</h3><p>Markanızı, hedefinizi ve ihtiyacınızı dinliyoruz.</p></li><li><h3>Plan</h3><p>İçerik takvimini, çekim listesini ve bütçeyi birlikte netleştiriyoruz.</p></li><li><h3>Çekim ve üretim</h3><p>Çekiyor, kurguluyor, tasarlıyor ve onayınıza sunuyoruz.</p></li><li><h3>Yayın ve rapor</h3><p>Yayınlıyor, sonuçları ölçüyor ve bir sonraki adımı buna göre planlıyoruz.</p></li></ol>
@@ -103,6 +143,6 @@
   <div class="sf-bottom"><span>© <span data-year>2026</span> Norr Medya · İstanbul</span><span>Kuruluş: 2024</span></div>
   <script>document.querySelectorAll("[data-year]").forEach(e=>e.textContent=new Date().getFullYear())</script>
 </footer>
-<script src="/assets/site.js?v=2612141918" defer></script>
+<script src="/assets/site.js?v=2612141934" defer></script>
 </body>
 </html>

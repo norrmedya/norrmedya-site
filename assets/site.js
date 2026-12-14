@@ -71,7 +71,7 @@
       sec.className = "wasec"; sec.setAttribute("aria-labelledby", "wsT"); sec.setAttribute("data-lenis-prevent", "");
       var evIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
       var opt = function (no, txt, ad, alt, msg) {
-        return '<a class="ws-o" href="' + wa(no, msg) + '" target="_blank" rel="noopener"><span class="ws-ic">' + waIcon + '</span>' +
+        return '<a class="ws-o" href="' + wa(no, msg) + '" target="_blank" rel="noopener"' + (no === WA2 ? "" : " data-prodform") + '><span class="ws-ic">' + waIcon + '</span>' +
           '<span class="ws-tx"><b>' + ad + '</b><small>' + alt + '</small><em>WhatsApp: ' + txt + '</em></span></a>';
       };
       sec.innerHTML = '<div class="ws-in"><p class="ws-t" id="wsT">Hangi konuda yazmak istersiniz?</p><p class="ws-s">Sizi doğrudan ilgili arkadaşımıza bağlayalım.</p>' +
@@ -185,6 +185,85 @@
     e.preventDefault();
     if (sec && sec.open) { sec._op = null; sec.close(); }
     sfAc(a);
+  }, true);
+
+  /* ---- Prodüksiyon proje formu: prodüksiyon sayfasında 0538 hattına giden bağlantılar ve "Teklif al"daki Prodüksiyon seçeneği ---- */
+  var WAP = "905383132651";
+  var PTUR = [["tanitim", "Tanıtım ve reklam filmi"], ["reels", "Reels ve sosyal medya videosu"], ["roportaj", "Röportaj veya podcast"], ["etkinlik", "Etkinlik çekimi"], ["diger", "Diğer"]];
+  var pf = null;
+  function pfAc(opener) {
+    if (!pf) {
+      pf = document.createElement("dialog");
+      pf.className = "wasec nmform"; pf.setAttribute("aria-labelledby", "pfT"); pf.setAttribute("data-lenis-prevent", "");
+      var sec1 = function (ad, id, ops) { return '<select id="' + id + '" name="' + id + '">' + ops.map(function (o) { return "<option" + (o ? "" : ' value=""') + ">" + (o || "Seçin") + "</option>"; }).join("") + "</select>"; };
+      pf.innerHTML = '<form class="ws-in" novalidate>' +
+        '<p class="ws-t" id="pfT">Projenizi anlatın</p><p class="ws-s">Formu doldurun, bilgileriniz WhatsApp mesajı olarak hazırlansın. Size aynı gün dönelim.</p>' +
+        '<label class="nf-l" for="pfAd">Ad soyad <i>*</i></label><input id="pfAd" name="ad" autocomplete="name">' +
+        '<label class="nf-l" for="pfTel">Telefon <i>*</i></label><input id="pfTel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx">' +
+        '<label class="nf-l" for="pfFirma">Firma veya marka adı</label><input id="pfFirma" name="firma" autocomplete="organization">' +
+        '<fieldset class="nf-f"><legend class="nf-l">Ne çekelim? <i>*</i></legend>' +
+          PTUR.map(function (t) { return '<label class="nf-c"><input type="radio" name="tur" value="' + t[0] + '"><span>' + t[1] + '</span></label>'; }).join("") + '</fieldset>' +
+        '<label class="nf-l" for="pfYer">Çekim nerede olacak? <i>*</i></label><input id="pfYer" name="yer" placeholder="İlçe veya şehir">' +
+        '<label class="nf-l" for="pfZaman">Ne zaman?</label>' + sec1("", "pfZaman", ["", "Bu hafta", "2–4 hafta içinde", "1 aydan sonra", "Tarih henüz belli değil"]) +
+        '<label class="nf-l" for="pfButce">Bütçe aralığı</label>' + sec1("", "pfButce", ["", "10.000 ₺ altı", "10.000–25.000 ₺", "25.000–50.000 ₺", "50.000 ₺ üzeri", "Henüz bilmiyorum"]) +
+        '<label class="nf-l" for="pfAnlat">Projeyi kısaca anlatın <i>*</i></label>' +
+        '<textarea id="pfAnlat" name="anlat" rows="4" placeholder="Ne anlatmak istiyorsunuz, video nerede kullanılacak, kaç video gerekiyor?"></textarea>' +
+        '<div class="nf-alt"><button type="button" class="nf-asagi" aria-hidden="true" tabindex="-1">Devamı aşağıda ↓</button>' +
+        '<p class="nf-err" role="alert"></p><button type="submit" class="nf-go">' + waIcon + 'WhatsApp\'tan gönder</button></div>' +
+        '<p class="nf-not">Bilgileriniz sitemizde saklanmaz, yalnızca WhatsApp mesajına eklenir. <a href="/gizlilik-politikasi/">Gizlilik politikası</a></p>' +
+        '<button type="button" class="ws-x">Vazgeç</button></form>';
+      document.body.appendChild(pf);
+      var f = pf.querySelector("form");
+      f.addEventListener("input", function (e) { e.target.classList && e.target.classList.remove("hata"); });
+      f.addEventListener("change", function (e) { var fs = e.target.closest && e.target.closest(".nf-f"); if (fs) fs.classList.remove("hata"); });
+      pf.querySelector(".ws-x").addEventListener("click", function () { pf.close(); });
+      pf.addEventListener("click", function (e) { if (e.target === pf) pf.close(); });
+      pf.addEventListener("close", function () { window.lenis && lenis.start(); if (pf._op) pf._op.focus(); });
+      var ip = pf.querySelector(".nf-asagi");
+      pf._ipucu = function () { ip.classList.toggle("on", pf.scrollHeight - pf.clientHeight - pf.scrollTop > 60); };
+      pf.addEventListener("scroll", pf._ipucu, {passive: true});
+      ip.addEventListener("click", function () { pf.scrollBy({top: pf.clientHeight * .7, behavior: "smooth"}); });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = function (n) { return (f[n].value || "").trim(); };
+        var tel = v("tel").replace(/\D/g, ""), tur = (f.querySelector('[name="tur"]:checked') || {}).value;
+        var eksik = [];
+        if (v("ad").length < 3) eksik.push([f.ad, "ad soyad"]);
+        if (tel.length < 10) eksik.push([f.tel, "geçerli bir telefon"]);
+        if (!tur) eksik.push([f.querySelector(".nf-f"), "çekim türü"]);
+        if (v("yer").length < 2) eksik.push([f.yer, "çekim yeri"]);
+        if (v("anlat").length < 10) eksik.push([f.anlat, "kısa bir açıklama"]);
+        var err = f.querySelector(".nf-err");
+        if (eksik.length) {
+          eksik.forEach(function (x) { x[0].classList.add("hata"); });
+          err.textContent = "Lütfen doldurun: " + eksik.map(function (x) { return x[1]; }).join(", ") + ".";
+          var ilk = eksik[0][0]; (ilk.focus ? ilk : ilk.querySelector("input")).focus(); return;
+        }
+        err.textContent = "";
+        var turAd = PTUR.filter(function (t) { return t[0] === tur; })[0][1];
+        var m = "Merhaba Norr Medya, prodüksiyon hizmeti için teklif almak istiyorum.\n\n" + (pf._not ? pf._not + "\n" : "") +
+          "Ad soyad: " + v("ad") + "\nTelefon: " + v("tel") + (v("firma") ? "\nFirma: " + v("firma") : "") +
+          "\nÇekim türü: " + turAd + "\nÇekim yeri: " + v("yer") +
+          (v("pfZaman") ? "\nZaman: " + v("pfZaman") : "") + (v("pfButce") ? "\nBütçe: " + v("pfButce") : "") +
+          "\n\nProje: " + v("anlat");
+        window.open(wa(WAP, m), "_blank", "noopener");
+        pf._op = null; pf.close();
+        if (!isThanks) setTimeout(function () { location.href = "/tesekkurler/?k=uretim"; }, 600);
+      });
+    }
+    var fm = pf.querySelector("form"), tur = opener && opener.getAttribute("data-tur");
+    if (tur) { var r = fm.querySelector('[name="tur"][value="' + tur + '"]'); if (r) r.checked = true; }
+    pf._op = opener; pf._not = opener && opener.getAttribute("data-not") || "";
+    if (pf.showModal) { pf.showModal(); window.lenis && lenis.stop(); } else pf.setAttribute("open", "");
+    pf.scrollTop = 0; fm.ad.focus({preventScroll: true}); pf._ipucu();
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me/' + WAP + '"]');
+    if (!a || e.defaultPrevented || a.hasAttribute("data-formsuz")) return;
+    if (!(path.indexOf("/produksiyon") === 0 || a.hasAttribute("data-prodform"))) return;
+    e.preventDefault();
+    if (sec && sec.open) { sec._op = null; sec.close(); }
+    pfAc(a);
   }, true);
 
   /* ---- WhatsApp'a gidince bu sekmede teşekkür sayfası ---- */

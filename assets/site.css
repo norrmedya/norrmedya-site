@@ -249,3 +249,85 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 @media (max-width:560px){.kt-btn .btn{flex:1 1 100%;justify-content:center;text-align:center}}
 .kt-meta{font-size:14px;color:#C9D4DB!important}
 .kt-meta span{font-weight:700;color:var(--kirec)}
+
+/* ---- Prodüksiyon vitrini (produksiyon.js) ---- */
+.sub .pv{position:relative;min-height:100vh;min-height:100svh;margin:calc(-130px - var(--tc-h)) calc(50% - 50vw) 0;padding:calc(130px + var(--tc-h)) clamp(20px,5vw,72px) 56px;overflow:hidden;isolation:isolate;display:flex;align-items:center;background:#0B1720}
+.pv-bg{position:absolute;inset:0;z-index:-1}
+.pv-bgp{position:absolute;inset:-30px;background:center/cover no-repeat;filter:blur(22px) saturate(.9);opacity:0;transition:opacity 1s ease}
+.pv-bgp.on{opacity:.42}
+.pv-bg::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(11,23,32,.25),rgba(11,23,32,.85) 75%)}
+.pv-grid{width:100%;display:grid;grid-template-columns:minmax(250px,.95fr) minmax(300px,1.05fr) minmax(300px,380px);gap:clamp(20px,3vw,48px);align-items:center}
+.pv-left .crumbs{margin-top:18px}
+.pv-left h1{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;font-size:clamp(52px,6.2vw,100px);line-height:.92;margin:14px 0 0;max-width:9ch}
+.pv-desc{margin:18px 0 0;font-size:17px;line-height:1.55;color:#DCE3E8;max-width:40ch;min-height:3.1em}
+.pv-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.pv-cta{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--kirec);color:var(--gece);font:700 16px "Figtree",system-ui,sans-serif;text-decoration:none;transition:background .2s,transform .2s}
+.pv-cta:hover{background:var(--pencere);transform:translateY(-1px)}
+.pv-cta svg{width:18px;height:18px}
+.pv-cta.ikinci{background:rgba(0,0,0,.25);color:var(--kirec);box-shadow:inset 0 0 0 1.5px rgba(243,245,244,.6)}
+.pv-cta.ikinci:hover{background:var(--kirec);color:var(--gece)}
+.pv-center{display:flex;flex-direction:column;align-items:center;text-align:center}
+.pv-head{margin:0 0 14px;display:flex;flex-direction:column;gap:4px}
+.pv-head span{font-size:13px;color:var(--sis)}
+.pv-head b{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;font-size:clamp(26px,2.4vw,36px);line-height:1}
+.pv-row{display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);width:100%;justify-content:center}
+.pv-stage{position:relative;width:min(100%,360px);aspect-ratio:4/5}
+.pv-card{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:20px;box-shadow:0 30px 60px rgba(0,0,0,.5),0 0 0 1px rgba(243,245,244,.12);opacity:0;visibility:hidden}
+.pv-card.on{opacity:1;visibility:visible}
+.pv-arrow{flex:none;width:56px;height:56px;padding:0;border-radius:50%;border:1.5px solid rgba(243,245,244,.55);background:rgba(9,19,27,.45);color:var(--kirec);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .2s,color .2s}
+.pv-arrow svg{width:30px;height:30px}
+.pv-arrow:hover{background:var(--kirec);color:var(--gece)}
+.pv-arrow:focus-visible,.pv-cta:focus-visible,.pv-go:focus-visible,.pv-f:focus-visible{outline:3px solid var(--pencere);outline-offset:3px}
+.pv-count{margin:14px 0 0;font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;font-size:22px;color:var(--sis);font-variant-numeric:tabular-nums}
+.pv-panel{justify-self:end;width:100%;max-width:380px;padding:22px;border-radius:22px;background:rgba(9,18,26,.66);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(243,245,244,.16);box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.pv-pt{margin:0;font-size:15px;font-weight:600;color:#E3E9ED}
+.pv-price{margin:8px 0 0}
+.pv-price b{display:block;font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;font-size:52px;line-height:1;font-variant-numeric:tabular-nums}
+.pv-price small{display:block;margin-top:6px;font-size:13px;color:#C9D4DB}
+.pv-dahil{list-style:none;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(243,245,244,.12);display:grid;gap:9px}
+.pv-dahil li{position:relative;padding-left:26px;font-size:15px;line-height:1.4}
+.pv-dahil li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--pencere) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230D1B26' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6L9 17l-5-5'/%3E%3C/svg%3E") center/10px no-repeat}
+.pv-go{display:flex;align-items:center;justify-content:center;margin-top:18px;min-height:54px;border-radius:999px;background:var(--pencere);color:var(--gece);font:700 16px "Figtree",system-ui,sans-serif;text-decoration:none;transition:filter .2s}
+.pv-go:hover{filter:brightness(1.08)}
+.pv-fine{margin:12px 0 0;font-size:12.5px;line-height:1.45;color:#AFBCC5}
+@media (max-width:980px){
+  .sub .pv{display:block;min-height:0;padding-bottom:40px}
+  .pv-grid{grid-template-columns:minmax(0,1fr)}
+  .pv-left h1{max-width:none}
+  .pv-center{margin-top:8px}
+  .pv-panel{justify-self:stretch;max-width:none}
+}
+@media (max-width:560px){.pv-arrow{width:46px;height:46px}.pv-arrow svg{width:24px;height:24px}.pv-stage{width:min(100%,280px)}}
+
+/* ---- Prodüksiyon galerisi ---- */
+.pv-filtre{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.pv-f{min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ufuk);background:transparent;color:var(--kirec);font:600 15px "Figtree",system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.pv-f:hover{border-color:var(--pencere)}
+.pv-f[aria-pressed="true"]{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
+.pv-galeri{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.pv-gi{position:relative;margin:0;border-radius:16px;overflow:hidden;aspect-ratio:16/10;background:var(--gece-2)}
+.pv-gi[hidden]{display:none}
+.pv-gi img,.pv-gi video{width:100%;height:100%;object-fit:cover;display:block}
+.pv-gi::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,19,27,.85),rgba(9,19,27,0) 55%);pointer-events:none}
+.pv-gi figcaption{position:absolute;z-index:1;left:14px;right:14px;bottom:12px;font-weight:700;font-size:16px}
+.pv-gi figcaption small{display:block;font-weight:500;font-size:13px;color:#C9D4DB;margin-top:2px}
+.pv-yakinda{position:absolute;z-index:1;top:12px;left:12px;padding:6px 11px;border-radius:999px;background:rgba(9,19,27,.75);border:1px solid rgba(243,245,244,.3);font-size:12.5px;font-weight:600}
+.pv-play{position:absolute;z-index:1;left:50%;top:45%;transform:translate(-50%,-50%);width:64px;height:64px;padding:0;border-radius:50%;border:0;background:var(--pencere);color:var(--gece);display:grid;place-items:center;cursor:pointer}
+.pv-play svg{width:28px;height:28px;margin-left:3px}
+.pv-gi video{position:relative;z-index:2}
+@media (max-width:860px){.pv-galeri{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.pv-galeri{grid-template-columns:1fr}}
+
+/* ---- Ekipman (alt sayfalarda) ---- */
+.sub .gear-top{margin:28px 0 0;border-radius:18px;overflow:hidden;aspect-ratio:21/8}
+.sub .gear-top img{width:100%;height:100%;object-fit:cover}
+.sub .gear{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:24px}
+.sub .gear figure{margin:0;padding:22px 16px 16px;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#1d3a55,#122434 75%);border:1px solid rgba(43,74,99,.7);display:flex;flex-direction:column;align-items:center;gap:12px}
+.sub .gear img{width:100%;height:130px;object-fit:contain;filter:drop-shadow(0 16px 18px rgba(0,0,0,.45))}
+.sub .gear figcaption{font-size:15px;font-weight:600;text-align:center}
+.sub .gear figcaption small{display:block;font-weight:400;color:var(--sis);font-size:13px;margin-top:2px}
+@media (max-width:980px){.sub .gear{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:560px){.sub .gear{grid-template-columns:repeat(2,1fr)}.sub .gear img{height:105px}.sub .gear-top{aspect-ratio:16/10}}
+.sub .pv-card{height:100%;max-width:none}
+@media (min-width:981px){.pv-grid{grid-template-columns:minmax(250px,.9fr) minmax(320px,1.25fr) minmax(300px,370px)}}
+.pv-stage{flex:0 1 360px;width:auto;min-width:0}
