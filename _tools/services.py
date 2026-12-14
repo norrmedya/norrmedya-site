@@ -79,6 +79,13 @@ SERVICES["sosyal-medya-yonetimi"]["extra"] = """
   <p class="note">Görseller içerik türlerini anlatmak için kullanılan örneklerdir.</p>
 </section>"""
 
+SERVICES["reklam-yonetimi"]["extra"] = SERVICES["reklam-yonetimi"].get("extra", "") + """
+<section class="sec" id="reklam-testi">
+  <h2>İşletmenize hangi reklam türü uygun?</h2>
+  <p class="lead">10 soruyu cevaplayın, Meta (Instagram &amp; Facebook) reklamlarında hangi kampanya türüyle ilerlemeniz gerektiğini öğrenin.</p>
+  <div class="kt" id="reklamTest"><noscript><p>Testi çözmek için tarayıcınızda JavaScript açık olmalı.</p></noscript></div>
+  <script src="/assets/reklam-test.js?v=2612141918" defer></script>
+</section>"""
 GM = dict(ad="Gayrimenkul çekimi", baslik=["Gayrimenkul", "çekimi"], foto="gayrimenkul", kart="Fotoğraf · drone", url="/gayrimenkul/")
 
 STEPS = [("Tanışma", "Markanızı, hedefinizi ve ihtiyacınızı dinliyoruz."),

@@ -247,3 +247,5 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 .kt-wa{background:#25D366!important;color:#06301A!important;border-color:#25D366!important}
 .kt-tekrar{background:transparent}
 @media (max-width:560px){.kt-btn .btn{flex:1 1 100%;justify-content:center;text-align:center}}
+.kt-meta{font-size:14px;color:#C9D4DB!important}
+.kt-meta span{font-weight:700;color:var(--kirec)}
