@@ -172,6 +172,8 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 .ws-o:hover,.ws-o:focus-visible{border-color:#25D366;background:rgba(37,211,102,.1);outline:none}
 .ws-ic{flex:none;width:44px;height:44px;border-radius:50%;background:#25D366;color:#06301A;display:grid;place-items:center}
 .ws-ic svg{width:24px;height:24px}
+.ws-gm .ws-ic{background:#F2B75B;color:#0D1B26}
+.ws-gm:hover,.ws-gm:focus-visible{border-color:#F2B75B;background:rgba(242,183,91,.1)}
 .ws-tx{display:flex;flex-direction:column;gap:4px}
 .ws-tx b{font-size:18px;line-height:1.25}
 .ws-tx small{font-size:14px;color:#C9D4DB;line-height:1.4}

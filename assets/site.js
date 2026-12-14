@@ -69,18 +69,21 @@
     if (!sec) {
       sec = document.createElement("dialog");
       sec.className = "wasec"; sec.setAttribute("aria-labelledby", "wsT");
+      var evIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
       var opt = function (no, txt, ad, alt, msg) {
         return '<a class="ws-o" href="' + wa(no, msg) + '" target="_blank" rel="noopener"><span class="ws-ic">' + waIcon + '</span>' +
           '<span class="ws-tx"><b>' + ad + '</b><small>' + alt + '</small><em>WhatsApp: ' + txt + '</em></span></a>';
       };
       sec.innerHTML = '<div class="ws-in"><p class="ws-t" id="wsT">Hangi konuda yazmak istersiniz?</p><p class="ws-s">Sizi doğrudan ilgili arkadaşımıza bağlayalım.</p>' +
-        opt(WA2, TEL2_TXT, "Sosyal medya ve reklam", "Sosyal medya yönetimi, içerik planı, Instagram ve Facebook reklamları", "Merhaba Norr Medya, sosyal medya ve reklam hizmetleriniz için teklif almak istiyorum.") +
-        opt("905383132651", "0538 313 26 51", "Prodüksiyon ve gayrimenkul çekimi", "Video, fotoğraf, drone, Reels ve gayrimenkul çekimi", "Merhaba Norr Medya, prodüksiyon / gayrimenkul çekimi için teklif almak istiyorum.") +
+        opt(WA2, TEL2_TXT, "Sosyal medya yönetimi ve reklam", "İçerik planı, paylaşımlar, Instagram ve Facebook reklamları", "Merhaba Norr Medya, sosyal medya ve reklam hizmetleriniz için teklif almak istiyorum.") +
+        opt("905383132651", "0538 313 26 51", "Prodüksiyon", "Tanıtım filmi, Reels, ürün ve mekân çekimi, fotoğraf ve video", "Merhaba Norr Medya, prodüksiyon hizmeti için teklif almak istiyorum.") +
+        '<a class="ws-o ws-gm" href="' + (isGm ? "#hesapla" : "/gayrimenkul/") + '"><span class="ws-ic">' + evIcon + '</span>' +
+          '<span class="ws-tx"><b>Gayrimenkul çekimi</b><small>Satılık ve kiralık mülkler için fotoğraf, video ve drone</small><em>Fiyatınızı 1 dakikada hesaplayın</em></span></a>' +
         '<button type="button" class="ws-x">Kapat</button></div>';
       document.body.appendChild(sec);
       sec.querySelector(".ws-x").addEventListener("click", function () { sec.close(); });
-      sec.addEventListener("click", function (e) { if (e.target === sec) sec.close(); if (e.target.closest(".ws-o")) setTimeout(function () { sec.close(); }, 50); });
-      sec.addEventListener("close", function () { window.lenis && lenis.start(); if (sec._op) sec._op.focus(); });
+      sec.addEventListener("click", function (e) { if (e.target === sec) sec.close(); if (e.target.closest(".ws-o")) { sec._op = null; setTimeout(function () { sec.close(); }, 50); } });
+      sec.addEventListener("close", function () { window.lenis && lenis.start(); if (sec._op) sec._op.focus(); if (isGm && location.hash === "#hesapla") { var h = document.getElementById("hesapla"); if (h) { h.scrollIntoView({block: "center"}); h.classList.remove("vurgu"); void h.offsetWidth; h.classList.add("vurgu"); } } });
     }
     sec._op = opener;
     if (sec.showModal) { sec.showModal(); window.lenis && lenis.stop(); } else sec.setAttribute("open", "");
