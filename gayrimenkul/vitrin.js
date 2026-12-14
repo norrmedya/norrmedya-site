@@ -85,6 +85,12 @@
     simdiki: () => tipler[cur].id,
     dinle: f => dinleyiciler.push(f)
   };
+  $("#vitIsler").addEventListener("click", e => {
+    e.preventDefault();
+    const t = document.getElementById("isler");
+    if (window.lenis) lenis.scrollTo(t, {offset: -80, duration: 1.4}); else t.scrollIntoView({behavior: az ? "auto" : "smooth"});
+    history.replaceState(null, "", "#isler");
+  });
   $("#vitCta").addEventListener("click", e => {
     e.preventDefault();
     const hp = document.getElementById("hesapla");
