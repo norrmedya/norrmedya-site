@@ -104,6 +104,11 @@
   .hs-card b{display:block;margin-top:6px;font-family:var(--display);font-weight:800;font-size:clamp(20px,1.6vw,26px);line-height:.95;text-transform:uppercase}
   .hs-card:hover img{transform:scale(1.06)}
   .hs-card:focus-visible{outline:3px solid var(--pencere);outline-offset:3px}
+  .hs-cardlbl{position:absolute;z-index:4;left:var(--cx);top:calc(var(--cy) - 86px);pointer-events:none;text-shadow:0 2px 16px rgba(0,0,0,.6)}
+  .hs-cl-t{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(34px,2.6vw,46px);line-height:1;color:var(--kirec);letter-spacing:.01em}
+  .hs-cl-t::before{content:"";display:inline-block;width:28px;height:3px;margin:0 12px .3em 0;vertical-align:middle;background:var(--pencere);border-radius:2px}
+  .hs-cl-s{margin:6px 0 0 40px;font-size:15px;font-weight:500;color:#E3E9ED}
+  @media (max-width:760px){.hs-cardlbl{display:none}}
   .hs-nav{position:absolute;z-index:5;left:var(--cx);right:calc(clamp(24px,5vw,72px) + 220px);bottom:clamp(28px,6vh,56px);display:flex;align-items:center;gap:14px}
   .hs-arrow{width:58px;height:58px;flex:none;border-radius:50%;border:1.5px solid rgba(243,245,244,.6);background:rgba(9,19,27,.3);color:var(--kirec);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
   .hs-arrow:hover{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
@@ -259,9 +264,10 @@
       <p class="hs-desc" id="hsDesc">Norr Medya; İstanbul'da sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi yapan bir ekip. Size nasıl yardımcı olabiliriz?</p>
       <div class="hs-ctas" id="hsCtas">
         <a class="btn go" href="hizmetler/">Hizmetlerimizi görün</a>
-        <a class="btn" href="https://wa.me/905383132651?text=Merhaba%20Norr%20Medya%2C%20bilgi%20almak%20istiyorum." target="_blank" rel="noopener">Bize yazın</a>
+        <a class="btn" href="#wa-sec">Bize yazın</a>
       </div>
     </div>
+    <div class="hs-cardlbl"><p class="hs-cl-t">Hizmetlerimiz</p><p class="hs-cl-s">Ayrıntılar için bir karta tıklayın</p></div>
     <div class="hs-cards" id="hsCards"></div>
     <div class="hs-nav" id="hsNav">
       <button type="button" class="hs-arrow" id="hsPrev" aria-label="Önceki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
