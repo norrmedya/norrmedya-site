@@ -95,10 +95,20 @@
   .hs-ctas .btn:not(.go){background:rgba(9,19,27,.35);border-color:rgba(243,245,244,.55);backdrop-filter:blur(6px)}
   .hs-cards{position:absolute;z-index:4;left:0;top:0;width:100%;height:100%;pointer-events:none}
   .hs-card{position:absolute;top:var(--cy);width:var(--cw);height:var(--ch);padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;pointer-events:auto;background:var(--gece-2);
-    box-shadow:0 24px 50px rgba(0,0,0,.45);color:var(--kirec);text-align:left;font:inherit;transition:box-shadow .25s}
+    box-shadow:0 24px 50px rgba(0,0,0,.45);color:var(--kirec);text-align:left;font:inherit;transition:box-shadow .3s,transform .35s cubic-bezier(.2,.7,.2,1)}
+  /* Fare üstüne gelince: kart büyür, kenarında neon çizgi döner, "Ayrıntıları görün" belirir */
+  @property --hsa{syntax:"<angle>";inherits:false;initial-value:0deg}
+  .hs-card::before{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;padding:3px;pointer-events:none;opacity:0;transition:opacity .3s;
+    background:conic-gradient(from var(--hsa),transparent 0 52%,rgba(242,183,91,.35) 62%,#F2B75B 72%,#FFF4DC 77%,#F2B75B 82%,transparent 94%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  .hs-card:hover,.hs-card:focus-visible,.hs-card.ipucu{transform:scale(1.07);z-index:6;box-shadow:0 0 0 1px rgba(242,183,91,.6),0 0 26px rgba(242,183,91,.55),0 0 60px rgba(242,183,91,.3),0 30px 60px rgba(0,0,0,.55)}
+  .hs-card:hover::before,.hs-card:focus-visible::before,.hs-card.ipucu::before{opacity:1;animation:hsNeon 2.4s linear infinite}
+  @keyframes hsNeon{to{--hsa:360deg}}
+  .hs-go{position:absolute;z-index:2;top:12px;left:12px;padding:7px 12px;border-radius:999px;background:var(--pencere);color:#0D1B26;font:700 13px var(--body);font-style:normal;opacity:0;transform:translateY(-6px);transition:opacity .25s,transform .25s;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .hs-card:hover .hs-go,.hs-card:focus-visible .hs-go,.hs-card.ipucu .hs-go{opacity:1;transform:none}
   .hs-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
   .hs-card::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(9,19,27,.85) 0%,rgba(9,19,27,.2) 48%,rgba(9,19,27,0) 70%)}
-  .hs-card span{position:absolute;z-index:1;left:16px;right:14px;bottom:16px}
+  .hs-card > span{position:absolute;z-index:1;left:16px;right:14px;bottom:16px}
   .hs-card small{display:flex;align-items:center;gap:8px;font-size:12px;color:#DCE3E8}
   .hs-card small::before{content:"";width:14px;height:2px;background:var(--pencere)}
   .hs-card b{display:block;margin-top:6px;font-family:var(--display);font-weight:800;font-size:clamp(20px,1.6vw,26px);line-height:.95;text-transform:uppercase}
@@ -127,7 +137,7 @@
     .hs-arrow{width:52px;height:52px}
   }
   @media (min-width:761px) and (max-width:900px){.hs-nav{bottom:32px;right:240px}.hs-text{padding-bottom:120px}}
-  @media (prefers-reduced-motion:reduce){.hs-card img{transition:none}}
+  @media (prefers-reduced-motion:reduce){.hs-card img{transition:none}.hs-card:hover::before,.hs-card:focus-visible::before,.hs-card.ipucu::before{animation:none;background:#F2B75B}}
 
   /* ===== Hizmetler ===== */
   .svc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:44px}
@@ -573,8 +583,13 @@ function heroSlider(g){
   SLAYTLAR.forEach((s, i) => { if (i) bgWrap.insertAdjacentHTML("beforeend", `<div class="hs-bgi">${pic(s, true)}</div>`); });
   const bgs = [...bgWrap.children];
   // kartlar
-  cardsWrap.innerHTML = SLAYTLAR.map((s, i) => `<button type="button" class="hs-card" data-i="${i}" aria-label="${esc(s.baslik.join(" "))}${s.sayfa ? " sayfasına git" : " slaytına geç"}">${pic(s, false)}<span><small>${esc(s.kart)}</small><b>${s.baslik.map(esc).join("<br>")}</b></span></button>`).join("");
+  cardsWrap.innerHTML = SLAYTLAR.map((s, i) => `<button type="button" class="hs-card" data-i="${i}" aria-label="${esc(s.baslik.join(" "))}${s.sayfa ? " sayfasına git" : " slaytına geç"}">${pic(s, false)}<em class="hs-go" aria-hidden="true">${s.sayfa ? "Ayrıntıları görün" : "Slayta geç"}</em><span><small>${esc(s.kart)}</small><b>${s.baslik.map(esc).join("<br>")}</b></span></button>`).join("");
   const cards = [...cardsWrap.children];
+  // Tıklanabildiği anlaşılsın: açılıştan kısa süre sonra ilk görünen kart bir kez parlar
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setTimeout(() => {
+    const c = cards.find(el => el.style.visibility !== "hidden" && el.tabIndex === 0);
+    if (c && !cardsWrap.matches(":hover")) { c.classList.add("ipucu"); setTimeout(() => c.classList.remove("ipucu"), 2600); }
+  }, 2600);
   let cur = 0, busy = false, timer = null, paused = false;
 
   const geo = () => {
