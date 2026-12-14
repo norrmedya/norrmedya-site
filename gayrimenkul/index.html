@@ -25,7 +25,7 @@
 <meta name="twitter:title" content="Gayrimenkul Çekimi Fiyat Hesapla | Norr Medya">
 <meta name="twitter:description" content="İstanbul'da gayrimenkul fotoğraf, video, drone ve Reels çekimi. Mülkünüzü seçin, fiyatı anında görün, WhatsApp'tan teklif alın.">
 <meta name="twitter:image" content="https://norrmedya.com/gayrimenkul/og-gayrimenkul.jpg">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Gayrimenkul fotoğraf, video ve drone çekimi", "serviceType": "Gayrimenkul çekimi", "url": "https://norrmedya.com/gayrimenkul/", "areaServed": {"@type": "City", "name": "İstanbul"}, "provider": {"@type": "ProfessionalService", "name": "Norr Medya", "url": "https://norrmedya.com/", "telephone": "+90 538 313 26 51"}, "offers": {"@type": "Offer", "priceCurrency": "TRY", "price": "8990", "description": "Satış Paketi: fotoğraf, yatay video ve drone (KDV hariç, başlangıç fiyatı)"}}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Service", "name": "Gayrimenkul fotoğraf, video ve drone çekimi", "serviceType": "Gayrimenkul çekimi", "url": "https://norrmedya.com/gayrimenkul/", "areaServed": {"@type": "City", "name": "İstanbul"}, "provider": {"@type": "ProfessionalService", "name": "Norr Medya", "url": "https://norrmedya.com/", "telephone": "+90 538 313 26 51"}, "offers": {"@type": "Offer", "priceCurrency": "TRY", "price": "3490", "description": "2+1 daire iç mekân fotoğrafı (KDV hariç, başlangıç fiyatı). Fotoğraf + video paketi 6.990 TL."}}</script>
 
 <link rel="stylesheet" href="vendor/lenis.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -467,6 +467,12 @@
   .hp-o[aria-pressed="true"] em{color:#8A5A12}
   .hp-o .p{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
   .hp-pk{align-items:flex-start;padding:12px}
+  .hp-pk.one{border-color:rgba(242,183,91,.75);box-shadow:0 0 0 1px rgba(242,183,91,.35)}
+  .hp-pk .p{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+  .hp-pk s{font-weight:500;font-size:13px;opacity:.65}
+  .hp-o small.kaz{color:#9FD9A8;opacity:1;font-weight:600}
+  .hp-o[aria-pressed="true"] small.kaz{color:#1E7A35}
+  .hp-o i{font-style:normal;font-weight:500;opacity:.75}
   .hp-next{display:block;margin-top:12px;width:100%;min-height:52px;border:0;border-radius:999px;background:var(--pencere);color:#0D1B26;font:700 16px var(--body);cursor:pointer;transition:filter .2s}
   .hp-next:hover{filter:brightness(1.08)}
   .hp-next:disabled{opacity:.4;cursor:not-allowed}
@@ -536,7 +542,7 @@
     <aside class="hp" id="hesapla" aria-labelledby="hpT">
       <div class="hp-top">
         <p class="hp-t" id="hpT">Çekim fiyatınızı hesaplayın</p>
-        <div class="hp-sum" aria-live="polite"><b id="hpFiyat">₺8.990</b><small id="hpNot">Başlangıç fiyatı · KDV hariç</small></div>
+        <div class="hp-sum" aria-live="polite"><b id="hpFiyat">3.490 ₺'den</b><small id="hpNot">Başlangıç fiyatı · KDV hariç</small></div>
         <div class="hp-bar" aria-hidden="true"><i id="hpBar"></i></div>
       </div>
       <ol class="hp-steps" id="hpSteps" data-lenis-prevent></ol>
@@ -630,46 +636,49 @@
 <script src="vitrin.js" defer></script>
 <script src="hesap.js" defer></script>
 <script>
-/* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin ===== */
+/* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin =====
+   Paket fiyatları 2+1 daire (0–100 m²) içindir. Diğer tip ve büyüklüklerde çarpanla çarpılır.
+   Ekranda her fiyat psikolojik olarak yuvarlanır: 3.500 → 3.490, 7.000 → 6.990. */
 const AYAR = {
   whatsapp: "905383132651",
   kdv: 0.20,
   tipler: [
     {id:"daire",  ad:"Daire",              carpan:1.00},
-    {id:"villa",  ad:"Villa / Müstakil",   carpan:1.20},
-    {id:"ofis",   ad:"Ofis / Dükkan",      carpan:1.15},
-    {id:"bina",   ad:"Bina / Yurt / Otel", carpan:1.40},
-    {id:"arsa",   ad:"Arsa",               carpan:0.80}
+    {id:"villa",  ad:"Villa / Müstakil",   carpan:1.15},
+    {id:"ofis",   ad:"Ofis / Dükkan",      carpan:1.10},
+    {id:"bina",   ad:"Bina / Yurt / Otel", carpan:1.30},
+    {id:"arsa",   ad:"Arsa",               carpan:0.80, paketler:["foto","tam","video"], hdrYok:true,
+      m2: [   // arsada büyüklük bantları farklı
+        {id:"a", ad:"10.000 m²'ye kadar",  carpan:1.00},
+        {id:"b", ad:"10.000–50.000 m²",    carpan:1.30},
+        {id:"e", ad:"50.000 m² üstü",      carpan:null}
+      ]}
   ],
   m2: [
-    {id:"a", ad:"0–100 m²",    carpan:1.00},
-    {id:"b", ad:"100–200 m²",  carpan:1.25},
-    {id:"c", ad:"200–400 m²",  carpan:1.50},
-    {id:"d", ad:"400–800 m²",  carpan:2.00},
-    {id:"e", ad:"800 m² üstü", carpan:null}   // null = özel teklif
+    {id:"a", ad:"0–100 m²",    oda:"1+1, 2+1",     carpan:1.00},
+    {id:"b", ad:"100–200 m²",  oda:"3+1",          carpan:1.15},
+    {id:"c", ad:"200–400 m²",  oda:"4+1 ve üstü",  carpan:1.35},
+    {id:"d", ad:"400–800 m²",  oda:"",             carpan:1.70},
+    {id:"e", ad:"800 m² üstü", oda:"",             carpan:null}   // null = özel teklif
   ],
-  hizmetler: [
-    {id:"foto",  ad:"Fotoğraf çekimi",     aciklama:"İç ve dış mekan, düzenlenmiş kareler", fiyat:null, img:"img/foto-salon.jpg"},
-    {id:"video", ad:"Tanıtım videosu",     aciklama:"Yatay, sinematik, iç ve dış çekim", fiyat:6990, video:true, img:"img/video-bina.jpg"},
-    {id:"drone", ad:"Drone çekimi",        aciklama:"Havadan fotoğraf ve kısa video", fiyat:3990, img:"img/drone-villa.jpg"},
-    {id:"reels", ad:"Reels / dikey video", aciklama:"Instagram ve TikTok için satış videosu", fiyat:5990, video:true, img:"img/reels-bagdat.jpg"}
-  ],
-  fotoTurleri: [
-    {id:"normal", ad:"Standart", fiyat:3990},
-    {id:"hdr",    ad:"HDR",    fiyat:4990}
-  ],
+  hdrFark: 2500,   // HDR fotoğraf istenirse pakete eklenir
   paketler: [
-    {id:"satis", ad:"Satış Paketi", etiket:"En çok tercih edilen", fiyat:{normal:8990, hdr:9990},
-      icerik:["foto","video","drone"], maddeler:["Fotoğraf çekimi, iç + dış (Standart veya HDR)","Yatay tanıtım videosu, iç + dış","Drone fotoğraf ve video"]},
-    {id:"satisPlus", ad:"Satış Paketi + Reels", etiket:"Sosyal medya için", fiyat:{normal:12990, hdr:13990}, sesDahil:true,
-      icerik:["foto","video","drone","reels"], maddeler:["Fotoğraf çekimi, iç + dış (Standart veya HDR)","Yatay tanıtım videosu + dikey Reels","Drone fotoğraf ve video","Profesyonel seslendirme"]}
+    {id:"ic",    ad:"İç mekân fotoğrafı",       fiyat:3500, foto:true,
+      maddeler:["Odaların ve iç mekânın düzenlenmiş fotoğrafları"]},
+    {id:"foto",  ad:"Fotoğraf paketi",          fiyat:5000, foto:true,
+      maddeler:["İç ve dış fotoğraf","Drone ile havadan fotoğraf"]},
+    {id:"tam",   ad:"Fotoğraf + video paketi",  fiyat:7000, foto:true, video:true, etiket:"En çok tercih edilen", ayri:["foto","video"],
+      maddeler:["İç ve dış fotoğraf, drone fotoğrafı","İç ve dış video, tek kurgu (dikey veya yatay)"]},
+    {id:"video", ad:"Sadece video",             fiyat:6500, video:true,
+      maddeler:["İç ve dış video, tek kurgu (dikey veya yatay)"]}
   ],
-  indirimKodlari: {"EGE20": 0.20},   // kod: oran (ulaşım hariç tutara uygulanır)
-  saatler: ["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"],
   ekstralar: [
-    {id:"ses",   ad:"Seslendirme",      aciklama:"Profesyonel dış ses ile anlatım. Video veya Reels seçilince açılır.", sabit:2490, videoGerekir:true},
-    {id:"hizli", ad:"24 saatte teslim", aciklama:"Standart teslim 3–5 iş günü.", sabit:1990}
+    {id:"ses",   ad:"Yapay zeka seslendirme",       aciklama:"Videoya anlatımlı dış ses.", sabit:750, videoGerekir:true},
+    {id:"anim",  ad:"Yapay zeka animasyonlu video", aciklama:"3D model, harita ve konum animasyonlarıyla ileri seviye kurgu.", sabit:2490, videoGerekir:true},
+    {id:"hizli", ad:"24 saatte teslim",             aciklama:"Standart teslim 3–5 iş günü.", sabit:1990}
   ],
+  indirimKodlari: {"EGE10": 0.10},   // kod: oran (ulaşım hariç tutara uygulanır)
+  saatler: ["09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00"],
   bolgeler: {
     anadolu: {ad:"Anadolu yakası", ucret:0,
       ilceler:["Adalar","Ataşehir","Beykoz","Çekmeköy","Kadıköy","Kartal","Maltepe","Pendik","Sancaktepe","Sultanbeyli","Şile","Tuzla","Ümraniye","Üsküdar"]},
@@ -681,46 +690,37 @@ const AYAR = {
 
 const $ = s => document.querySelector(s);
 const tl = n => new Intl.NumberFormat("tr-TR").format(n) + " ₺";
-/* Psikolojik fiyat: bir üst 500'lüğe yuvarla, 10 düş (4.987 → 4.990, 12.140 → 12.490) */
-const psik = n => Math.max(0, Math.ceil(Math.round(n) / 500) * 500 - 10);
+/* Psikolojik fiyat: en yakın 500'lüğe yuvarla, 10 düş (3.500 → 3.490, 4.025 → 3.990, 8.280 → 8.490) */
+const psik = n => Math.max(0, Math.round(n / 500) * 500 - 10);
 
 const ilceler = Object.entries(AYAR.bolgeler).flatMap(([k,b]) => b.ilceler.map(i => ({ad:i, bolge:k})))
   .sort((a,b) => a.ad.localeCompare(b.ad, "tr"));
 
-const carpanOf = s => { const m = AYAR.m2.find(x => x.id === s.m2); return m.carpan === null ? null : AYAR.tipler.find(t => t.id === s.tip).carpan * m.carpan; };
-const tekFiyat = (id, s, c) => {
-  const h = AYAR.hizmetler.find(x => x.id === id);
-  const f = id === "foto" ? AYAR.fotoTurleri.find(x => x.id === s.fotoTur) : null;
-  return {ad: h.ad + (f ? " (" + f.ad + ")" : ""), t: psik((f ? f.fiyat : h.fiyat) * c)};
-};
-const paketFiyat = (p, s, c) => psik(p.fiyat[s.fotoTur || "hdr"] * c);
-const ayriToplam = (p, c, s) => p.icerik.reduce((t,id) => t + psik((id === "foto" ? AYAR.fotoTurleri.find(f=>f.id===(s.fotoTur||"hdr")).fiyat : AYAR.hizmetler.find(h=>h.id===id).fiyat) * c), 0)
-  + (p.sesDahil ? AYAR.ekstralar.find(e=>e.id==="ses").sabit : 0);
+const m2For = tip => (AYAR.tipler.find(t => t.id === tip) || {}).m2 || AYAR.m2;
+const carpanOf = s => { const m = m2For(s.tip).find(x => x.id === s.m2); return m.carpan === null ? null : AYAR.tipler.find(t => t.id === s.tip).carpan * m.carpan; };
+const paketlerFor = tip => { const t = AYAR.tipler.find(x => x.id === tip); return AYAR.paketler.filter(p => !t || !t.paketler || t.paketler.includes(p.id)); };
+const hdrVar = tip => !(AYAR.tipler.find(x => x.id === tip) || {}).hdrYok;
+const paketFiyat = (p, s, c) => psik((p.fiyat + (p.foto && s.fotoTur === "hdr" && hdrVar(s.tip) ? AYAR.hdrFark : 0)) * c);
+const ayriToplam = (p, s, c) => (p.ayri || []).reduce((t, id) => t + paketFiyat(AYAR.paketler.find(x => x.id === id), s, c), 0);
 
-/* Seçilen hizmetler için en ucuz kombinasyonu bul (tek tek / paket) */
+/* Seçilen paket + ekstralar + indirim + ulaşım */
 function hesapla(s){
+  const p = AYAR.paketler.find(x => x.id === s.paket);
+  if (!p) return null;
   const c = carpanOf(s);
-  if (!s.hizmet.length) return null;
   if (c === null) return {ozel:true, satirlar:[]};
-  const ses = AYAR.ekstralar.find(e => e.id === "ses");
-  const videoVar = s.hizmet.some(id => AYAR.hizmetler.find(x => x.id === id).video);
-  const sesIstendi = s.ekstra.includes("ses") && videoVar;
-  const adaylar = [{paket:null, kalan:s.hizmet}];
-  AYAR.paketler.forEach(p => { if (p.icerik.every(id => s.hizmet.includes(id))) adaylar.push({paket:p, kalan:s.hizmet.filter(id => !p.icerik.includes(id))}); });
-  let enIyi = null;
-  adaylar.forEach(a => {
-    const satirlar = []; let top = 0;
-    if (a.paket){ const t = paketFiyat(a.paket, s, c); top += t; satirlar.push([a.paket.ad + " (" + (s.fotoTur === "normal" ? "Standart" : "HDR") + " fotoğraf)", t]); }
-    a.kalan.forEach(id => { const f = tekFiyat(id, s, c); top += f.t; satirlar.push([f.ad, f.t]); });
-    if (sesIstendi && !(a.paket && a.paket.sesDahil)){ top += ses.sabit; satirlar.push([ses.ad, ses.sabit]); }
-    if (!enIyi || top < enIyi.top) enIyi = {top, satirlar, paket:a.paket};
+  const hdr = p.foto && s.fotoTur === "hdr" && hdrVar(s.tip);
+  const r = {satirlar:[], top:0};
+  const pf = paketFiyat(p, s, c);
+  r.top += pf; r.satirlar.push([p.ad + (p.foto && hdrVar(s.tip) ? (hdr ? " (HDR fotoğraf)" : " (Standart fotoğraf)") : ""), pf]);
+  if (p.ayri) r.tasarruf = ayriToplam(p, s, c) - pf;
+  (s.ekstra || []).forEach(id => {
+    const e = AYAR.ekstralar.find(x => x.id === id);
+    if (!e || (e.videoGerekir && !p.video)) return;
+    r.top += e.sabit; r.satirlar.push([e.ad, e.sabit]);
   });
-  const r = enIyi;
-  if (r.paket){ const ayri = ayriToplam(r.paket, c, s); r.tasarruf = ayri - paketFiyat(r.paket, s, c); }
-  const hizli = AYAR.ekstralar.find(e => e.id === "hizli");
-  if (s.ekstra.includes("hizli")){ r.top += hizli.sabit; r.satirlar.push([hizli.ad, hizli.sabit]); }
   const oran = AYAR.indirimKodlari[kodUygulanan];
-  if (oran){ const ind = Math.round(r.top * oran); r.top -= ind; r.indirim = ind; r.satirlar.push([`İndirim kodu ${kodUygulanan} (%${oran*100})`, -ind]); }
+  if (oran){ const ind = Math.round(r.top * oran); r.top -= ind; r.indirim = ind; r.satirlar.push([`İndirim kodu ${kodUygulanan} (%${Math.round(oran*100)})`, -ind]); }
   const b = AYAR.bolgeler[s.bolge];
   if (b && b.ucret){ r.top += b.ucret; r.satirlar.push([`Ulaşım (${b.ad})`, b.ucret]); }
   r.toplam = r.top;
