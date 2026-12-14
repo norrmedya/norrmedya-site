@@ -158,3 +158,23 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 .sub .note{color:var(--sis);font-size:13px;margin-top:10px}
 .sub .wide{margin:28px 0 0;border-radius:18px;overflow:hidden}
 .sub .wide img{width:100%;height:auto}
+
+/* ---- "Teklif al" hat seçimi penceresi (site.js) ---- */
+.wasec{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100vh - 32px);overflow:auto;border:0;padding:0;background:transparent;max-width:min(460px,calc(100vw - 32px));width:100%;color:#F3F5F4}
+.wasec::backdrop{background:rgba(5,12,18,.72);backdrop-filter:blur(4px)}
+.wasec[open]{animation:wsIn .28s ease-out}
+@keyframes wsIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.ws-in{background:#14273A;border:1px solid rgba(243,245,244,.16);border-radius:22px;padding:24px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
+.ws-t{margin:0;font-family:"Archivo",system-ui,sans-serif;font-stretch:115%;font-weight:800;font-size:23px;line-height:1.2}
+.ws-s{margin:6px 0 18px;font-size:15px;color:#C9D4DB}
+.ws-o{display:flex;align-items:flex-start;gap:14px;padding:16px;border-radius:16px;border:1.5px solid rgba(243,245,244,.2);background:rgba(0,0,0,.2);color:#F3F5F4;text-decoration:none;transition:border-color .2s,background .2s}
+.ws-o+.ws-o{margin-top:10px}
+.ws-o:hover,.ws-o:focus-visible{border-color:#25D366;background:rgba(37,211,102,.1);outline:none}
+.ws-ic{flex:none;width:44px;height:44px;border-radius:50%;background:#25D366;color:#06301A;display:grid;place-items:center}
+.ws-ic svg{width:24px;height:24px}
+.ws-tx{display:flex;flex-direction:column;gap:4px}
+.ws-tx b{font-size:18px;line-height:1.25}
+.ws-tx small{font-size:14px;color:#C9D4DB;line-height:1.4}
+.ws-tx em{font-style:normal;font-weight:700;font-size:15px;color:#F2B75B;margin-top:2px}
+.ws-x{display:block;margin:16px auto 0;background:none;border:0;color:#F3F5F4;font:600 15px "Figtree",system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 16px}
+@media (prefers-reduced-motion:reduce){.wasec[open]{animation:none}}

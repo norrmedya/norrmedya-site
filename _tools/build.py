@@ -4,7 +4,8 @@ Ortak alt bilgi (FOOTER) ana sayfa ve gayrimenkul sayfasına da aynı metinle ye
 import json, os, html, re
 
 SITE = "https://norrmedya.com"
-TEL, TEL_TXT, WA = "+905383132651", "0538 313 26 51", "905383132651"
+TEL, TEL_TXT, WA = "+905383132651", "0538 313 26 51", "905383132651"        # prodüksiyon, gayrimenkul
+TEL2, TEL2_TXT, WA2 = "+905059719603", "0505 971 96 03", "905059719603"   # sosyal medya, reklam
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
          '<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,800&family=Big+Shoulders+Display:wght@800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">')
 
@@ -13,7 +14,7 @@ FOOTER = f'''<footer class="sitefoot">
     <div class="sf-brand">
       <a href="/" aria-label="Norr Medya ana sayfa"><img src="/gayrimenkul/norr-logo.png" alt="Norr Medya logosu" width="41" height="56" loading="lazy"></a>
       <p>İstanbul'da sosyal medya yönetimi, içerik prodüksiyonu, Meta reklam yönetimi ve gayrimenkul çekimi yapan ekip.</p>
-      <p><a href="tel:{TEL}">{TEL_TXT}</a> · <a href="https://instagram.com/norrmedya" target="_blank" rel="noopener">@norrmedya</a></p>
+      <p>Sosyal medya ve reklam: <a href="https://wa.me/{WA2}" target="_blank" rel="noopener">{TEL2_TXT}</a><br>Prodüksiyon ve gayrimenkul: <a href="tel:{TEL}">{TEL_TXT}</a><br><a href="https://instagram.com/norrmedya" target="_blank" rel="noopener">@norrmedya</a></p>
     </div>
     <nav aria-label="Hizmetler">
       <h2>Hizmetler</h2>
@@ -84,7 +85,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 <meta name="twitter:card" content="summary_large_image">
 {ld}
 {FONTS}
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/site.css?v=2612141423">
 {extra_head}
 </head>
 <body class="sub{body_cls}">
@@ -94,7 +95,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
     <a href="/hizmetler/">Hizmetler</a>
     <a href="/vaka-calismalari/">Vaka çalışmaları</a>
     <a href="/gayrimenkul/">Gayrimenkul</a>
-    <a class="btn go" href="https://wa.me/{WA}?text=Merhaba%20Norr%20Medya%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">Teklif al</a>
+    <a class="btn go" href="#wa-sec">Teklif al</a>
   </nav>
 </header>
 <main>
@@ -102,7 +103,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 {body}
 </main>
 {FOOTER}
-<script src="/assets/site.js" defer></script>
+<script src="/assets/site.js?v=2612141423" defer></script>
 </body>
 </html>
 '''
@@ -153,7 +154,7 @@ page("tesekkurler/index.html", "Teşekkürler | Norr Medya",
   <p class="lead">WhatsApp yeni sekmede açıldı. Mesajınızı gönderdiyseniz en kısa sürede size dönüş yapacağız.</p>
   <p class="prose" id="tyNot">WhatsApp açılmadıysa aşağıdaki düğmeyle tekrar deneyebilir ya da bizi doğrudan arayabilirsiniz.</p>
   <div class="ctas">
-    <a class="btn go" href="https://wa.me/{WA}" target="_blank" rel="noopener" data-no-thanks>WhatsApp'ı tekrar aç</a>
+    <a class="btn go" href="#wa-sec">WhatsApp'ı tekrar aç</a>
     <a class="btn" href="tel:{TEL}">{TEL_TXT}</a>
   </div>
   <h2>Bu arada</h2>
@@ -175,7 +176,7 @@ page("gizlilik-politikasi/index.html", "Gizlilik Politikası ve KVKK Aydınlatma
   <p class="lead">Bu metin, norrmedya.com sitesini kullandığınızda ve bizimle iletişime geçtiğinizde kişisel verilerinizin nasıl işlendiğini, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında açıklar.</p>
 
   <h2>Veri sorumlusu</h2>
-  <p>Norr Medya, İstanbul. İletişim: <a href="tel:{TEL}">{TEL_TXT}</a>, <a href="mailto:info@norrmedya.com">info@norrmedya.com</a>.</p>
+  <p>Norr Medya, İstanbul. İletişim: <a href="tel:{TEL}">{TEL_TXT}</a>, <a href="tel:{TEL2}">{TEL2_TXT}</a>, <a href="mailto:info@norrmedya.com">info@norrmedya.com</a>.</p>
 
   <h2>Sitede form ve hesap yok</h2>
   <p>Bu sitede üyelik, form ya da ödeme alanı bulunmuyor. Sitede gezinirken adınızı, telefonunuzu veya e-postanızı bizden habersiz toplayan bir sistem kullanmıyoruz.</p>
@@ -292,7 +293,7 @@ page("vaka-calismalari/index.html", "Vaka Çalışmaları: Gayrimenkul Reels, Dr
   <h2 style="margin-top:0">Sıradaki iş sizinki olabilir</h2>
   <p class="lead">Sosyal medya, reklam ya da çekim; ne yapmak istediğinizi kısaca yazın, size dönelim.</p>
   <div class="ctas">
-    <a class="btn go" href="https://wa.me/{WA}?text=Merhaba%20Norr%20Medya%2C%20vaka%20%C3%A7al%C4%B1%C5%9Fmalar%C4%B1n%C4%B1z%C4%B1%20g%C3%B6rd%C3%BCm%2C%20teklif%20almak%20istiyorum." target="_blank" rel="noopener">WhatsApp'tan teklif al</a>
+    <a class="btn go" href="#wa-sec">WhatsApp'tan teklif al</a>
     <a class="btn" href="/gayrimenkul/">Gayrimenkul fiyatı hesapla</a>
   </div>
 </div>''', extra_ld=[case_ld], og="/gayrimenkul/og-gayrimenkul.jpg")

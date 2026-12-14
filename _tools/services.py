@@ -1,9 +1,11 @@
 # Hizmet sayfaları — build.py içinden çalışır (page, HOME, WA, SITE, html, json burada tanımlı).
 # Yazılar yalnızca sitede zaten yer alan bilgilere dayanır; fiyat, rakam ya da sonuç iddiası yok.
 
-def wa(text):
+SOSYAL = {"sosyal-medya-yonetimi", "reklam-yonetimi"}   # bu sayfalar sosyal medya hattına (WA2) gider
+
+def wa(text, no=None):
     from urllib.parse import quote
-    return f"https://wa.me/{WA}?text=" + quote(text)
+    return f"https://wa.me/{no or WA}?text=" + quote(text)
 
 SERVICES = {
   "sosyal-medya-yonetimi": dict(
@@ -112,8 +114,9 @@ def steps_html():
 for slug, d in SERVICES.items():
     crumbs = [HOME, ("Hizmetler", "/hizmetler/"), (d["ad"], f"/{slug}/")]
     others = "".join(card(k, v) for k, v in SERVICES.items() if k != slug) + card("gayrimenkul", GM)
-    ctas = (f'<a class="btn go" href="{wa(d["wa"])}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a>'
-            f'<a class="btn" href="tel:{TEL}">{TEL_TXT}</a>')
+    no, tel, tel_txt = (WA2, TEL2, TEL2_TXT) if slug in SOSYAL else (WA, TEL, TEL_TXT)
+    ctas = (f'<a class="btn go" href="{wa(d["wa"], no)}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a>'
+            f'<a class="btn" href="tel:{tel}">{tel_txt}</a>')
     body = hero(crumbs, d["etiket"], d["baslik"], d["lead"], d["foto"], d["alt"], ctas, back=f"/?hizmet={slug}#giris") + f'''
 <section class="sec">
   <h2>Neler yapıyoruz</h2>
@@ -134,7 +137,7 @@ for slug, d in SERVICES.items():
 <div class="cta-band">
   <h2>{d["ad"]} için teklif alın</h2>
   <p class="lead">Ne yapmak istediğinizi kısaca yazın, size dönelim.</p>
-  <div class="ctas"><a class="btn go" href="{wa(d["wa"])}" target="_blank" rel="noopener">WhatsApp'tan teklif al</a><a class="btn" href="/vaka-calismalari/">Vaka çalışmaları</a></div>
+  <div class="ctas"><a class="btn go" href="{wa(d["wa"], no)}" target="_blank" rel="noopener">WhatsApp'tan teklif al</a><a class="btn" href="/vaka-calismalari/">Vaka çalışmaları</a></div>
 </div>'''
     service_ld = {"@context": "https://schema.org", "@type": "Service", "name": d["ad"], "serviceType": d["ad"],
                   "url": f"{SITE}/{slug}/", "description": d["lead"], "areaServed": {"@type": "City", "name": "İstanbul"},
@@ -150,7 +153,7 @@ allcards = "".join(card(k, v) for k, v in SERVICES.items()) + card("gayrimenkul"
 body = hero(crumbs, "Tek ekip, dört hizmet", ["Tüm", "hizmetlerimiz"],
             "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.",
             "islerimiz", "Drone, kamera ve dizüstü bilgisayarın durduğu bir stüdyo masası",
-            f'<a class="btn go" href="{wa("Merhaba Norr Medya, teklif almak istiyorum.")}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>', back="/?hizmet=hizmetler#giris") + f'''
+            f'<a class="btn go" href="#wa-sec">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>', back="/?hizmet=hizmetler#giris") + f'''
 <section class="sec">
   <h2>Hizmetler</h2>
   <p class="lead">Detayları görmek için bir hizmete tıklayın.</p>
@@ -163,7 +166,7 @@ body = hero(crumbs, "Tek ekip, dört hizmet", ["Tüm", "hizmetlerimiz"],
 <div class="cta-band">
   <h2>Hangisi size uygun, birlikte bakalım</h2>
   <p class="lead">Ne yapmak istediğinizi kısaca yazın, size en uygun hizmeti önerelim.</p>
-  <div class="ctas"><a class="btn go" href="{wa("Merhaba Norr Medya, hangi hizmetin bana uygun olduğunu konuşmak istiyorum.")}" target="_blank" rel="noopener">WhatsApp'tan yazın</a><a class="btn" href="/vaka-calismalari/">Vaka çalışmaları</a></div>
+  <div class="ctas"><a class="btn go" href="#wa-sec">WhatsApp'tan yazın</a><a class="btn" href="/vaka-calismalari/">Vaka çalışmaları</a></div>
 </div>'''
 list_ld = {"@context": "https://schema.org", "@type": "ItemList", "name": "Norr Medya hizmetleri",
            "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "url": SITE + u} for i, (n, u) in enumerate(
