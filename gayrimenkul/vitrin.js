@@ -26,10 +26,8 @@
     arsa:  {renk: "#4A4A22", model: "arsa", arka: "gayrimenkul/arsa.webp", metin: "Arsanın sınırlarını, ulaşımını ve çevresini drone ile tek karede gösteriyoruz."}
   };
   const tipler = AYAR.tipler.filter(t => TIP[t.id]);
-  const paket = AYAR.paketler[0];
-  const psik = n => Math.max(0, Math.ceil(Math.round(n) / 500) * 500 - 10);
-  const tl = n => "₺" + n.toLocaleString("tr-TR");
-  let cur = 0, m2 = AYAR.m2[0].id, busy = false;
+  let cur = 0, busy = false, bekleyen = null;
+  const dinleyiciler = [];
 
   const bgWrap = vit.querySelector(".vit-bg");
   const bgs = tipler.map((t, i) => {
@@ -44,25 +42,7 @@
   const nextBtn = $("#vitNext"), nextArt = $(".vit-next-art");
   const thumbs = tipler.map(t => { const s = drawModel(t.id); return s; });
 
-  // büyüklük seçimi
-  const chips = $("#vitM2");
-  chips.innerHTML = AYAR.m2.map(m => `<button type="button" data-m2="${m.id}" aria-pressed="${m.id === m2}">${m.ad.replace(" m²", "").replace("800 üstü", "800+")}</button>`).join("");
-  chips.addEventListener("click", e => {
-    const b = e.target.closest("button"); if (!b) return;
-    m2 = b.dataset.m2;
-    chips.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-    price(true);
-  });
-
-  function price(anim) {
-    const t = tipler[cur], m = AYAR.m2.find(x => x.id === m2);
-    const out = $("#vitPrice"), note = $("#vitNote");
-    if (m.carpan === null) { out.textContent = "Özel teklif"; note.textContent = "800 m² üstü mülklerde fiyatı birlikte belirliyoruz"; }
-    else { out.textContent = tl(psik(paket.fiyat.normal * t.carpan * m.carpan)); note.textContent = `${paket.ad}: fotoğraf, video ve drone · KDV hariç`; }
-    if (anim && window.gsap && !az) gsap.fromTo(out, {y: 10, opacity: 0}, {y: 0, opacity: 1, duration: .4, ease: "power3.out"});
-  }
-
-  function setText(t) {
+    function setText(t) {
     $("#vitType").textContent = t.ad;
     $("#vitDesc").textContent = TIP[t.id].metin;
     $("#vitCount").textContent = `${String(cur + 1).padStart(2, "0")} / ${String(tipler.length).padStart(2, "0")}`;
@@ -75,17 +55,20 @@
   }
 
   function go(i, dir = 1) {
-    if (busy || i === cur) return;
+    i = (i + tipler.length) % tipler.length;
+    if (busy) { bekleyen = [i, dir]; return; }
+    if (i === cur) return;
     const old = models[cur]; cur = (i + tipler.length) % tipler.length;
     const nw = models[cur];
-    setText(tipler[cur]); price(false);
+    setText(tipler[cur]);
+    dinleyiciler.forEach(f => f(tipler[cur].id));
     if (!window.gsap || az) { models.forEach(m => m.classList.toggle("on", m === nw)); return; }
     busy = true;
     nw.classList.add("on");
-    gsap.timeline({onComplete: () => { old.classList.remove("on"); gsap.set([old, nw], {clearProps: "all"}); busy = false; }})
+    gsap.timeline({onComplete: () => { old.classList.remove("on"); gsap.set([old, nw], {clearProps: "all"}); busy = false; if (bekleyen) { const b = bekleyen; bekleyen = null; go(b[0], b[1]); } }})
       .to(old, {xPercent: dir > 0 ? -55 : 55, yPercent: -30, scale: .45, opacity: 0, duration: .8, ease: "power3.inOut"}, 0)
       .fromTo(nw, {xPercent: dir > 0 ? 70 : -70, yPercent: 40, scale: .35, opacity: 0}, {xPercent: 0, yPercent: 0, scale: 1, opacity: 1, duration: .9, ease: "power3.out"}, .15)
-      .fromTo(["#vitType", "#vitDesc", ".vit-price"], {y: 14, opacity: 0}, {y: 0, opacity: 1, duration: .5, stagger: .06, ease: "power3.out"}, .25);
+      .fromTo(["#vitType", "#vitDesc"], {y: 14, opacity: 0}, {y: 0, opacity: 1, duration: .5, stagger: .06, ease: "power3.out"}, .25);
   }
 
   $("#vitPrev").addEventListener("click", () => go(cur - 1, -1));
@@ -96,19 +79,25 @@
   stage.addEventListener("pointerdown", e => { sx = e.clientX; });
   stage.addEventListener("pointerup", e => { if (sx === null) return; const d = e.clientX - sx; sx = null; if (Math.abs(d) > 40) go(cur + (d < 0 ? 1 : -1), d < 0 ? 1 : -1); });
 
-  // "Fiyatı hesapla": seçilen tip ve büyüklük hesaplayıcıda işaretli gelsin
+  // Panelle bağlantı: hesap.js tip seçince vitrin döner, vitrin dönünce panel haber alır
+  window.vitrin = {
+    sec: id => { const i = tipler.findIndex(t => t.id === id); if (i >= 0) go(i, i > cur ? 1 : -1); },
+    simdiki: () => tipler[cur].id,
+    dinle: f => dinleyiciler.push(f)
+  };
   $("#vitCta").addEventListener("click", e => {
-    const t = document.getElementById("tip-" + tipler[cur].id), m = document.getElementById("m2-" + m2);
-    [t, m].forEach(r => { if (r && !r.checked) { r.checked = true; r.dispatchEvent(new Event("change", {bubbles: true})); } });
     e.preventDefault();
-    const target = document.getElementById("hesapla");
-    if (window.lenis) lenis.scrollTo(target, {offset: -90}); else target.scrollIntoView({behavior: az ? "auto" : "smooth"});
+    const hp = document.getElementById("hesapla");
+    if (matchMedia("(max-width:980px)").matches) { if (window.lenis) lenis.scrollTo(hp, {offset: -90}); else hp.scrollIntoView({behavior: az ? "auto" : "smooth"}); }
+    hp.classList.remove("vurgu"); void hp.offsetWidth; hp.classList.add("vurgu");
+    const ilk = hp.querySelector(".hp-step.open button, .hp-step.open select, .hp-step.open input");
+    if (ilk) ilk.focus({preventScroll: true});
   });
 
   models[0].classList.add("on");
-  setText(tipler[0]); price(false);
+  setText(tipler[0]);
   if (window.gsap && !az) {
     gsap.from(models[0], {yPercent: 25, scale: .8, opacity: 0, duration: 1.1, ease: "power3.out", delay: .15});
-    gsap.from(".vit-left > *, .vit-right > *", {y: 18, opacity: 0, duration: .7, stagger: .06, ease: "power3.out", delay: .1});
+    gsap.from(".vit-left > *, .hp", {y: 18, opacity: 0, duration: .7, stagger: .06, ease: "power3.out", delay: .1});
   }
 })();
