@@ -140,6 +140,9 @@
   @media (max-width:760px){.svc-grid{grid-template-columns:1fr}.svc{min-height:360px}}
 
   /* ===== Ekipman ===== */
+  .gear-top{margin:32px 0 0;border-radius:18px;overflow:hidden;aspect-ratio:21/8}
+  .gear-top img{width:100%;height:100%;object-fit:cover}
+  @media (max-width:760px){.gear-top{aspect-ratio:16/10}}
   .gear{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:36px}
   .gear figure{margin:0;padding:22px 16px 16px;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,#1d3a55,#122434 75%);border:1px solid rgba(43,74,99,.7);display:flex;flex-direction:column;align-items:center;gap:12px}
   .gear img{width:100%;height:140px;object-fit:contain;filter:drop-shadow(0 16px 18px rgba(0,0,0,.45));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
@@ -164,6 +167,9 @@
   .about{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:start}
   .about .story p{color:#D5DDE3;font-size:18px;margin-top:18px;max-width:56ch}
   .team{display:grid;gap:14px}
+  .founders{margin:0 0 6px;border-radius:18px;overflow:hidden;position:relative}
+  .founders img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:50% 30%}
+  .founders figcaption{position:absolute;left:0;right:0;bottom:0;padding:28px 18px 14px;font-size:14px;background:linear-gradient(0deg,rgba(9,19,27,.85),rgba(9,19,27,0))}
   .person{display:flex;gap:18px;align-items:center;padding:20px;border-radius:14px;background:var(--gece-2);border:1px solid var(--ufuk)}
   .avatar{flex:none;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-family:var(--wide);font-stretch:125%;font-weight:800;font-size:22px;color:var(--gece);background:var(--pencere);overflow:hidden}
   .avatar img{width:100%;height:100%;object-fit:cover}
@@ -244,7 +250,7 @@
   <!-- Giriş: tam ekran kartlı slayt. Slaytlar aşağıdaki SLAYTLAR listesinden gelir. -->
   <section class="hs" id="giris" aria-roledescription="slayt gösterisi" aria-label="Hizmetlerimiz">
     <div class="hs-bg" id="hsBg">
-      <div class="hs-bgi on"><picture><source media="(max-width: 760px)" srcset="assets/img/giris/hosgeldin-arka-mobil.webp"><img src="assets/img/giris/hosgeldin-arka.webp" srcset="assets/img/giris/hosgeldin-arka-1280.webp 1280w, assets/img/giris/hosgeldin-arka.webp 2560w" sizes="100vw" alt="Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi" fetchpriority="high"></picture></div>
+      <div class="hs-bgi on"><picture><source media="(max-width: 760px)" srcset="assets/img/giris/hosgeldin-arka-mobil.webp"><img src="assets/img/giris/hosgeldin-arka.webp" srcset="assets/img/giris/hosgeldin-arka-1280.webp 1280w, assets/img/giris/hosgeldin-arka.webp 2560w" sizes="100vw" alt="Işıklar, kamera ve drone ile hazırlanmış bir prodüksiyon stüdyosu" fetchpriority="high"></picture></div>
     </div>
     <div class="hs-shade" aria-hidden="true"></div>
     <div class="hs-text" id="hsText">
@@ -318,6 +324,7 @@
     <div class="wrap">
       <h2 class="rv">Ekipmanımız</h2>
       <p class="lead rv">Çekime kamera, gimbal, drone, ışık ve ses ekipmanıyla, hazırlıklı geliyoruz.</p>
+      <figure class="gear-top rv"><img src="assets/img/ekipman/ekipman-ust.webp" alt="Masaya dizilmiş kamera, lensler, drone, gimbal, ışık ve ses ekipmanı" loading="lazy" width="1920" height="1080"></figure>
       <div class="gear"><figure class="rv"><img src="assets/img/ekipman/kamera.webp" alt="Aynasız kamera" loading="lazy" width="640" height="640"><figcaption>Aynasız kamera<small>Fotoğraf ve video</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/gimbal.webp" alt="Gimbal" loading="lazy" width="640" height="640"><figcaption>Gimbal<small>Akıcı hareketli çekim</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/drone-yan.webp" alt="Drone" loading="lazy" width="640" height="640"><figcaption>Drone<small>Havadan fotoğraf ve video</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/lens.webp" alt="Lens" loading="lazy" width="640" height="640"><figcaption>Lens<small>Geniş ve yakın açılar</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/mikrofon.webp" alt="Mikrofon" loading="lazy" width="640" height="640"><figcaption>Mikrofon<small>Temiz ses kaydı</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/softbox.webp" alt="Softbox" loading="lazy" width="640" height="640"><figcaption>Softbox<small>Yumuşak ana ışık</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/isik-panel.webp" alt="LED panel" loading="lazy" width="640" height="640"><figcaption>LED panel<small>Taşınabilir ışık</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/isik-cob.webp" alt="COB ışık" loading="lazy" width="640" height="640"><figcaption>COB ışık<small>Güçlü sürekli ışık</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/isik-tup.webp" alt="Tüp ışık" loading="lazy" width="640" height="640"><figcaption>Tüp ışık<small>Renkli efekt ışığı</small></figcaption></figure><figure class="rv"><img src="assets/img/ekipman/klaket.webp" alt="Klaket" loading="lazy" width="640" height="640"><figcaption>Klaket<small>Set düzeni</small></figcaption></figure></div>
     </div>
   </section>
@@ -358,6 +365,7 @@
         <p class="rv">Her işte elimizden gelenin en iyisini yaptık ve her gün kendimizi geliştirdik. Bugün 4 kişilik bir ekibiz. Müşterilerimizi dinlemeyi, işlerini anlamayı ve sorunlarına çözüm üretmeyi önemsiyoruz.</p>
       </div>
       <div class="team">
+        <figure class="founders rv r"><img src="assets/img/ekip/kurucular.webp" alt="Norr Medya'nın iki kurucu ortağı, ellerinde drone, kamera ve sosyal medya simgeleriyle" loading="lazy" width="1920" height="1080"><figcaption>Kurucularımız: Ege Turuca ve İsmail Emre Ödemiş</figcaption></figure>
         <div class="person rv r"><span class="avatar">ET</span><div><b>Ege Turuca</b><span>Kurucu ortak · Prodüksiyon direktörü</span></div></div>
         <div class="person rv r"><span class="avatar">İÖ</span><div><b>İsmail Emre Ödemiş</b><span>Kurucu ortak · Sosyal medya ve pazarlama direktörü</span></div></div>
         <p class="plus rv r">Ekibimizde bu iki isimle birlikte toplam 4 kişi çalışıyor.</p>
@@ -519,27 +527,27 @@ document.querySelectorAll(".faq details").forEach(d => d.addEventListener("toggl
 const WA = t => "https://wa.me/905383132651?text=" + encodeURIComponent(t);
 const SLAYTLAR = [
   {sayfa: null, foto: "hosgeldin", etiket: "Hoş geldiniz", baslik: ["Markanızı", "dijitalde", "büyütüyoruz"], kart: "Norr Medya",
-   alt: "Kadıköy sahili ve İstanbul'un havadan görünümü, Norr Medya drone çekimi",
+   alt: "Işıklar, kamera ve drone ile hazırlanmış bir prodüksiyon stüdyosu",
    metin: "Norr Medya; İstanbul'da sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi yapan bir ekip. Size nasıl yardımcı olabiliriz?",
    d1: ["Hizmetlerimizi görün", "hizmetler/"], d2: ["Bize yazın", WA("Merhaba Norr Medya, bilgi almak istiyorum.")]},
   {sayfa: "sosyal-medya-yonetimi/", foto: "sosyal", etiket: "Hizmet", baslik: ["Sosyal medya", "yönetimi"], kart: "İçerik · paylaşım",
-   alt: "Kafede telefonla sosyal medya içeriği çekilirken",
+   alt: "Tarihi bir sokakta telefonuna gelen müşteri mesajlarına bakan bir kadın",
    metin: "İçerik planı, çekim, paylaşım ve aylık rapor. Hesaplarınızı düzenli ve markanıza uygun yönetiyoruz.",
    d1: ["WhatsApp'tan teklif al", WA("Merhaba Norr Medya, sosyal medya yönetimi için teklif almak istiyorum.")], d2: ["Detaylı bilgi", "sosyal-medya-yonetimi/"]},
   {sayfa: "produksiyon/", foto: "produksiyon", etiket: "Video · fotoğraf", baslik: ["Prodüksiyon", "hizmeti"], kart: "Video · fotoğraf",
-   alt: "Bir salonda gimbal, kamera ve ışıkla kurulmuş çekim seti",
+   alt: "Işık ve kamerayla kurulmuş bir röportaj çekimi seti",
    metin: "Reels, tanıtım filmi, ürün ve mekan çekimleri. Çekimden kurguya, renkten seslendirmeye tek ekip.",
    d1: ["Teklif al", WA("Merhaba Norr Medya, prodüksiyon hizmeti için teklif almak istiyorum.")], d2: ["Detaylı bilgi", "produksiyon/"]},
   {sayfa: "reklam-yonetimi/", foto: "reklam", etiket: "Instagram · Facebook", baslik: ["Reklam", "yönetimi"], kart: "Meta reklam",
-   alt: "Akşam İstanbul manzaralı bir masada reklam raporu açık dizüstü bilgisayar",
+   alt: "Ekranında reklam sonuçları açık bir tablet",
    metin: "Meta reklamlarının kurulumu, yönetimi ve raporlanması. Doğru kişiye, doğru bütçeyle ulaşın.",
    d1: ["Teklif al", WA("Merhaba Norr Medya, reklam yönetimi için teklif almak istiyorum.")], d2: ["Detaylı bilgi", "reklam-yonetimi/"]},
   {sayfa: "gayrimenkul/", foto: "gayrimenkul", etiket: "Fotoğraf · video · drone", baslik: ["Gayrimenkul", "çekimi"], kart: "Fotoğraf · drone",
-   alt: "Boğaz manzaralı, havuzlu bir villanın gece görünümü",
+   alt: "Akşam saatinde havuzlu bir villanın drone kumandası ekranından görünümü",
    metin: "Satılık ve kiralık mülkler için fotoğraf, video, drone ve Reels. Fiyatı bir dakikada kendiniz hesaplayın.",
    d1: ["Fiyat hesapla", "gayrimenkul/"], d2: ["Örnek işler", "vaka-calismalari/"]},
   {sayfa: "hizmetler/", foto: "islerimiz", etiket: "Tek ekip, dört hizmet", baslik: ["Tüm", "hizmetlerimiz"], kart: "Tümü",
-   alt: "Akşam ışığında iki monitörlü kurgu masası",
+   alt: "Drone, kamera ve dizüstü bilgisayarın durduğu bir stüdyo masası",
    metin: "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Fikirden yayına tek ekip.",
    d1: ["Hizmetleri incele", "hizmetler/"], d2: ["Teklif al", WA("Merhaba Norr Medya, teklif almak istiyorum.")]}
 ];

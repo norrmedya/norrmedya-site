@@ -8,22 +8,22 @@
   const NS = "http://www.w3.org/2000/svg";
   const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- fotoğraflar ---------- */
+  /* ---------- modeller ve arka plan fotoğrafları ---------- */
   const IMG = "/assets/img/";
   function drawModel(id) {
-    const t = TIP[id], f = document.createElement("div");
-    f.className = "vit-photo";
-    f.innerHTML = `<img src="${IMG}${t.foto}" alt="" loading="${id === "daire" ? "eager" : "lazy"}">` + (t.gece ? `<img class="gece" src="${IMG}${t.gece}" alt="" loading="lazy">` : "");
-    return f;
+    const im = document.createElement("img");
+    im.className = "vit-obj"; im.src = IMG + "gayrimenkul/model-" + TIP[id].model + ".webp"; im.alt = "";
+    im.loading = id === "daire" ? "eager" : "lazy";
+    return im;
   }
 
   /* ---------- içerik ---------- */
   const TIP = {
-    daire: {renk: "#1F3E5C", foto: "giris/gayrimenkul-kart-k.webp", metin: "Satılık ve kiralık daireler için ilanda öne çıkan fotoğraf, video ve Reels."},
-    villa: {renk: "#5B3B1F", foto: "gayrimenkul/villa-aksam-1280.webp", gece: "gayrimenkul/villa-gece-1280.webp", metin: "Bahçesi, havuzu ve çevresiyle villanın tamamını iç, dış ve drone çekimiyle anlatıyoruz."},
-    ofis:  {renk: "#2C3A4B", foto: "giris/islerimiz-arka-1280.webp", metin: "Ofis ve dükkanlar için aydınlık, düzenli ve profesyonel görünen çekimler."},
-    bina:  {renk: "#1F4440", foto: "hizmet/gayrimenkul-drone.webp", metin: "Bina, yurt ve oteller için cephe, ortak alanlar ve konum; içeriden ve havadan."},
-    arsa:  {renk: "#4A4A22", foto: "gayrimenkul/arsa.webp", metin: "Arsanın sınırlarını, ulaşımını ve çevresini drone ile tek karede gösteriyoruz."}
+    daire: {renk: "#1F3E5C", model: "daire", arka: "gayrimenkul/site-ustten.webp", metin: "Satılık ve kiralık daireler için ilanda öne çıkan fotoğraf, video ve Reels."},
+    villa: {renk: "#5B3B1F", model: "villa", arka: "gayrimenkul/villa-aksam-1280.webp", gece: "gayrimenkul/villa-gece-1280.webp", metin: "Bahçesi, havuzu ve çevresiyle villanın tamamını iç, dış ve drone çekimiyle anlatıyoruz."},
+    ofis:  {renk: "#2C3A4B", model: "ofis-dukkan", arka: "gayrimenkul/studyo.webp", metin: "Ofis ve dükkanlar için aydınlık, düzenli ve profesyonel görünen çekimler."},
+    bina:  {renk: "#1F4440", model: "bina-otel", arka: "giris/gayrimenkul-arka-1280.webp", metin: "Bina, yurt ve oteller için cephe, ortak alanlar ve konum; içeriden ve havadan."},
+    arsa:  {renk: "#4A4A22", model: "arsa", arka: "gayrimenkul/arsa.webp", metin: "Arsanın sınırlarını, ulaşımını ve çevresini drone ile tek karede gösteriyoruz."}
   };
   const tipler = AYAR.tipler.filter(t => TIP[t.id]);
   const paket = AYAR.paketler[0];
@@ -31,6 +31,13 @@
   const tl = n => "₺" + n.toLocaleString("tr-TR");
   let cur = 0, m2 = AYAR.m2[0].id, busy = false;
 
+  const bgWrap = vit.querySelector(".vit-bg");
+  const bgs = tipler.map((t, i) => {
+    const d = document.createElement("div"); d.className = "vit-bgp" + (i ? "" : " on");
+    d.style.backgroundImage = `url(${IMG}${TIP[t.id].arka})`;
+    if (TIP[t.id].gece) { const n = document.createElement("div"); n.className = "gece"; n.style.backgroundImage = `url(${IMG}${TIP[t.id].gece})`; d.appendChild(n); }
+    bgWrap.appendChild(d); return d;
+  });
   const stage = $(".vit-stage"), models = tipler.map(t => {
     const w = document.createElement("div"); w.className = "vit-model"; w.appendChild(drawModel(t.id)); stage.appendChild(w); return w;
   });
@@ -60,6 +67,7 @@
     $("#vitDesc").textContent = TIP[t.id].metin;
     $("#vitCount").textContent = `${String(cur + 1).padStart(2, "0")} / ${String(tipler.length).padStart(2, "0")}`;
     vit.style.setProperty("--vit", TIP[t.id].renk);
+    bgs.forEach((b, i) => b.classList.toggle("on", i === cur));
     const n = tipler[(cur + 1) % tipler.length];
     nextArt.replaceChildren(thumbs[(cur + 1) % tipler.length]);
     nextBtn.setAttribute("aria-label", `Sonraki mülk tipi: ${n.ad}`);

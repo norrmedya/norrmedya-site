@@ -420,6 +420,13 @@
   .vit-next-art .vit-photo{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden}
   .vit-next-art .vit-photo img.gece{display:none}
   @media (prefers-reduced-motion:reduce){.vit-model .vit-photo,.vit-photo img.gece{animation:none}}
+  /* vitrin: gerçekçi modeller ve arka plan fotoğrafları */
+  .vit-bgp{position:absolute;inset:-20px;background:center/cover no-repeat;opacity:0;filter:blur(3px) saturate(.9);transition:opacity 1s ease;mix-blend-mode:luminosity}
+  .vit-bgp.on{opacity:.38}
+  .vit-bgp .gece{position:absolute;inset:0;background:center/cover no-repeat;animation:gece 9s ease-in-out infinite alternate}
+  .vit-obj{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 34px 34px rgba(0,0,0,.5));animation:vfloat 6s ease-in-out infinite}
+  .vit-next-art .vit-obj{position:static;width:100%;height:100%;animation:none;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+  @media (prefers-reduced-motion:reduce){.vit-obj,.vit-bgp .gece{animation:none}.vit-bgp{transition:none}}
 </style>
 </head>
 <body>

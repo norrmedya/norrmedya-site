@@ -8,7 +8,7 @@ def wa(text):
 SERVICES = {
   "sosyal-medya-yonetimi": dict(
     ad="Sosyal medya yönetimi", baslik=["Sosyal medya", "yönetimi"], foto="sosyal", kart="İçerik · paylaşım",
-    alt="Kafede telefonla sosyal medya içeriği çekilirken",
+    alt="Tarihi bir sokakta telefonuna gelen müşteri mesajlarına bakan bir kadın",
     etiket="Hizmet · Norr Medya",
     title="Sosyal Medya Yönetimi İstanbul | Norr Medya",
     desc="İstanbul'da sosyal medya yönetimi: içerik planı, çekim, Reels, paylaşım, hikayeler ve aylık rapor. Norr Medya'dan teklif alın.",
@@ -25,7 +25,7 @@ SERVICES = {
          ("Çekimleri nerede yapıyorsunuz?", "İstanbul'un iki yakasında da çekim yapıyoruz. Ekibimiz Anadolu yakasında.")]),
   "produksiyon": dict(
     ad="Prodüksiyon hizmeti", baslik=["Prodüksiyon", "hizmeti"], foto="produksiyon", kart="Video · fotoğraf",
-    alt="Bir salonda gimbal, kamera ve ışıkla kurulmuş çekim seti",
+    alt="Işık ve kamerayla kurulmuş bir röportaj çekimi seti",
     etiket="Hizmet · Norr Medya",
     title="Video Prodüksiyon ve Tanıtım Filmi İstanbul | Norr Medya",
     desc="İstanbul'da video prodüksiyon: Reels, tanıtım filmi, ürün ve mekan çekimi, drone, kurgu, renk ve seslendirme. Norr Medya'dan teklif alın.",
@@ -42,7 +42,7 @@ SERVICES = {
          ("Drone çekimi her yerde yapılabiliyor mu?", "Hayır. Havalimanı çevresi, askeri alanlar gibi bölgelerde uçuş yasak ya da izne bağlıdır. Çekimden önce adresi kontrol ediyor, uçuş mümkün değilse önceden haber veriyoruz.")]),
   "reklam-yonetimi": dict(
     ad="Reklam yönetimi", baslik=["Reklam", "yönetimi"], foto="reklam", kart="Meta reklam",
-    alt="Akşam İstanbul manzaralı bir masada reklam raporu açık dizüstü bilgisayar",
+    alt="Ekranında reklam sonuçları açık bir tablet",
     etiket="Instagram · Facebook",
     title="Meta Reklam Yönetimi İstanbul | Instagram ve Facebook Reklam | Norr Medya",
     desc="Instagram ve Facebook reklamlarınızı kuruyor, hedefliyor ve sonuçlarına göre iyileştiriyoruz. İstanbul'da Meta reklam yönetimi için Norr Medya.",
@@ -59,6 +59,11 @@ SERVICES = {
 GRID = [("g1-site", "Konut sitesi"), ("g2-kahvalti", "Kahvaltı"), ("g3-mutfak", "Mutfak"), ("g4-bogaz", "Boğaz"), ("g5-kozmetik", "Kozmetik"),
         ("g6-kahve", "Kahve"), ("g7-set", "Set arkası"), ("g8-yatak", "Otel odası"), ("g9-butik", "Butik")]
 SERVICES["sosyal-medya-yonetimi"]["extra"] = """
+<section class="sec">
+  <h2>Her sektörden markaya</h2>
+  <p class="lead">Kurstan kliniğe, spor salonundan inşaat firmasına: doğru içerik, müşterinin size Instagram'dan, WhatsApp'tan ya da formdan ulaşmasını sağlar.</p>
+  <figure class="wide"><img src="/assets/img/sosyal/sektorler.webp" alt="Sanat akademisi, diş kliniği, spor salonu ve inşaat firmasına sosyal medyadan gelen müşteri mesajları" loading="lazy" width="1920" height="1080"></figure>
+</section>
 <section class="sec">
   <h2>Hangi içerikleri üretiyoruz</h2>
   <p class="lead">Mekan, yemek, ürün, gayrimenkul ve set arkası: markanızın akışına uygun içerik türleri.</p>
@@ -144,7 +149,7 @@ crumbs = [HOME, ("Hizmetler", "/hizmetler/")]
 allcards = "".join(card(k, v) for k, v in SERVICES.items()) + card("gayrimenkul", GM)
 body = hero(crumbs, "Tek ekip, dört hizmet", ["Tüm", "hizmetlerimiz"],
             "Sosyal medya yönetimi, prodüksiyon, Meta reklam ve gayrimenkul çekimi. Markanızın ihtiyacına göre tek bir hizmet ya da hepsi birlikte.",
-            "islerimiz", "Akşam ışığında iki monitörlü kurgu masası",
+            "islerimiz", "Drone, kamera ve dizüstü bilgisayarın durduğu bir stüdyo masası",
             f'<a class="btn go" href="{wa("Merhaba Norr Medya, teklif almak istiyorum.")}" target="_blank" rel="noopener">WhatsApp\'tan teklif al</a><a class="btn" href="tel:{TEL}">{TEL_TXT}</a>', back="/?hizmet=hizmetler#giris") + f'''
 <section class="sec">
   <h2>Hizmetler</h2>
