@@ -180,3 +180,30 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 .ws-tx em{font-style:normal;font-weight:700;font-size:15px;color:#F2B75B;margin-top:2px}
 .ws-x{display:block;margin:16px auto 0;background:none;border:0;color:#F3F5F4;font:600 15px "Figtree",system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 16px}
 @media (prefers-reduced-motion:reduce){.wasec[open]{animation:none}}
+
+/* ---- Sosyal medya formu (site.js) ---- */
+.nmform{max-width:min(520px,calc(100vw - 24px))}
+.nmform .ws-in{padding:22px 22px 14px}
+.nf-l{display:block;margin:14px 0 6px;font-size:15px;font-weight:600;color:#F3F5F4;padding:0}
+.nf-l i{font-style:normal;color:#F2B75B}
+.nmform input:not([type=checkbox]):not([type=radio]),.nmform select,.nmform textarea{display:block;width:100%;min-height:50px;padding:10px 14px;border-radius:12px;border:1.5px solid rgba(243,245,244,.28);background:rgba(0,0,0,.25);color:#F3F5F4;font:500 16px "Figtree",system-ui,sans-serif;color-scheme:dark;box-sizing:border-box}
+.nmform textarea{min-height:110px;resize:vertical;line-height:1.45}
+.nmform select option{color:#0D1B26}
+.nmform #sfDiger{margin-top:8px}
+.nmform input:focus,.nmform select:focus,.nmform textarea:focus{outline:2px solid #F2B75B;outline-offset:1px}
+.nmform .hata{border-color:#FF8A7A!important;box-shadow:0 0 0 1px #FF8A7A}
+.nf-f{border:0;margin:0;padding:0;border-radius:12px}
+.nf-f.hata{box-shadow:0 0 0 2px #FF8A7A;padding:2px 8px 8px}
+.nf-r{display:flex;gap:8px}
+.nf-r .nf-c{flex:1}
+.nf-c{display:flex;align-items:center;gap:12px;min-height:50px;padding:8px 14px;margin-top:6px;border-radius:12px;border:1.5px solid rgba(243,245,244,.22);background:rgba(0,0,0,.18);cursor:pointer;font-size:15px}
+.nf-c input{width:22px;height:22px;accent-color:#F2B75B;flex:none;margin:0}
+.nf-c:has(input:checked){border-color:#F2B75B;background:rgba(242,183,91,.12)}
+.nf-err{min-height:0;margin:12px 0 0;color:#FFB3A8;font-size:14px;font-weight:600}
+.nf-err:empty{display:none}
+.nf-go{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;margin-top:16px;border:0;border-radius:999px;background:#25D366;color:#06301A;font:700 17px "Figtree",system-ui,sans-serif;cursor:pointer;padding:0 20px}
+.nf-go svg{width:22px;height:22px}
+.nf-go:hover{filter:brightness(1.07)}
+.nf-not{margin:10px 0 0;font-size:12.5px;color:#AFBCC5;line-height:1.45;text-align:center}
+.nf-not a{color:#F3F5F4}
+.nmform [hidden]{display:none!important}

@@ -94,6 +94,93 @@
     e.preventDefault(); secAc(a);
   });
 
+  /* ---- Sosyal medya formu: sosyal medya hattına (WA2) giden her bağlantı önce bu formu açar ---- */
+  var SEKTORLER = ["Sağlık / klinik", "Güzellik ve bakım", "Restoran / kafe", "Eğitim / kurs", "Spor salonu", "Gayrimenkul / inşaat", "Mağaza / e-ticaret", "Kişisel marka / PR", "Diğer"];
+  var HIZMETLER = [["yonetim", "Sosyal medya yönetimi"], ["reklam", "Instagram ve Facebook reklamları"], ["cekim", "İçerik çekimi (fotoğraf, video)"]];
+  var sf = null;
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+  function sfAc(opener) {
+    if (!sf) {
+      sf = document.createElement("dialog");
+      sf.className = "wasec nmform"; sf.setAttribute("aria-labelledby", "sfT");
+      sf.innerHTML = '<form class="ws-in" novalidate>' +
+        '<p class="ws-t" id="sfT">Sizi tanıyalım</p><p class="ws-s">Formu doldurun, bilgileriniz WhatsApp mesajı olarak hazırlansın. Size aynı gün dönelim.</p>' +
+        '<label class="nf-l" for="sfAd">Ad soyad <i>*</i></label><input id="sfAd" name="ad" autocomplete="name" required>' +
+        '<label class="nf-l" for="sfTel">Telefon <i>*</i></label><input id="sfTel" name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" required>' +
+        '<label class="nf-l" for="sfMarka">Marka veya işletme adı</label><input id="sfMarka" name="marka" autocomplete="organization">' +
+        '<label class="nf-l" for="sfSektor">Sektör <i>*</i></label><select id="sfSektor" name="sektor" required><option value="">Seçin</option>' +
+          SEKTORLER.map(function (x) { return "<option>" + x + "</option>"; }).join("") + '</select>' +
+        '<input id="sfDiger" name="diger" placeholder="Sektörünüzü yazın" hidden>' +
+        '<fieldset class="nf-f"><legend class="nf-l">İlgilendiğiniz hizmet <i>*</i></legend>' +
+          HIZMETLER.map(function (h) { return '<label class="nf-c"><input type="checkbox" name="hizmet" value="' + h[0] + '"><span>' + h[1] + '</span></label>'; }).join("") + '</fieldset>' +
+        '<fieldset class="nf-f"><legend class="nf-l">Daha önce sosyal medya / medya hizmeti aldınız mı? <i>*</i></legend><div class="nf-r">' +
+          '<label class="nf-c"><input type="radio" name="once" value="Evet"><span>Evet</span></label><label class="nf-c"><input type="radio" name="once" value="Hayır"><span>Hayır</span></label></div></fieldset>' +
+        '<label class="nf-l" for="sfIg">Instagram hesabınız</label><input id="sfIg" name="ig" placeholder="@kullaniciadi" autocapitalize="off" spellcheck="false">' +
+        '<label class="nf-l" for="sfAnlat" id="sfAnlatL">Markanızı anlatın <i>*</i></label>' +
+        '<textarea id="sfAnlat" name="anlat" rows="4" required placeholder="Ne satıyorsunuz, müşterileriniz kimler, sosyal medyadan ne bekliyorsunuz?"></textarea>' +
+        '<p class="nf-err" role="alert"></p>' +
+        '<button type="submit" class="nf-go">' + waIcon + 'WhatsApp\'tan gönder</button>' +
+        '<p class="nf-not">Bilgileriniz sitemizde saklanmaz, yalnızca WhatsApp mesajına eklenir. <a href="/gizlilik-politikasi/">Gizlilik politikası</a></p>' +
+        '<button type="button" class="ws-x">Vazgeç</button></form>';
+      document.body.appendChild(sf);
+      var f = sf.querySelector("form"), sek = f.sektor, dig = f.diger;
+      sek.addEventListener("change", function () {
+        dig.hidden = sek.value !== "Diğer";
+        var pr = sek.value === "Kişisel marka / PR";
+        sf.querySelector("#sfAnlatL").innerHTML = (pr ? "Ne iş yaptığınızı anlatın" : "Markanızı anlatın") + " <i>*</i>";
+        f.anlat.placeholder = pr ? "Mesleğiniz, kimlere hizmet veriyorsunuz, sosyal medyada nasıl görünmek istiyorsunuz?" : "Ne satıyorsunuz, müşterileriniz kimler, sosyal medyadan ne bekliyorsunuz?";
+      });
+      f.addEventListener("input", function (e) { e.target.classList && e.target.classList.remove("hata"); });
+      f.addEventListener("change", function (e) { var fs = e.target.closest && e.target.closest(".nf-f"); if (fs) fs.classList.remove("hata"); });
+      sf.querySelector(".ws-x").addEventListener("click", function () { sf.close(); });
+      sf.addEventListener("click", function (e) { if (e.target === sf) sf.close(); });
+      sf.addEventListener("close", function () { window.lenis && lenis.start(); if (sf._op) sf._op.focus(); });
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var v = function (n) { return (f[n].value || "").trim(); };
+        var tel = v("tel").replace(/[^\d+]/g, ""), hz = [].slice.call(f.querySelectorAll('[name="hizmet"]:checked')).map(function (x) { return x.value; });
+        var once = (f.querySelector('[name="once"]:checked') || {}).value;
+        var eksik = [];
+        if (v("ad").length < 3) eksik.push([f.ad, "ad soyad"]);
+        if (tel.replace(/\D/g, "").length < 10) eksik.push([f.tel, "geçerli bir telefon"]);
+        if (!v("sektor") || (v("sektor") === "Diğer" && !v("diger"))) eksik.push([v("sektor") ? f.diger : f.sektor, "sektör"]);
+        if (!hz.length) eksik.push([f.querySelectorAll(".nf-f")[0], "hizmet"]);
+        if (!once) eksik.push([f.querySelectorAll(".nf-f")[1], "daha önce hizmet alıp almadığınız"]);
+        if (v("anlat").length < 10) eksik.push([f.anlat, "kısa bir açıklama"]);
+        var err = f.querySelector(".nf-err");
+        if (eksik.length) {
+          eksik.forEach(function (x) { x[0].classList.add("hata"); });
+          err.textContent = "Lütfen doldurun: " + eksik.map(function (x) { return x[1]; }).join(", ") + ".";
+          var ilk = eksik[0][0]; (ilk.focus ? ilk : ilk.querySelector("input")).focus(); return;
+        }
+        err.textContent = "";
+        var ig = v("ig").replace(/^@?/, "@");
+        var m = "Merhaba Norr Medya, sosyal medya hizmetleriniz için bilgi almak istiyorum.\n\n" +
+          "Ad soyad: " + v("ad") + "\nTelefon: " + v("tel") + (v("marka") ? "\nMarka: " + v("marka") : "") +
+          "\nSektör: " + (v("sektor") === "Diğer" ? v("diger") : v("sektor")) +
+          "\nİlgilendiğim hizmet: " + hz.map(function (k) { return HIZMETLER.filter(function (h) { return h[0] === k; })[0][1]; }).join(", ") +
+          "\nDaha önce medya hizmeti aldım mı: " + once + (ig.length > 1 ? "\nInstagram: " + ig : "") +
+          "\n\n" + (v("sektor") === "Kişisel marka / PR" ? "Yaptığım iş: " : "Markam: ") + v("anlat");
+        window.open(wa(WA2, m), "_blank", "noopener");
+        sf._op = null; sf.close();
+        if (!isThanks) setTimeout(function () { location.href = "/tesekkurler/?k=sosyal"; }, 600);
+      });
+    }
+    var fm = sf.querySelector("form");
+    if (/^\/reklam-yonetimi\//.test(path)) fm.querySelector('[value="reklam"]').checked = true;
+    else if (/^\/sosyal-medya-yonetimi\//.test(path)) fm.querySelector('[value="yonetim"]').checked = true;
+    sf._op = opener;
+    if (sf.showModal) { sf.showModal(); window.lenis && lenis.stop(); } else sf.setAttribute("open", "");
+    fm.ad.focus();
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[href*="wa.me/' + WA2 + '"]');
+    if (!a || e.defaultPrevented) return;
+    e.preventDefault();
+    if (sec && sec.open) { sec._op = null; sec.close(); }
+    sfAc(a);
+  }, true);
+
   /* ---- WhatsApp'a gidince bu sekmede teşekkür sayfası ---- */
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/"]');
