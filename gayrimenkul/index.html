@@ -661,8 +661,8 @@
 <script src="vendor/SplitText.min.js" defer></script>
 <script src="vendor/lenis.min.js" defer></script>
 <script src="/assets/site.js?v=2612141440" defer></script>
-<script src="vitrin.js?v=2612141422" defer></script>
-<script src="hesap.js?v=2612141422" defer></script>
+<script src="vitrin.js?v=2612141828" defer></script>
+<script src="hesap.js?v=2612141828" defer></script>
 <script>
 /* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin =====
    Paket fiyatları 2+1 daire (0–100 m²) içindir. Diğer tip ve büyüklüklerde çarpanla çarpılır.
@@ -689,16 +689,16 @@ const AYAR = {
     {id:"d", ad:"400–800 m²",  oda:"",             carpan:1.70},
     {id:"e", ad:"800 m² üstü", oda:"",             carpan:null}   // null = özel teklif
   ],
-  hdrFark: 2500,   // HDR fotoğraf istenirse pakete eklenir
+  hdrFark: 2500,   // HDR fotoğraf istenirse eklenir. Dairede büyüklükten bağımsız sabit; diğer tiplerde tip ve büyüklükle artar
   paketler: [
     {id:"ic",    ad:"İç mekân fotoğrafı",       fiyat:3500, foto:true,
       maddeler:["Odaların ve iç mekânın düzenlenmiş fotoğrafları"]},
     {id:"foto",  ad:"Fotoğraf paketi",          fiyat:5000, foto:true,
       maddeler:["İç ve dış fotoğraf","Drone ile havadan fotoğraf"]},
     {id:"tam",   ad:"Fotoğraf + video paketi",  fiyat:7000, foto:true, video:true, etiket:"En çok tercih edilen", ayri:["foto","video"],
-      maddeler:["İç ve dış fotoğraf, drone fotoğrafı","İç ve dış video, tek kurgu (dikey veya yatay)"]},
+      maddeler:["İç ve dış fotoğraf, drone fotoğrafı","İç ve dış video, drone çekimi dahil, tek kurgu (dikey veya yatay)"]},
     {id:"video", ad:"Sadece video",             fiyat:6500, video:true,
-      maddeler:["İç ve dış video, tek kurgu (dikey veya yatay)"]}
+      maddeler:["İç ve dış video, drone çekimi dahil, tek kurgu (dikey veya yatay)"]}
   ],
   ekstralar: [
     {id:"ses",   ad:"Yapay zeka seslendirme",       aciklama:"Videoya anlatımlı dış ses.", sabit:750, videoGerekir:true},
@@ -728,7 +728,8 @@ const m2For = tip => (AYAR.tipler.find(t => t.id === tip) || {}).m2 || AYAR.m2;
 const carpanOf = s => { const m = m2For(s.tip).find(x => x.id === s.m2); return m.carpan === null ? null : AYAR.tipler.find(t => t.id === s.tip).carpan * m.carpan; };
 const paketlerFor = tip => { const t = AYAR.tipler.find(x => x.id === tip); return AYAR.paketler.filter(p => !t || !t.paketler || t.paketler.includes(p.id)); };
 const hdrVar = tip => !(AYAR.tipler.find(x => x.id === tip) || {}).hdrYok;
-const paketFiyat = (p, s, c) => psik((p.fiyat + (p.foto && s.fotoTur === "hdr" && hdrVar(s.tip) ? AYAR.hdrFark : 0)) * c);
+const hdrCarpan = (s, c) => s.tip === "daire" || !s.tip ? 1 : c;
+const paketFiyat = (p, s, c) => psik(p.fiyat * c + (p.foto && s.fotoTur === "hdr" && hdrVar(s.tip) ? AYAR.hdrFark * hdrCarpan(s, c) : 0));
 const ayriToplam = (p, s, c) => (p.ayri || []).reduce((t, id) => t + paketFiyat(AYAR.paketler.find(x => x.id === id), s, c), 0);
 
 /* Seçilen paket + ekstralar + indirim + ulaşım */
