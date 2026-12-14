@@ -68,7 +68,7 @@
   function secAc(opener) {
     if (!sec) {
       sec = document.createElement("dialog");
-      sec.className = "wasec"; sec.setAttribute("aria-labelledby", "wsT");
+      sec.className = "wasec"; sec.setAttribute("aria-labelledby", "wsT"); sec.setAttribute("data-lenis-prevent", "");
       var evIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>';
       var opt = function (no, txt, ad, alt, msg) {
         return '<a class="ws-o" href="' + wa(no, msg) + '" target="_blank" rel="noopener"><span class="ws-ic">' + waIcon + '</span>' +
@@ -102,7 +102,7 @@
   function sfAc(opener) {
     if (!sf) {
       sf = document.createElement("dialog");
-      sf.className = "wasec nmform"; sf.setAttribute("aria-labelledby", "sfT");
+      sf.className = "wasec nmform"; sf.setAttribute("aria-labelledby", "sfT"); sf.setAttribute("data-lenis-prevent", "");
       sf.innerHTML = '<form class="ws-in" novalidate>' +
         '<p class="ws-t" id="sfT">Sizi tanıyalım</p><p class="ws-s">Formu doldurun, bilgileriniz WhatsApp mesajı olarak hazırlansın. Size aynı gün dönelim.</p>' +
         '<label class="nf-l" for="sfAd">Ad soyad <i>*</i></label><input id="sfAd" name="ad" autocomplete="name" required>' +
@@ -118,8 +118,9 @@
         '<label class="nf-l" for="sfIg">Instagram hesabınız</label><input id="sfIg" name="ig" placeholder="@kullaniciadi" autocapitalize="off" spellcheck="false">' +
         '<label class="nf-l" for="sfAnlat" id="sfAnlatL">Markanızı anlatın <i>*</i></label>' +
         '<textarea id="sfAnlat" name="anlat" rows="4" required placeholder="Ne satıyorsunuz, müşterileriniz kimler, sosyal medyadan ne bekliyorsunuz?"></textarea>' +
+        '<div class="nf-alt"><button type="button" class="nf-asagi" aria-hidden="true" tabindex="-1">Devamı aşağıda ↓</button>' +
         '<p class="nf-err" role="alert"></p>' +
-        '<button type="submit" class="nf-go">' + waIcon + 'WhatsApp\'tan gönder</button>' +
+        '<button type="submit" class="nf-go">' + waIcon + 'WhatsApp\'tan gönder</button></div>' +
         '<p class="nf-not">Bilgileriniz sitemizde saklanmaz, yalnızca WhatsApp mesajına eklenir. <a href="/gizlilik-politikasi/">Gizlilik politikası</a></p>' +
         '<button type="button" class="ws-x">Vazgeç</button></form>';
       document.body.appendChild(sf);
@@ -133,6 +134,11 @@
       f.addEventListener("input", function (e) { e.target.classList && e.target.classList.remove("hata"); });
       f.addEventListener("change", function (e) { var fs = e.target.closest && e.target.closest(".nf-f"); if (fs) fs.classList.remove("hata"); });
       sf.querySelector(".ws-x").addEventListener("click", function () { sf.close(); });
+      // Kaydırma ipucu: formun sonu görünmüyorsa "Devamı aşağıda" çıkar, tıklayınca aşağı kayar
+      var ipucu = sf.querySelector(".nf-asagi");
+      sf._ipucu = function () { ipucu.classList.toggle("on", sf.scrollHeight - sf.clientHeight - sf.scrollTop > 60); };
+      sf.addEventListener("scroll", sf._ipucu, {passive: true}); addEventListener("resize", function () { sf.open && sf._ipucu(); });
+      ipucu.addEventListener("click", function () { sf.scrollBy({top: sf.clientHeight * .7, behavior: "smooth"}); });
       sf.addEventListener("click", function (e) { if (e.target === sf) sf.close(); });
       sf.addEventListener("close", function () { window.lenis && lenis.start(); if (sf._op) sf._op.focus(); });
       f.addEventListener("submit", function (e) {
@@ -171,7 +177,7 @@
     else if (/^\/sosyal-medya-yonetimi\//.test(path)) fm.querySelector('[value="yonetim"]').checked = true;
     sf._op = opener;
     if (sf.showModal) { sf.showModal(); window.lenis && lenis.stop(); } else sf.setAttribute("open", "");
-    fm.ad.focus();
+    sf.scrollTop = 0; fm.ad.focus({preventScroll: true}); sf._ipucu();
   }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/' + WA2 + '"]');

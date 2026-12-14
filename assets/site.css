@@ -207,3 +207,11 @@ body.sub :focus-visible{outline:2px solid var(--pencere);outline-offset:3px;bord
 .nf-not{margin:10px 0 0;font-size:12.5px;color:#AFBCC5;line-height:1.45;text-align:center}
 .nf-not a{color:#F3F5F4}
 .nmform [hidden]{display:none!important}
+.wasec{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.nf-alt{position:sticky;bottom:0;margin:0 -22px;padding:18px 22px 4px;background:linear-gradient(rgba(20,39,58,0),#14273A 22px);z-index:2}
+.nf-alt .nf-go{margin-top:6px}
+.nf-asagi{position:absolute;left:50%;top:-30px;transform:translateX(-50%);display:none;align-items:center;gap:6px;padding:8px 16px;border:0;border-radius:999px;background:#F3F5F4;color:#0D1B26;font:700 14px "Figtree",system-ui,sans-serif;box-shadow:0 8px 20px rgba(0,0,0,.4);cursor:pointer;animation:nfz 1.6s ease-in-out infinite}
+.nf-asagi.on{display:flex}
+@keyframes nfz{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,4px)}}
+@media (prefers-reduced-motion:reduce){.nf-asagi{animation:none}}
+.wasec{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
