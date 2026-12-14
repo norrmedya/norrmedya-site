@@ -85,7 +85,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 <meta name="twitter:card" content="summary_large_image">
 {ld}
 {FONTS}
-<link rel="stylesheet" href="/assets/site.css?v=2612141440">
+<link rel="stylesheet" href="/assets/site.css?v=2612141913">
 {extra_head}
 </head>
 <body class="sub{body_cls}">
@@ -103,7 +103,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 {body}
 </main>
 {FOOTER}
-<script src="/assets/site.js?v=2612141440" defer></script>
+<script src="/assets/site.js?v=2612141913" defer></script>
 </body>
 </html>
 '''

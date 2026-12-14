@@ -161,7 +161,7 @@
         }
         err.textContent = "";
         var ig = v("ig").replace(/^@?/, "@");
-        var m = "Merhaba Norr Medya, sosyal medya hizmetleriniz için bilgi almak istiyorum.\n\n" +
+        var m = "Merhaba Norr Medya, sosyal medya hizmetleriniz için bilgi almak istiyorum.\n\n" + (sf._not ? sf._not + "\n" : "") +
           "Ad soyad: " + v("ad") + "\nTelefon: " + v("tel") + (v("marka") ? "\nMarka: " + v("marka") : "") +
           "\nSektör: " + (v("sektor") === "Diğer" ? v("diger") : v("sektor")) +
           "\nİlgilendiğim hizmet: " + hz.map(function (k) { return HIZMETLER.filter(function (h) { return h[0] === k; })[0][1]; }).join(", ") +
@@ -175,13 +175,13 @@
     var fm = sf.querySelector("form");
     if (/^\/reklam-yonetimi\//.test(path)) fm.querySelector('[value="reklam"]').checked = true;
     else if (/^\/sosyal-medya-yonetimi\//.test(path)) fm.querySelector('[value="yonetim"]').checked = true;
-    sf._op = opener;
+    sf._op = opener; sf._not = opener && opener.getAttribute("data-not") || "";
     if (sf.showModal) { sf.showModal(); window.lenis && lenis.stop(); } else sf.setAttribute("open", "");
     sf.scrollTop = 0; fm.ad.focus({preventScroll: true}); sf._ipucu();
   }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest('a[href*="wa.me/' + WA2 + '"]');
-    if (!a || e.defaultPrevented) return;
+    if (!a || e.defaultPrevented || a.hasAttribute("data-formsuz")) return;
     e.preventDefault();
     if (sec && sec.open) { sec._op = null; sec.close(); }
     sfAc(a);

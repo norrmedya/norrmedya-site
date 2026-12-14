@@ -61,6 +61,12 @@ SERVICES = {
 GRID = [("g1-site", "Konut sitesi"), ("g2-kahvalti", "Kahvaltı"), ("g3-mutfak", "Mutfak"), ("g4-bogaz", "Boğaz"), ("g5-kozmetik", "Kozmetik"),
         ("g6-kahve", "Kahve"), ("g7-set", "Set arkası"), ("g8-yatak", "Otel odası"), ("g9-butik", "Butik")]
 SERVICES["sosyal-medya-yonetimi"]["extra"] = """
+<section class="sec" id="kreatif-testi">
+  <h2>İhtiyacınız olan reklam kreatifini belirleyelim</h2>
+  <p class="lead">30 kısa soruyu cevaplayın; markanız için en uygun reklam formatını ve onu destekleyecek ikinci formatı önerelim.</p>
+  <div class="kt" id="kreatifTest"><noscript><p>Testi çözmek için tarayıcınızda JavaScript açık olmalı.</p></noscript></div>
+  <script src="/assets/kreatif-test.js?v=2612141913" defer></script>
+</section>
 <section class="sec">
   <h2>Her sektörden markaya</h2>
   <p class="lead">Kurstan kliniğe, spor salonundan inşaat firmasına: doğru içerik, müşterinin size Instagram'dan, WhatsApp'tan ya da formdan ulaşmasını sağlar.</p>
