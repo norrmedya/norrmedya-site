@@ -23,7 +23,11 @@
   const enUcuz = c => tl(Math.min(...paketlerFor(S.tip).map(p => paketFiyat(p, {tip: S.tip, fotoTur: "normal"}, c)))) + "'den";
   const videoVar = () => !!(paket() && paket().video);
   const fotoVar = () => !!(paket() && paket().foto && hdrVar(S.tip));
-  const yarin = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const yarin = () => { const d = new Date(); d.setDate(d.getDate() + 1); return iso(d); };
+  const sonGun = () => { const d = new Date(); d.setDate(d.getDate() + 90); return iso(d); };   // en fazla 3 ay sonrası
+  const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+  let ay = null;   // takvimde gösterilen ay: {y, m}
   const tarihOk = () => !!S.tarih && S.tarih >= yarin();
   const tarihYazi = () => new Date(S.tarih + "T12:00").toLocaleDateString("tr-TR", {weekday: "long", day: "numeric", month: "long"});
   const ekstraListe = () => AYAR.ekstralar.filter(e => !e.videoGerekir || videoVar());
@@ -84,11 +88,38 @@
       <p class="hp-hint">${b ? (b.ucret ? `${b.ad}: ulaşım için +${tl(b.ucret)}` : `${b.ad}: ek ulaşım ücreti yok`) : "Anadolu yakasında ulaşım ücretsiz, Avrupa yakası +1.500 ₺."}</p>`;
   }
   function cizZaman() {
-    return `<label class="hp-l" for="hpTarih">Tarih</label>
-      <input type="date" id="hpTarih" min="${yarin()}" value="${S.tarih}">
-      <p class="hp-l" id="hpSaatL" style="margin-top:12px">Saat</p>
-      <div class="hp-saat" role="group" aria-labelledby="hpSaatL">${AYAR.saatler.map(h => `<button type="button" class="hp-o" data-saat="${h}" aria-pressed="${S.saat === h}">${h}</button>`).join("")}</div>
-      <p class="hp-hint" id="hpTarihMsg">${S.saat && !tarihOk() ? "Saat seçildi, şimdi tarihi seçin." : "En erken yarın için gün seçebilirsiniz."}</p>`;
+    const ilk = new Date(yarin() + "T12:00");
+    if (!ay) { const d = S.tarih ? new Date(S.tarih + "T12:00") : ilk; ay = {y: d.getFullYear(), m: d.getMonth()}; }
+    const bas = new Date(ay.y, ay.m, 1), gunSay = new Date(ay.y, ay.m + 1, 0).getDate();
+    const bosluk = (bas.getDay() + 6) % 7;   // pazartesi ile başlayan hafta
+    const bugun = iso(new Date()), min = yarin(), max = sonGun();
+    const oncekiVar = ay.y * 12 + ay.m > ilk.getFullYear() * 12 + ilk.getMonth();
+    const sonrakiVar = iso(new Date(ay.y, ay.m + 1, 1)) <= max;
+    let gunler = "";
+    for (let i = 0; i < bosluk; i++) gunler += `<span></span>`;
+    for (let g = 1; g <= gunSay; g++) {
+      const t = new Date(ay.y, ay.m, g), k = iso(t), kapali = k < min || k > max;
+      const etiket = t.toLocaleDateString("tr-TR", {weekday: "long", day: "numeric", month: "long"});
+      gunler += `<button type="button" class="hp-gun${k === bugun ? " bugun" : ""}${t.getDay() === 0 ? " pazar" : ""}" data-gun="${k}" aria-pressed="${S.tarih === k}" ${kapali ? "disabled" : ""} aria-label="${etiket}${k === bugun ? ", bugün" : ""}">${g}</button>`;
+    }
+    const hizli = [0, 1, 2].map(n => { const d = new Date(min + "T12:00"); d.setDate(d.getDate() + n); return d; });
+    const saatGrup = (ad, liste) => `<p class="hp-sg">${ad}</p><div class="hp-saat">${liste.map(h => `<button type="button" class="hp-o" data-saat="${h}" aria-pressed="${S.saat === h}" ${S.tarih ? "" : "disabled"}>${h}</button>`).join("")}</div>`;
+    const sabah = AYAR.saatler.filter(h => h < "12:00"), ogle = AYAR.saatler.filter(h => h >= "12:00");
+    return `<div class="hp-hizli" role="group" aria-label="Hızlı seçim">${hizli.map((d, i) => `<button type="button" class="hp-o" data-gun="${iso(d)}" aria-pressed="${S.tarih === iso(d)}">
+        <span class="t">${i === 0 ? "Yarın" : d.toLocaleDateString("tr-TR", {weekday: "long"})}<small>${d.getDate()} ${AYLAR[d.getMonth()]}</small></span></button>`).join("")}</div>
+      <div class="hp-tk">
+        <div class="hp-tk-h">
+          <button type="button" class="hp-tk-ok" data-ay="-1" aria-label="Önceki ay" ${oncekiVar ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <b aria-live="polite">${AYLAR[ay.m]} ${ay.y}</b>
+          <button type="button" class="hp-tk-ok" data-ay="1" aria-label="Sonraki ay" ${sonrakiVar ? "" : "disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <div class="hp-tk-g" aria-hidden="true">${["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map(g => `<span class="hp-tk-gn">${g}</span>`).join("")}</div>
+        <div class="hp-tk-g">${gunler}</div>
+      </div>
+      <div class="hp-saatler${S.tarih ? "" : " kapali"}">
+        <p class="hp-l" style="margin:14px 0 0">${S.tarih ? `${tarihYazi()} için saat seçin` : "Önce günü seçin, sonra saati"}</p>
+        ${saatGrup("Sabah", sabah)}${saatGrup("Öğleden sonra", ogle)}
+      </div>`;
   }
   function cizSon() {
     const r = hesapla(durum());
@@ -181,7 +212,16 @@
       render(false); const y = liste.querySelector(`[data-ekstra="${d.ekstra}"]`); if (y) y.focus({preventScroll: true}); return;
     }
     if (d.devam === "ekstra") { S.ekstraOk = true; S.edit = null; return render(true); }
-    if (d.saat) { S.saat = d.saat; if (tarihOk()) { S.edit = null; return render(true); } render(false); const t = liste.querySelector("#hpTarih"); if (t) t.focus(); return; }
+    if (d.ay) { ay = {y: ay.y, m: ay.m + +d.ay}; if (ay.m < 0) ay = {y: ay.y - 1, m: 11}; if (ay.m > 11) ay = {y: ay.y + 1, m: 0};
+      render(false); const y = liste.querySelector(`[data-ay="${d.ay}"]:not([disabled])`) || liste.querySelector("[data-ay]:not([disabled])"); if (y) y.focus({preventScroll: true}); return; }
+    if (d.gun) {
+      S.tarih = d.gun; const t = new Date(d.gun + "T12:00"); ay = {y: t.getFullYear(), m: t.getMonth()};
+      if (S.saat && tarihOk()) { S.edit = null; return render(true); }
+      render(false); const h = liste.querySelector("[data-saat]"); if (h) { h.focus({preventScroll: true}); const sa = liste.querySelector(".hp-saatler");
+        if (mobil()) { const r = sa.getBoundingClientRect(); if (r.bottom > innerHeight - 90) (window.lenis ? lenis.scrollTo(sa, {offset: -140}) : sa.scrollIntoView({behavior: az ? "auto" : "smooth", block: "center"})); }
+        else { const r = sa.getBoundingClientRect(), lr = liste.getBoundingClientRect(); if (r.bottom > lr.bottom) liste.scrollBy({top: r.bottom - lr.bottom + 12, behavior: az ? "auto" : "smooth"}); } } return;
+    }
+    if (d.saat) { S.saat = d.saat; if (tarihOk()) { S.edit = null; return render(true); } return render(false); }
     if (b.id === "hpKodBtn") return kod();
     if ("kodac" in d) { kodAcik = true; render(false); liste.querySelector("#hpKod").focus({preventScroll: true}); return; }
   });
@@ -190,13 +230,6 @@
       const [bolge, ilce] = (e.target.value || "|").split("|");
       S.bolge = bolge; S.ilce = ilce || ""; if (S.ilce) S.edit = null;
       return render(!!S.ilce);
-    }
-    if (e.target.id === "hpTarih") {
-      S.tarih = e.target.value;
-      const msg = liste.querySelector("#hpTarihMsg");
-      if (S.tarih && !tarihOk()) { if (msg) msg.textContent = "Bu tarih geçti. En erken yarını seçebilirsiniz."; return; }
-      if (tarihOk() && S.saat) { S.edit = null; return render(true); }
-      if (msg) msg.textContent = tarihOk() ? "Şimdi saati seçin." : "En erken yarın için gün seçebilirsiniz.";
     }
   });
   function kod() {
