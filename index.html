@@ -217,14 +217,13 @@
   .refs{padding:clamp(40px,6vw,64px) 0 clamp(8px,2vw,16px);overflow:hidden}
   .refs-t{margin:0;font-family:var(--body);font-size:clamp(17px,1.4vw,20px);font-weight:700;letter-spacing:0;color:var(--kirec);text-align:center}
   .marq{margin-top:22px;overflow:hidden;-webkit-mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-  .marq-in{display:flex;width:max-content;gap:16px;padding:4px 0;animation:marq var(--marq-sure,40s) linear infinite}
+  .marq-in{display:flex;width:max-content;gap:clamp(28px,4vw,56px);padding:4px 0;animation:marq var(--marq-sure,40s) linear infinite}
   .marq:hover .marq-in,.marq:focus-within .marq-in{animation-play-state:paused}
   .kopya{display:contents}
   @keyframes marq{to{transform:translateX(-50%)}}
-  .logo{flex:none;display:grid;place-items:center;width:clamp(150px,14vw,200px);height:clamp(84px,7vw,104px);padding:10px 20px;border-radius:16px;background:var(--kirec);box-shadow:0 10px 24px rgba(0,0,0,.25);transition:transform .3s}
-  .logo:hover{transform:translateY(-3px)}
-  .logo.koyu{background:#1E3A55;box-shadow:0 10px 24px rgba(0,0,0,.25),inset 0 0 0 1px rgba(243,245,244,.14)}
-  .logo img{display:block;max-width:100%;max-height:clamp(62px,5.4vw,82px);width:auto;height:auto;object-fit:contain}
+  .logo{flex:none;display:flex;align-items:center;justify-content:center;height:clamp(96px,8.4vw,124px);transition:transform .3s}
+  .logo:hover{transform:scale(1.06)}
+  .logo img{display:block;max-width:clamp(150px,15vw,230px);max-height:clamp(80px,7.4vw,112px);width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
   .logo a{display:contents}
   @media (prefers-reduced-motion:reduce){.marq{-webkit-mask:none;mask:none}.marq-in{animation:none;width:auto;flex-wrap:wrap;justify-content:center;padding:0 20px}.marq-in .kopya{display:none}}
 
@@ -498,16 +497,16 @@
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
 const REFERANSLAR = [
-  {ad: "Real Mülk", logo: "assets/logos/real-mulk.webp", koyu: true},
-  {ad: "Simge Göksu Sanat Akademisi", logo: "assets/logos/simge-goksu-sanat-akademisi.webp"},
-  {ad: "Dt. S. Selin Odabaşı Muayenehanesi", logo: "assets/logos/dt-selin-odabasi.webp", koyu: true},
-  {ad: "Sport Science", logo: "assets/logos/sport-science.webp"},
-  {ad: "Solak Gayrimenkul", logo: "assets/logos/solak-gayrimenkul.webp"},
-  {ad: "Yetiş", logo: "assets/logos/yetis.webp", koyu: true},
-  {ad: "Oğuz Fen Bilimleri Eğitim Kurumları", logo: "assets/logos/oguz-fen-bilimleri.webp"},
-  {ad: "KYA Vadi Kent", logo: "assets/logos/kya-vadi-kent.webp"},
-  {ad: "Ömer Faruk Küçükmeral, RE/MAX Zirve", logo: "assets/logos/omer-faruk-kucukmeral-remax-zirve.webp"},
-  // {ad: "Marka adı", logo: "assets/logos/marka.webp"},   // link: "https://..." eklenirse logo tıklanır; koyu: true beyaz logolar için koyu kutu
+  {ad: "Real Mülk", logo: "assets/logos/real-mulk.webp?v=2"},
+  {ad: "Simge Göksu Sanat Akademisi", logo: "assets/logos/simge-goksu-sanat-akademisi.webp?v=2"},
+  {ad: "Dt. S. Selin Odabaşı Muayenehanesi", logo: "assets/logos/dt-selin-odabasi.webp?v=2"},
+  {ad: "Sport Science", logo: "assets/logos/sport-science.webp?v=2"},
+  {ad: "Solak Gayrimenkul", logo: "assets/logos/solak-gayrimenkul.webp?v=2"},
+  {ad: "Yetiş", logo: "assets/logos/yetis.webp?v=2"},
+  {ad: "Oğuz Fen Bilimleri Eğitim Kurumları", logo: "assets/logos/oguz-fen-bilimleri.webp?v=2"},
+  {ad: "KYA Vadi Kent", logo: "assets/logos/kya-vadi-kent.webp?v=2"},
+  {ad: "Ömer Faruk Küçükmeral, RE/MAX Zirve", logo: "assets/logos/omer-faruk-kucukmeral-remax-zirve.webp?v=2"},
+  // {ad: "Marka adı", logo: "assets/logos/marka.webp?v=2"},   // link: "https://..." eklenirse logo tıklanır. Logo şeffaf zeminli olmalı; koyu renkli logolar açık renge çevrilmeli
 ];
 
 /* ===== MÜŞTERİ YORUMLARI — yalnızca gerçek ve izin alınmış yorumlar (Google yorumlarından da alınabilir) ===== */
