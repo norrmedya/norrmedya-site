@@ -225,6 +225,7 @@
   .logo:hover{transform:scale(1.06)}
   .logo img{display:block;max-width:clamp(150px,15vw,230px);max-height:clamp(80px,7.4vw,112px);width:auto;height:auto;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
   .logo a{display:contents}
+  .logo a:focus-visible img{outline:3px solid var(--pencere);outline-offset:6px;border-radius:6px}
   @media (prefers-reduced-motion:reduce){.marq{-webkit-mask:none;mask:none}.marq-in{animation:none;width:auto;flex-wrap:wrap;justify-content:center;padding:0 20px}.marq-in .kopya{display:none}}
 
   /* ===== SSS ===== */
@@ -497,15 +498,15 @@
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
 const REFERANSLAR = [
-  {ad: "Real Mülk", logo: "assets/logos/real-mulk.webp?v=2"},
-  {ad: "Simge Göksu Sanat Akademisi", logo: "assets/logos/simge-goksu-sanat-akademisi.webp?v=2"},
-  {ad: "Dt. S. Selin Odabaşı Muayenehanesi", logo: "assets/logos/dt-selin-odabasi.webp?v=2"},
-  {ad: "Sport Science", logo: "assets/logos/sport-science.webp?v=2"},
-  {ad: "Solak Gayrimenkul", logo: "assets/logos/solak-gayrimenkul.webp?v=2"},
-  {ad: "Yetiş", logo: "assets/logos/yetis.webp?v=2"},
-  {ad: "Oğuz Fen Bilimleri Eğitim Kurumları", logo: "assets/logos/oguz-fen-bilimleri.webp?v=2"},
-  {ad: "KYA Vadi Kent", logo: "assets/logos/kya-vadi-kent.webp?v=2"},
-  {ad: "Ömer Faruk Küçükmeral, RE/MAX Zirve", logo: "assets/logos/omer-faruk-kucukmeral-remax-zirve.webp?v=2"},
+  {ad: "Real Mülk", logo: "assets/logos/real-mulk.webp?v=2", link: "https://www.instagram.com/real.mulk/"},
+  {ad: "Simge Göksu Sanat Akademisi", logo: "assets/logos/simge-goksu-sanat-akademisi.webp?v=2", link: "https://www.instagram.com/simgegoksusanatakademisi/"},
+  {ad: "Dt. S. Selin Odabaşı Muayenehanesi", logo: "assets/logos/dt-selin-odabasi.webp?v=2", link: "https://www.instagram.com/dishekimiselinodabasi/"},
+  {ad: "Sport Science", logo: "assets/logos/sport-science.webp?v=2", link: "https://www.instagram.com/ssperformancecoaching/"},
+  {ad: "Solak Gayrimenkul", logo: "assets/logos/solak-gayrimenkul.webp?v=2", link: "https://www.instagram.com/solakgayrimenkulyatirim/"},
+  {ad: "Yetiş Otomotiv", logo: "assets/logos/yetis.webp?v=2", link: "https://www.instagram.com/pendikyetisotomotiv/"},
+  {ad: "Oğuz Fen Bilimleri Eğitim Kurumları", logo: "assets/logos/oguz-fen-bilimleri.webp?v=2", link: "https://www.instagram.com/camlicafenbilimleri/"},
+  {ad: "KYA Vadi Kent", logo: "assets/logos/kya-vadi-kent.webp?v=2", link: "https://www.instagram.com/kyainsaat/"},
+  {ad: "Ömer Faruk Küçükmeral, RE/MAX Zirve", logo: "assets/logos/omer-faruk-kucukmeral-remax-zirve.webp?v=2", link: "https://www.instagram.com/remaxomerbey/"},
   // {ad: "Marka adı", logo: "assets/logos/marka.webp?v=2"},   // link: "https://..." eklenirse logo tıklanır. Logo şeffaf zeminli olmalı; koyu renkli logolar açık renge çevrilmeli
 ];
 
@@ -535,10 +536,11 @@ const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // referanslar
 if (REFERANSLAR.length){
   // Şerit kesintisiz dönsün diye logolar, ekranı dolduracak kadar çoğaltılıp iki kez yazılır
-  const tek = r => `<div class="logo${r.koyu ? " koyu" : ""}">${r.link ? `<a href="${r.link}" target="_blank" rel="noopener">` : ""}<img src="${r.logo}" alt="${r.ad}" loading="lazy">${r.link ? "</a>" : ""}</div>`;
+  // Kopya yarıdaki bağlantılar klavyeyle iki kez gezilmesin diye tabindex=-1
+  const tek = (r, kopya) => `<div class="logo">${r.link ? `<a href="${r.link}" target="_blank" rel="noopener" aria-label="${r.ad} Instagram sayfası (yeni sekmede açılır)" title="${r.ad} Instagram"${kopya ? ' tabindex="-1"' : ""}>` : ""}<img src="${r.logo}" alt="${r.ad}" loading="lazy">${r.link ? "</a>" : ""}</div>`;
   let dizi = [...REFERANSLAR]; while (dizi.length < 10) dizi = dizi.concat(REFERANSLAR);
-  const yarim = dizi.map(tek).join("");
-  $("#logos").innerHTML = `<div class="marq-in">${yarim}<span class="kopya" aria-hidden="true">${yarim}</span></div>`;
+  const yarim = dizi.map(r => tek(r, false)).join(""), kopya = dizi.map(r => tek(r, true)).join("");
+  $("#logos").innerHTML = `<div class="marq-in">${yarim}<span class="kopya" aria-hidden="true">${kopya}</span></div>`;
   $("#logos").style.setProperty("--marq-sure", Math.max(25, dizi.length * 4) + "s");
   $("#referanslar").hidden = false;
 }
