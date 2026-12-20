@@ -221,9 +221,11 @@
   .marq:hover .marq-in,.marq:focus-within .marq-in{animation-play-state:paused}
   .kopya{display:contents}
   @keyframes marq{to{transform:translateX(-50%)}}
-  .logo{flex:none;display:grid;place-items:center;width:clamp(150px,14vw,200px);height:clamp(84px,7vw,104px);padding:16px 22px;border-radius:16px;background:var(--kirec);box-shadow:0 10px 24px rgba(0,0,0,.25);transition:transform .3s}
+  .logo{flex:none;display:grid;place-items:center;width:clamp(150px,14vw,200px);height:clamp(84px,7vw,104px);padding:10px 20px;border-radius:16px;background:var(--kirec);box-shadow:0 10px 24px rgba(0,0,0,.25);transition:transform .3s}
   .logo:hover{transform:translateY(-3px)}
-  .logo img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+  .logo.koyu{background:#1E3A55;box-shadow:0 10px 24px rgba(0,0,0,.25),inset 0 0 0 1px rgba(243,245,244,.14)}
+  .logo img{display:block;max-width:100%;max-height:clamp(62px,5.4vw,82px);width:auto;height:auto;object-fit:contain}
+  .logo a{display:contents}
   @media (prefers-reduced-motion:reduce){.marq{-webkit-mask:none;mask:none}.marq-in{animation:none;width:auto;flex-wrap:wrap;justify-content:center;padding:0 20px}.marq-in .kopya{display:none}}
 
   /* ===== SSS ===== */
@@ -496,7 +498,16 @@
 <script>
 /* ===== REFERANSLAR — logo dosyasını assets/logos/ klasörüne koyup buraya ekleyin ===== */
 const REFERANSLAR = [
-  // {ad: "Marka adı", logo: "assets/logos/marka.webp"},            // link: "https://..." eklenirse logo tıklanır
+  {ad: "Real Mülk", logo: "assets/logos/real-mulk.webp", koyu: true},
+  {ad: "Simge Göksu Sanat Akademisi", logo: "assets/logos/simge-goksu-sanat-akademisi.webp"},
+  {ad: "Dt. S. Selin Odabaşı Muayenehanesi", logo: "assets/logos/dt-selin-odabasi.webp", koyu: true},
+  {ad: "Sport Science", logo: "assets/logos/sport-science.webp"},
+  {ad: "Solak Gayrimenkul", logo: "assets/logos/solak-gayrimenkul.webp"},
+  {ad: "Yetiş", logo: "assets/logos/yetis.webp", koyu: true},
+  {ad: "Oğuz Fen Bilimleri Eğitim Kurumları", logo: "assets/logos/oguz-fen-bilimleri.webp"},
+  {ad: "KYA Vadi Kent", logo: "assets/logos/kya-vadi-kent.webp"},
+  {ad: "Ömer Faruk Küçükmeral, RE/MAX Zirve", logo: "assets/logos/omer-faruk-kucukmeral-remax-zirve.webp"},
+  // {ad: "Marka adı", logo: "assets/logos/marka.webp"},   // link: "https://..." eklenirse logo tıklanır; koyu: true beyaz logolar için koyu kutu
 ];
 
 /* ===== MÜŞTERİ YORUMLARI — yalnızca gerçek ve izin alınmış yorumlar (Google yorumlarından da alınabilir) ===== */
@@ -525,7 +536,7 @@ const az = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // referanslar
 if (REFERANSLAR.length){
   // Şerit kesintisiz dönsün diye logolar, ekranı dolduracak kadar çoğaltılıp iki kez yazılır
-  const tek = r => `<div class="logo">${r.link ? `<a href="${r.link}" target="_blank" rel="noopener">` : ""}<img src="${r.logo}" alt="${r.ad}" loading="lazy">${r.link ? "</a>" : ""}</div>`;
+  const tek = r => `<div class="logo${r.koyu ? " koyu" : ""}">${r.link ? `<a href="${r.link}" target="_blank" rel="noopener">` : ""}<img src="${r.logo}" alt="${r.ad}" loading="lazy">${r.link ? "</a>" : ""}</div>`;
   let dizi = [...REFERANSLAR]; while (dizi.length < 10) dizi = dizi.concat(REFERANSLAR);
   const yarim = dizi.map(tek).join("");
   $("#logos").innerHTML = `<div class="marq-in">${yarim}<span class="kopya" aria-hidden="true">${yarim}</span></div>`;
