@@ -72,7 +72,32 @@
       const fiyat = c === null ? "" : tl(paketFiyat(p, {tip: S.tip, fotoTur: t}, c));
       return `<button type="button" class="hp-o" data-foto="${t}" aria-pressed="${S.fotoTur === t}"><span class="t">${t === "hdr" ? "HDR" : "Standart"}<small>${fiyat}</small></span></button>`;
     }).join("")}</div>
-    <p class="hp-hint">Standart: tek pozlama, doğal ışıkta temiz kareler. HDR: her kare birkaç pozlamanın birleşimi; pencereden görünen manzara da iç mekân da net çıkar.</p>`;
+    <p class="hp-hint">Standart: tek pozlama, doğal ışıkta temiz kareler. HDR: her kare birkaç pozlamanın birleşimi; pencereden görünen manzara da iç mekân da net çıkar.</p>
+    <button type="button" class="hp-hdrbtn" data-hdrac><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/></svg>HDR nedir? Farkı görün</button>`;
+  }
+  /* ---------- HDR karşılaştırma penceresi (sayfa değişmeden açılır) ---------- */
+  const HDR_ORNEK = {standart: "/gayrimenkul/img/hdr/standart.webp?v=1", hdr: "/gayrimenkul/img/hdr/hdr.webp?v=1"};
+  let hdrDlg = null;
+  function hdrAc(opener) {
+    if (!hdrDlg) {
+      hdrDlg = document.createElement("dialog");
+      hdrDlg.className = "hdrdlg"; hdrDlg.setAttribute("aria-labelledby", "hdrT"); hdrDlg.setAttribute("data-lenis-prevent", "");
+      hdrDlg.innerHTML = `<div class="hdr-in">
+        <p class="hdr-t" id="hdrT">Standart ve HDR fotoğraf farkı</p>
+        <p class="hdr-s">Aynı salon, aynı açı. Pencerelere ve odanın köşelerine bakın.</p>
+        <div class="hdr-ikili">
+          <figure><img src="${HDR_ORNEK.standart}" alt="Salonun standart, tek pozlamalı hali: pencereler bembeyaz, oda daha karanlık" loading="lazy"><figcaption><b>Standart</b><span>Tek pozlama. Pencereler bembeyaz çıkar, dışarısı görünmez; oda daha karanlık kalır.</span><i>Bu görsel, aynı karenin tek pozlamada nasıl görüneceğini gösteren bir benzetimdir.</i></figcaption></figure>
+          <figure class="hdr"><img src="${HDR_ORNEK.hdr}" alt="Salonun HDR hali: pencereden ağaçlar ve gökyüzü görünüyor, oda aydınlık" loading="lazy"><figcaption><b>HDR</b><span>Birkaç pozlama birleşir. Pencereden ağaçlar ve gökyüzü görünür, oda aydınlık ve dengeli.</span><i>Norr Medya çekimi.</i></figcaption></figure>
+        </div>
+        <button type="button" class="hdr-x">Kapat</button></div>`;
+      document.body.appendChild(hdrDlg);
+      hdrDlg.querySelector(".hdr-x").addEventListener("click", () => hdrDlg.close());
+      hdrDlg.addEventListener("click", e => { if (e.target === hdrDlg) hdrDlg.close(); });
+      hdrDlg.addEventListener("close", () => { if (window.lenis) lenis.start(); if (hdrDlg._op && document.body.contains(hdrDlg._op)) hdrDlg._op.focus(); });
+    }
+    hdrDlg._op = opener;
+    if (hdrDlg.showModal) { hdrDlg.showModal(); if (window.lenis) lenis.stop(); } else hdrDlg.setAttribute("open", "");
+    hdrDlg.querySelector(".hdr-x").focus();
   }
   function cizEkstra() {
     return `<div class="hp-g tek">${ekstraListe().map(e => `<button type="button" class="hp-o" data-ekstra="${e.id}" aria-pressed="${S.ekstra.includes(e.id)}">
@@ -223,6 +248,7 @@
     }
     if (d.saat) { S.saat = d.saat; if (tarihOk()) { S.edit = null; return render(true); } return render(false); }
     if (b.id === "hpKodBtn") return kod();
+    if ("hdrac" in d) return hdrAc(b);
     if ("kodac" in d) { kodAcik = true; render(false); liste.querySelector("#hpKod").focus({preventScroll: true}); return; }
   });
   liste.addEventListener("change", e => {

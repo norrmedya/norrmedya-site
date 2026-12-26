@@ -477,6 +477,28 @@
   .hp-o small.kaz{color:#9FD9A8;opacity:1;font-weight:600}
   .hp-o[aria-pressed="true"] small.kaz{color:#1E7A35}
   .hp-o i{font-style:normal;font-weight:500;opacity:.75}
+  .hp-hdrbtn{display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--pencere);background:rgba(242,183,91,.1);color:var(--kirec);font:600 15px var(--body);cursor:pointer;transition:background .2s,color .2s}
+  .hp-hdrbtn svg{width:18px;height:18px;color:var(--pencere)}
+  .hp-hdrbtn:hover{background:var(--pencere);color:#0D1B26}.hp-hdrbtn:hover svg{color:#0D1B26}
+  .hdrdlg{position:fixed;inset:0;margin:auto;width:min(1180px,calc(100vw - 24px));max-height:calc(100dvh - 24px);height:fit-content;overflow:auto;overscroll-behavior:contain;border:0;padding:0;background:transparent;color:var(--kirec)}
+  .hdrdlg::backdrop{background:rgba(5,12,18,.8);backdrop-filter:blur(4px)}
+  .hdrdlg[open]{animation:hdrIn .28s ease-out}
+  @keyframes hdrIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .hdr-in{background:#14273A;border:1px solid rgba(243,245,244,.16);border-radius:22px;padding:clamp(18px,2.5vw,28px)}
+  .hdr-t{margin:0;font-family:var(--wide,"Archivo"),system-ui,sans-serif;font-stretch:115%;font-weight:800;font-size:clamp(21px,2.2vw,27px)}
+  .hdr-s{margin:6px 0 0;font-size:15px;color:#C9D4DB}
+  .hdr-ikili{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+  .hdr-ikili figure{margin:0;border-radius:14px;overflow:hidden;background:#0D1B26;border:2px solid rgba(243,245,244,.18)}
+  .hdr-ikili figure.hdr{border-color:var(--pencere)}
+  .hdr-ikili img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+  .hdr-ikili figcaption{padding:12px 14px 14px;font-size:14px;line-height:1.45;color:#DCE3E8}
+  .hdr-ikili figcaption b{display:block;font-size:17px;color:var(--kirec);margin-bottom:2px}
+  .hdr-ikili .hdr figcaption b{color:var(--pencere)}
+  .hdr-ikili figcaption i{display:block;margin-top:6px;font-style:normal;font-size:12px;color:#9FB0BC}
+  .hdr-x{display:block;margin:18px auto 0;min-height:50px;padding:0 34px;border-radius:999px;border:0;background:var(--kirec);color:#0D1B26;font:700 16px var(--body);cursor:pointer}
+  .hdr-x:focus-visible,.hp-hdrbtn:focus-visible{outline:3px solid var(--pencere);outline-offset:3px}
+  @media (max-width:700px){.hdr-ikili{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){.hdrdlg[open]{animation:none}}
   .hp-next{display:block;margin-top:12px;width:100%;min-height:52px;border:0;border-radius:999px;background:var(--pencere);color:#0D1B26;font:700 16px var(--body);cursor:pointer;transition:filter .2s}
   .hp-next:hover{filter:brightness(1.08)}
   .hp-next:disabled{opacity:.4;cursor:not-allowed}
@@ -662,7 +684,7 @@
 <script src="vendor/lenis.min.js" defer></script>
 <script src="/assets/site.js?v=2612141934" defer></script>
 <script src="vitrin.js?v=2612141828" defer></script>
-<script src="hesap.js?v=2612141828" defer></script>
+<script src="hesap.js?v=2612261305" defer></script>
 <script>
 /* ===== FİYAT AYARLARI (2027, KDV hariç) — fiyatları buradan değiştirin =====
    Paket fiyatları 2+1 daire (0–100 m²) içindir. Diğer tip ve büyüklüklerde çarpanla çarpılır.
