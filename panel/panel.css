@@ -189,3 +189,13 @@ dialog::backdrop{background:rgba(13,27,38,.55)}
 .hint{margin:0;padding:12px 14px;border-radius:12px;background:#FBE7C2;color:#5A3E0B;font-size:15px;line-height:1.45}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.choice{grid-template-columns:1fr}}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-size:13px}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:40px;height:40px;border-radius:50%;border:3px solid;box-shadow:0 0 0 0 transparent;transition:box-shadow .15s}
+.sw em{font-style:normal;color:var(--ufuk)}
+.sw input:checked+span{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gece)}
+.sw input:checked~em{color:var(--gece);font-weight:600}
+.sw input:focus-visible+span{outline:3px solid var(--pencere);outline-offset:4px}
+.pe.shoot{border-left:4px solid}
+.pe.shoot.done{opacity:.55}

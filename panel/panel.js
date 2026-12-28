@@ -52,6 +52,8 @@ const icon = (k, w = 2) => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 2
 const tName = (t) => cust(t.customer_id)?.name || t.client_name || "—";
 const isShoot = (t) => t.kind === "tek_cekim";
 const CEKIM_TURLERI = ["Sosyal medya içerik çekimi", "Gayrimenkul fotoğraf", "Gayrimenkul video", "Gayrimenkul fotoğraf + video", "Drone çekimi", "Ürün çekimi", "Etkinlik çekimi", "Röportaj / tanıtım videosu", "Reklam çekimi", "Diğer"];
+const RENKLER = [["sari", "Sarı", "#FBE7C2", "#C98A1B"], ["mavi", "Mavi", "#D6E6F7", "#3B74B5"], ["yesil", "Yeşil", "#D5EEDD", "#2F8A55"], ["kirmizi", "Kırmızı", "#F8D5D1", "#C0453A"], ["mor", "Mor", "#E6DCF5", "#7A55B8"], ["turuncu", "Turuncu", "#FCDCC4", "#D06A1F"], ["pembe", "Pembe", "#F8D9E8", "#C04A85"], ["gri", "Gri", "#E3E8EC", "#5E6E7A"]];
+const renk = (k) => RENKLER.find((r) => r[0] === k) || RENKLER[0];
 const SAATLER = (() => { const a = []; for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) { if (h === 22 && m) break; a.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`); } return a; })();
 const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
 const willEdit = (t) => (isShoot(t) ? t.edit_needed : t.role === "Kameraman" && t.kind !== "kurgu");
@@ -153,7 +155,7 @@ function taskCard(t, { showBtn = true } = {}) {
   const step = isShoot(t) ? "Çekim" : t.kind === "kurgu" && !t.flow ? "Kurgu" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
   return `
   <article class="task">
-    <div class="bar" style="background:${late ? "var(--kirmizi)" : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
+    <div class="bar" style="background:${late ? "var(--kirmizi)" : isShoot(t) ? renk(t.color)[3] : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
     <div class="body">
       <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
@@ -273,7 +275,7 @@ function viewTakvim() {
       ${cells.map((d) => { const k = iso(d); const ps = S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)); return `
         <div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayISO() ? "today" : ""}">
           <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için çekim ya da paylaşım ekle">+</button></div>
-          ${S.tasks.filter((t) => isShoot(t) && t.due === k && !fm).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "s-Paylaşıldı" : ""}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title)}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
+          ${S.tasks.filter((t) => isShoot(t) && t.due === k && !fm).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title)}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
           ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
         </div>`; }).join("")}
     </div></div>
@@ -430,6 +432,9 @@ function shootDialog(t = {}) {
     </div>
     <div class="field"><label for="s_t">Çekim başlığı (isteğe bağlı)</label><input id="s_t" name="title" type="text" placeholder="Boş bırakırsan çekim türü yazılır. Örn. 3+1 daire, Kurtköy" value="${esc(t.title)}"></div>
     <div class="field"><label for="s_l">Adres ya da konum</label><input id="s_l" name="location" type="text" placeholder="Örn. Kurtköy, Pendik — site adı, kapı no" value="${esc(t.location)}"></div>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Takvimdeki rengi</legend>
+      <div class="swatches">${RENKLER.map(([k, ad, bg, bd]) => `<label class="sw" title="${ad}"><input type="radio" name="color" value="${k}" ${(t.color || "sari") === k ? "checked" : ""}><span style="background:${bg};border-color:${bd}"></span><em>${ad}</em></label>`).join("")}</div>
+    </fieldset>
     ${isNew ? "" : `<div class="field"><label for="s_s">Durum</label><select id="s_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Kurgu</legend>
       <div class="checks"><label><input type="checkbox" name="edit_needed" ${isNew || t.edit_needed ? "checked" : ""}>Çekimden sonra kurgu da yapılacak</label></div>
@@ -441,7 +446,7 @@ function shootDialog(t = {}) {
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu çekim silinsin mi?")) throw new Error("x"); return run(sb.from("tasks").delete().eq("id", t.id), "Çekim silindi."); }
       const cid = fd.get("customer_id") || null, tur = fd.get("shoot_type") || null;
-      const row = { kind: "tek_cekim", role: "Kameraman", customer_id: cid, shoot_type: tur, title: fd.get("title").trim() || tur || "", client_name: cid ? null : fd.get("client_name").trim(), client_phone: fd.get("client_phone").trim() || null,
+      const row = { kind: "tek_cekim", role: "Kameraman", customer_id: cid, shoot_type: tur, color: fd.get("color") || "sari", title: fd.get("title").trim() || tur || "", client_name: cid ? null : fd.get("client_name").trim(), client_phone: fd.get("client_phone").trim() || null,
         location: fd.get("location").trim() || null, due: fd.get("due") || null, shoot_time: fd.get("shoot_time") || null, assignee_id: fd.get("assignee_id") || null,
         edit_needed: fd.get("edit_needed") === "on", editor_id: fd.get("editor_id") || null, note: fd.get("note").trim() || null };
       if (!tur || !row.due) { toast("Çekim türü ve tarih gerekli."); throw new Error("x"); }
