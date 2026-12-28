@@ -63,6 +63,7 @@ async function loadAll() {
   ]);
   for (const r of [m, c, t, p, a, f]) if (r.error) throw r.error;
   S.members = m.data; S.customers = c.data; S.tasks = t.data; S.posts = p.data; S.activity = a.data; S.templates = f.data;
+  if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
 }
 
 let reloadT;
@@ -86,7 +87,9 @@ function loginView(msg = "") {
   f.onsubmit = async (e) => {
     e.preventDefault();
     const email = f.em.value.trim(), password = f.pw.value;
+    loginJustNow = true;
     const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) loginJustNow = false;
     if (error) document.getElementById("lerr").textContent = "E-posta ya da şifre hatalı.";
   };
   document.getElementById("forgot").onclick = async () => {
@@ -319,8 +322,26 @@ function viewEkip() {
     <div class="members">${S.members.map((m) => { const open = S.tasks.filter((t) => t.assignee_id === m.id && t.status !== "Tamamlandı").length; return `
       <div class="card row" style="gap:14px;align-items:flex-start;${m.active ? "" : "opacity:.55"}"><div class="av" style="width:46px;height:46px;background:${avColor(m.id)}">${esc(initials(m.name))}</div>
       <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(m.name)}</b><div class="muted">${esc((m.roles || []).join(", ") || "Rol yok")}</div>
-      <div class="muted">${esc(m.telegram || "Telegram yok")} · ${open} açık iş${m.is_admin ? " · Yönetici" : ""}${m.active ? "" : " · Pasif"}</div></div>
-      ${S.me.is_admin ? `<button type="button" class="btn ghost sm" data-edit-member="${m.id}">Düzenle</button>` : ""}</div>`; }).join("")}</div>`);
+      <div class="muted">${esc(m.telegram || "Telegram yok")} · ${open} açık iş${m.is_admin ? " · Yönetici" : ""}${m.active ? "" : " · Pasif"}</div>
+      ${S.me.is_admin ? lastSeen(m.id) : ""}</div>
+      ${S.me.is_admin ? `<button type="button" class="btn ghost sm" data-edit-member="${m.id}">Düzenle</button>` : ""}</div>`; }).join("")}</div>
+    ${S.me.is_admin ? visitLog() : ""}`);
+}
+
+const fmtTime = (ts) => new Date(ts).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", weekday: "short", hour: "2-digit", minute: "2-digit" });
+function lastSeen(id) {
+  const v = (S.visits || []).find((x) => x.member_id === id);
+  return `<div class="seen">${v ? `Son görülme: <b>${esc(ago(v.at))}</b> · ${esc(v.device || "")}` : "Henüz paneli açmadı"}</div>`;
+}
+function visitLog() {
+  const rows = (S.visits || []).slice(0, 60);
+  const name = (id) => S.members.find((m) => m.id === id)?.name || "?";
+  return `<section class="card stack visits" aria-labelledby="vl" style="margin-top:22px">
+    <div><h2 id="vl" style="margin:0">Giriş kayıtları</h2><p class="muted" style="margin:4px 0 0">Kim paneli ne zaman açtı. Bu bölümü yalnızca yöneticiler görür. Aynı kişi 20 dakika içinde tekrar açarsa yeni kayıt düşmez.</p></div>
+    ${rows.length ? `<table><thead><tr><th>Kişi</th><th>Ne yaptı</th><th>Zaman</th><th>Cihaz</th></tr></thead><tbody>
+    ${rows.map((v) => `<tr><td>${esc(name(v.member_id))}</td><td>${v.kind === "giris" ? "Giriş yaptı" : "Paneli açtı"}</td><td>${esc(fmtTime(v.at))}</td><td>${esc(v.device || "")}</td></tr>`).join("")}
+    </tbody></table>` : `<p class="muted" style="margin:0">Henüz kayıt yok. Ekip paneli açtıkça burada görünecek.</p>`}
+  </section>`;
 }
 
 // ---------- diyaloglar ----------
@@ -510,12 +531,25 @@ window.addEventListener("hashchange", () => { if (S.me) { if (location.hash === 
 
 // ---------- başlat ----------
 let channel;
+// ---------- giriş kayıtları (yalnızca yöneticiler görür) ----------
+let loginJustNow = false;
+const device = () => (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "Telefon" : "Bilgisayar");
+function logVisit(kind) {
+  const KEY = "norr_last_visit", now = Date.now();
+  let last = 0; try { last = +sessionStorage.getItem(KEY) || 0; } catch (_) {}
+  if (kind === "acilis" && now - last < 20 * 60 * 1000) return;
+  try { sessionStorage.setItem(KEY, String(now)); } catch (_) {}
+  sb.rpc("log_visit", { p_kind: kind, p_device: device() }).then(() => {}, () => {});
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.me) logVisit("acilis"); });
+
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return loginView();
   const { data: me, error } = await sb.rpc("me");
   if (error || !me || !me.id) { await sb.auth.signOut(); return loginView("Bu e-posta ekip listesinde yok ya da pasif. Bir yöneticiye yaz."); }
   S.me = me;
+  logVisit(loginJustNow ? "giris" : "acilis"); loginJustNow = false;
   try { await loadAll(); } catch (err) { app.innerHTML = `<div class="boot">Veri yüklenemedi: ${esc(err.message)}</div>`; return; }
   render();
   if (!channel) channel = sb.channel("panel").on("postgres_changes", { event: "*", schema: "public" }, scheduleReload).subscribe();
