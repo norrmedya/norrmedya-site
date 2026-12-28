@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /panel/
 
 Sitemap: https://norrmedya.com/sitemap.xml
-
-User-agent: *
-Disallow: /panel/
