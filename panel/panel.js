@@ -40,12 +40,20 @@ const I = {
   cust: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.2 3.9 1.9 4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  cam: '<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   back: '<path d="M15 18 9 12l6-6"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 };
 const icon = (k, w = 2) => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[k]}</svg>`;
+
+const tName = (t) => cust(t.customer_id)?.name || t.client_name || "—";
+const isShoot = (t) => t.kind === "tek_cekim";
+const hhmm = (x) => (x ? String(x).slice(0, 5) : "");
+const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const telUrl = (n) => "tel:" + String(n).replace(/[^0-9+]/g, "");
 
 let toastT;
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 4200); }
@@ -138,13 +146,14 @@ function shell(active, inner) {
 function taskCard(t, { showBtn = true } = {}) {
   const c = cust(t.customer_id);
   const late = t.due && daysTo(t.due) < 0 && t.status !== "Tamamlandı";
-  const step = t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
+  const step = isShoot(t) ? "Tek seferlik çekim" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
   return `
   <article class="task">
     <div class="bar" style="background:${late ? "var(--kirmizi)" : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
     <div class="body">
-      <div class="row"><span class="cust">${esc(c?.name || "—")}</span><span class="chip">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
+      <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
+      ${isShoot(t) ? shootInfo(t) : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
       ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">Bağlantıyı aç</a>` : ""}
     </div>
@@ -153,6 +162,15 @@ function taskCard(t, { showBtn = true } = {}) {
       ${showBtn ? `<button type="button" class="btn amber big" data-finish="${t.id}">Bitirdim</button>` : ""}
     </div>
   </article>`;
+}
+
+function shootInfo(t) {
+  const bits = [];
+  if (t.shoot_time) bits.push(`<span>Saat <b>${esc(hhmm(t.shoot_time))}</b></span>`);
+  if (t.location) bits.push(`<a href="${mapUrl(t.location)}" target="_blank" rel="noopener">${icon("pin", 2)}${esc(t.location)}</a>`);
+  if (t.client_phone) bits.push(`<a href="${telUrl(t.client_phone)}">${esc(t.client_phone)}</a>`);
+  if (t.edit_needed) bits.push(`<span>Sonra kurgu: ${esc(t.editor_id ? firstName(t.editor_id) : "editör")}</span>`);
+  return bits.length ? `<div class="shootinfo">${bits.join("")}</div>` : "";
 }
 
 function upcomingBlock(limit = 5) {
@@ -192,7 +210,7 @@ function viewPanom() {
       <div><div class="sub">${GUNLER[d.getDay()]}, ${d.getDate()} ${AYLAR[d.getMonth()]}</div>
         <h1>${selam} ${esc(S.me.name.split(" ")[0])}</h1>
         <p>${mine.length ? `Sırada <strong style="color:var(--gece)">${mine.length} işin</strong> var.` : "Sırada işin yok. 🎉"}</p></div>
-      <button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Tek seferlik çekim</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div>
     </header>
     <div class="cols">
       <section class="col-a" aria-labelledby="mine">
@@ -200,7 +218,7 @@ function viewPanom() {
         ${mine.length ? mine.map((t) => taskCard(t)).join("") : `<div class="empty">Sana atanmış açık iş yok. Sahipsiz işlere bakabilir ya da yeni iş atayabilirsin.</div>`}
         <h2 style="margin-top:14px">Sahipsiz işler</h2>
         ${orphan.length ? orphan.map((t) => `
-          <article class="task orphan"><div class="body"><div class="cust">${esc(cust(t.customer_id)?.name || "—")} · ${esc(t.role || "")} yok</div>
+          <article class="task orphan"><div class="body"><div class="cust">${esc(tName(t))} · ${esc(t.role || "")} yok</div>
           <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button></div>
           <div class="end"><span class="due">${esc(dueLabel(t.due))}</span><button type="button" class="btn line" data-claim="${t.id}">Ben üstlenirim</button></div></article>`).join("")
           : `<div class="empty">Sahipsiz iş yok.</div>`}
@@ -214,7 +232,7 @@ function viewPano() {
   const list = S.tasks.filter((t) => (!kisi || (kisi === "_none" ? !t.assignee_id : t.assignee_id === kisi)) && (!musteri || t.customer_id === musteri));
   return shell("pano", `
     <header class="head"><div><h1>İş panosu</h1><p>Kartı sürükleyerek durumunu değiştir, tıklayarak düzenle.</p></div>
-      <button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></header>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Tek seferlik çekim</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div></header>
     <div class="filters">
       <label for="fk">Kişi</label><select id="fk" data-filt="kisi"><option value="">Herkes</option><option value="_none" ${kisi === "_none" ? "selected" : ""}>Sahipsiz</option>${S.members.filter((m) => m.active).map((m) => `<option value="${m.id}" ${kisi === m.id ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select>
       <label for="fm">Müşteri</label><select id="fm" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${musteri === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
@@ -222,7 +240,7 @@ function viewPano() {
     <div class="board">${DURUMLAR.map((d) => { const items = list.filter((t) => t.status === d); const shown = d === "Tamamlandı" ? items.sort((a, b) => (b.done_at || "").localeCompare(a.done_at || "")).slice(0, 15) : items; return `
       <section class="lane" data-lane="${d}" aria-label="${d}"><h3><span>${d}</span><span class="muted">${items.length}</span></h3>
       ${shown.map((t) => `<button type="button" class="k" draggable="true" data-drag="${t.id}" data-open-task="${t.id}">
-        <span class="cust" style="font-size:13px">${esc(cust(t.customer_id)?.name || "—")}</span><b>${esc(t.title)}</b>
+        <span class="cust" style="font-size:13px">${esc(tName(t))}${isShoot(t) ? " · 📷" : ""}</span><b>${esc(t.title)}</b>
         <span class="row">${t.assignee_id ? `<span class="chip">${esc(firstName(t.assignee_id))}</span>` : `<span class="chip warn">Sahipsiz</span>`}${t.role ? `<span class="chip">${esc(t.role)}</span>` : ""}${t.due && d !== "Tamamlandı" ? `<span class="due ${daysTo(t.due) < 0 ? "late" : ""}" style="font-size:13px">${esc(dueLabel(t.due))}</span>` : ""}</span>
       </button>`).join("")}</section>`; }).join("")}</div>`);
 }
@@ -242,7 +260,7 @@ function viewTakvim() {
       <div class="row" style="gap:14px"><button type="button" class="btn ghost" data-cal="-1" aria-label="Önceki ay">${icon("back", 2.2)}</button>
         <h1>${AYLAR[m]} ${y}</h1><button type="button" class="btn ghost" data-cal="1" aria-label="Sonraki ay">${icon("next", 2.2)}</button></div>
       <div class="filters"><label for="fm2">Müşteri</label><select id="fm2" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-        <button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button></div>
+        <button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Tek seferlik çekim</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button></div>
     </header>
     <div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>
     <div class="cal"><div class="calg">
@@ -250,10 +268,11 @@ function viewTakvim() {
       ${cells.map((d) => { const k = iso(d); const ps = S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)); return `
         <div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayISO() ? "today" : ""}">
           <div class="d"><span>${d.getDate()}</span><button type="button" data-new-post="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için paylaşım ekle">+</button></div>
+          ${S.tasks.filter((t) => isShoot(t) && t.due === k && !fm).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "s-Paylaşıldı" : ""}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")}</b>${esc(tName(t))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
           ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
         </div>`; }).join("")}
     </div></div>
-    <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider.</p>`);
+    <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider. 📷 işaretliler tek seferlik çekimler; bir gün önce saat 18:00'de gruba hatırlatma düşer.</p>`);
 }
 
 function viewMusteriler() {
@@ -386,6 +405,44 @@ function taskDialog(t = {}) {
     });
 }
 
+function shootDialog(t = {}) {
+  const isNew = !t.id;
+  const kameraman = S.members.find((m) => m.active && (m.roles || []).includes("Kameraman"));
+  const editors = S.members.filter((m) => m.active && (m.roles || []).includes("Editör"));
+  openDialog(`
+    <h2>${isNew ? "Tek seferlik çekim" : "Çekimi düzenle"}</h2>
+    <p class="muted" style="margin:0">Aylık müşteri olmayan işler için: portföy, daire, etkinlik, ürün çekimi gibi. Müşteri kayıtlı olmak zorunda değil.</p>
+    <div class="grid2">
+      <div class="field"><label for="s_cn">Müşteri adı</label><input id="s_cn" name="client_name" type="text" required placeholder="Örn. Fatih Bey" value="${esc(t.client_name || cust(t.customer_id)?.name || "")}"></div>
+      <div class="field"><label for="s_ph">Telefon</label><input id="s_ph" name="client_phone" type="tel" placeholder="05xx xxx xx xx" value="${esc(t.client_phone)}"></div>
+    </div>
+    <div class="field"><label for="s_t">Çekim</label><input id="s_t" name="title" type="text" required placeholder="Örn. 3+1 daire fotoğraf + video" value="${esc(t.title)}"></div>
+    <div class="field"><label for="s_l">Adres ya da konum</label><input id="s_l" name="location" type="text" placeholder="Örn. Kurtköy, Pendik — site adı, kapı no" value="${esc(t.location)}"></div>
+    <div class="grid2">
+      <div class="field"><label for="s_d">Tarih</label><input id="s_d" name="due" type="date" required value="${esc(t.due || "")}"></div>
+      <div class="field"><label for="s_h">Saat</label><input id="s_h" name="shoot_time" type="time" value="${esc(hhmm(t.shoot_time))}"></div>
+      <div class="field"><label for="s_a">Kim çekecek</label><select id="s_a" name="assignee_id">${memberOpts(isNew ? kameraman?.id : t.assignee_id)}</select></div>
+      ${isNew ? "" : `<div class="field"><label for="s_s">Durum</label><select id="s_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
+    </div>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Kurgu</legend>
+      <div class="checks"><label><input type="checkbox" name="edit_needed" ${t.edit_needed ? "checked" : ""}>Çekimden sonra kurgu da yapılacak</label></div>
+      <div class="field" style="margin-top:8px"><label for="s_e">Kurguyu kim yapacak</label><select id="s_e" name="editor_id">${opt(editors.map((m) => [m.id, m.name]), t.editor_id || editors[0]?.id, "İlk uygun editör")}</select></div>
+      <p class="muted" style="margin:4px 0 0">İşaretlersen çekimi "Bitirdim" dediğinde kurgu işi editöre kendiliğinden açılır, teslim notu ve linki de ona gider.</p>
+    </fieldset>
+    <div class="field"><label for="s_n">Not</label><textarea id="s_n" name="note" placeholder="Örn. Anahtar kapıcıda, drone çekimi de istendi.">${esc(t.note)}</textarea></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${isNew ? "Çekimi ata" : "Kaydet"}</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Bu çekim silinsin mi?")) throw new Error("x"); return run(sb.from("tasks").delete().eq("id", t.id), "Çekim silindi."); }
+      const row = { kind: "tek_cekim", role: "Kameraman", title: fd.get("title").trim(), client_name: fd.get("client_name").trim(), client_phone: fd.get("client_phone").trim() || null,
+        location: fd.get("location").trim() || null, due: fd.get("due") || null, shoot_time: fd.get("shoot_time") || null, assignee_id: fd.get("assignee_id") || null,
+        edit_needed: fd.get("edit_needed") === "on", editor_id: fd.get("editor_id") || null, note: fd.get("note").trim() || null };
+      if (!row.title || !row.client_name || !row.due) { toast("Müşteri adı, çekim ve tarih gerekli."); throw new Error("x"); }
+      if (isNew) return run(sb.from("tasks").insert({ ...row, created_by: S.me.id }), row.assignee_id ? "Çekim atandı, Telegram'dan haber gitti." : "Sahipsiz çekim açıldı.");
+      row.status = fd.get("status");
+      return run(sb.from("tasks").update(row).eq("id", t.id), "Kaydedildi.");
+    });
+}
+
 function finishDialog(t) {
   openDialog(`
     <h2>İşi teslim et</h2>
@@ -396,7 +453,7 @@ function finishDialog(t) {
     async (fd) => {
       const upd = { status: "Tamamlandı", link: fd.get("link").trim() || t.link || null };
       const n = fd.get("note").trim(); if (n) upd.note = n;
-      const next = t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
+      const next = t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : isShoot(t) && t.edit_needed ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : "";
       return run(sb.from("tasks").update(upd).eq("id", t.id), "Teslim edildi. " + next);
     });
 }
@@ -497,14 +554,15 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
   if (d.finish) return finishDialog(S.tasks.find((t) => t.id === d.finish));
   if (d.claim) { await run(sb.from("tasks").update({ assignee_id: S.me.id }).eq("id", d.claim), "İş sende. Grup bilgilendirildi."); await loadAll(); return render(); }
-  if (d.openTask) return taskDialog(S.tasks.find((t) => t.id === d.openTask));
+  if (d.openTask) { const t = S.tasks.find((x) => x.id === d.openTask); return isShoot(t) ? shootDialog(t) : taskDialog(t); }
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
+  if ("newShoot" in d) return shootDialog({});
   if ("newPost" in d) return postDialog({ date: d.newPost || todayISO() });
   if (d.openPost) return postDialog(S.posts.find((p) => p.id === d.openPost));
   if (d.cal) { let { y, m } = S.cal; m += +d.cal; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } S.cal = { y, m }; return render(); }
