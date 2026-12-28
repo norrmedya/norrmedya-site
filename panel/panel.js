@@ -125,7 +125,7 @@ function shell(active, inner) {
       <div class="nav">${nav.map(([h, i, t]) => `<a href="#${h}" ${active === h ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</div>
       <div class="who"><div class="av" style="background:#2B4A63;color:#F3F5F4">${esc(initials(S.me.name))}</div>
         <div><b>${esc(S.me.name.split(" ")[0])}</b><small>${esc((S.me.roles || []).join(", ") || "Ekip")}</small></div>
-        <button type="button" id="logout">Çıkış</button></div>
+        <a class="pwlink" href="#sifre">Şifre değiştir</a><button type="button" id="logout">Çıkış</button></div>
     </nav>
     <main class="main">${inner}</main>
   </div>`;
@@ -506,7 +506,7 @@ app.addEventListener("drop", async (e) => {
   await run(sb.from("tasks").update({ status: st }).eq("id", id));
 });
 
-window.addEventListener("hashchange", () => { if (S.me) { if (location.hash === "#sifre") return; render(); window.scrollTo(0, 0); } });
+window.addEventListener("hashchange", () => { if (S.me) { if (location.hash === "#sifre") { newPasswordView(); return; } render(); window.scrollTo(0, 0); } });
 
 // ---------- başlat ----------
 let channel;
