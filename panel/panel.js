@@ -51,6 +51,8 @@ const icon = (k, w = 2) => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 2
 
 const tName = (t) => cust(t.customer_id)?.name || t.client_name || "—";
 const isShoot = (t) => t.kind === "tek_cekim";
+const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
+const willEdit = (t) => (isShoot(t) ? t.edit_needed : t.role === "Kameraman" && t.kind !== "kurgu");
 const hhmm = (x) => (x ? String(x).slice(0, 5) : "");
 const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
 const telUrl = (n) => "tel:" + String(n).replace(/[^0-9+]/g, "");
@@ -146,7 +148,7 @@ function shell(active, inner) {
 function taskCard(t, { showBtn = true } = {}) {
   const c = cust(t.customer_id);
   const late = t.due && daysTo(t.due) < 0 && t.status !== "Tamamlandı";
-  const step = isShoot(t) ? "Tek seferlik çekim" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
+  const step = isShoot(t) ? "Tek seferlik çekim" : t.kind === "kurgu" && !t.flow ? "Kurgu" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
   return `
   <article class="task">
     <div class="bar" style="background:${late ? "var(--kirmizi)" : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
@@ -425,9 +427,9 @@ function shootDialog(t = {}) {
       ${isNew ? "" : `<div class="field"><label for="s_s">Durum</label><select id="s_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
     <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Kurgu</legend>
-      <div class="checks"><label><input type="checkbox" name="edit_needed" ${t.edit_needed ? "checked" : ""}>Çekimden sonra kurgu da yapılacak</label></div>
+      <div class="checks"><label><input type="checkbox" name="edit_needed" ${isNew || t.edit_needed ? "checked" : ""}>Çekimden sonra kurgu da yapılacak</label></div>
       <div class="field" style="margin-top:8px"><label for="s_e">Kurguyu kim yapacak</label><select id="s_e" name="editor_id">${opt(editors.map((m) => [m.id, m.name]), t.editor_id || editors[0]?.id, "İlk uygun editör")}</select></div>
-      <p class="muted" style="margin:4px 0 0">İşaretlersen çekimi "Bitirdim" dediğinde kurgu işi editöre kendiliğinden açılır, teslim notu ve linki de ona gider.</p>
+      <p class="muted" style="margin:4px 0 0">Sadece fotoğraf çekimiyse işareti kaldır. İşaretliyse çekimi "Bitirdim" dediğinde kurgu işi editöre kendiliğinden açılır, teslim notu ve linki de ona gider.</p>
     </fieldset>
     <div class="field"><label for="s_n">Not</label><textarea id="s_n" name="note" placeholder="Örn. Anahtar kapıcıda, drone çekimi de istendi.">${esc(t.note)}</textarea></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${isNew ? "Çekimi ata" : "Kaydet"}</button></div>`,
@@ -445,15 +447,16 @@ function shootDialog(t = {}) {
 
 function finishDialog(t) {
   openDialog(`
-    <h2>İşi teslim et</h2>
+    <h2>${isCekim(t) ? "Çekimi teslim et" : "İşi teslim et"}</h2>
     <p style="margin:0;font-weight:600">${esc(t.title)}</p>
+    ${isCekim(t) && willEdit(t) ? `<p class="hint">Teslim edince kurgu işi editöre açılır ve "görüntüler yüklendi, editlenmesi gerekiyor" bildirimi gider. Görüntüleri Drive'a yükledikten sonra linkini aşağıya yapıştır.</p>` : ""}
     <div class="field"><label for="f_n">Teslim notu (sıradaki kişiye gider)</label><textarea id="f_n" name="note" placeholder="Örn. 4 ara sahne çekildi, fotoğraflar Drive'da.">${esc(t.note && t.status === "Tamamlandı" ? t.note : "")}</textarea></div>
-    <div class="field"><label for="f_l">Link</label><input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
+    <div class="field"><label for="f_l">${isCekim(t) ? "Görüntülerin Drive linki" : "Link"}</label><input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber big" value="ok">${icon("check", 2.6)}Teslim et</button></div>`,
     async (fd) => {
       const upd = { status: "Tamamlandı", link: fd.get("link").trim() || t.link || null };
       const n = fd.get("note").trim(); if (n) upd.note = n;
-      const next = t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : isShoot(t) && t.edit_needed ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : "";
+      const next = isCekim(t) && willEdit(t) ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
       return run(sb.from("tasks").update(upd).eq("id", t.id), "Teslim edildi. " + next);
     });
 }
