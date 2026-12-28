@@ -124,7 +124,12 @@
   .hs-arrow{width:58px;height:58px;flex:none;border-radius:50%;border:1.5px solid rgba(243,245,244,.6);background:rgba(9,19,27,.3);color:var(--kirec);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,border-color .2s}
   .hs-arrow:hover{background:var(--pencere);border-color:var(--pencere);color:var(--gece)}
   .hs-arrow svg{width:22px;height:22px}
-  .hs-prog{flex:1;height:2px;margin:0 16px;background:rgba(243,245,244,.25);position:relative;overflow:hidden}
+  .hs-track{flex:1;margin:0 16px;position:relative}
+  .hs-hint{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font-size:15px;font-weight:600;color:#E3E9ED;letter-spacing:.02em;text-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap}
+  @media (max-width:760px){.hs-hint{font-size:13px}.hs-hint::before,.hs-hint::after{margin:0 6px}}
+  .hs-hint::before,.hs-hint::after{content:"";display:inline-block;width:7px;height:7px;border:solid var(--pencere);border-width:0 0 2px 2px;vertical-align:.12em;margin:0 10px}
+  .hs-hint::before{transform:rotate(45deg)}.hs-hint::after{transform:rotate(-135deg)}
+  .hs-prog{height:2px;background:rgba(243,245,244,.25);position:relative;overflow:hidden}
   .hs-prog i{position:absolute;inset:0;background:var(--pencere);transform-origin:0 50%;transform:scaleX(0)}
   .hs-num{font-family:var(--display);font-weight:800;font-size:clamp(48px,4.6vw,72px);line-height:1;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
   .hs-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -294,7 +299,7 @@
     <div class="hs-nav" id="hsNav">
       <button type="button" class="hs-arrow" id="hsPrev" aria-label="Önceki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
       <button type="button" class="hs-arrow" id="hsNext" aria-label="Sonraki"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
-      <div class="hs-prog" aria-hidden="true"><i id="hsProg"></i></div>
+      <div class="hs-track"><p class="hs-hint">Yana kaydırınız</p><div class="hs-prog" aria-hidden="true"><i id="hsProg"></i></div></div>
       <div class="hs-num" id="hsNum" aria-hidden="true">01</div>
     </div>
     <p class="hs-sr" id="hsLive" aria-live="polite"></p>
