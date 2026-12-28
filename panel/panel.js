@@ -40,6 +40,7 @@ const I = {
   cust: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.2 3.9 1.9 4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  flow: '<circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 6H12a3 3 0 0 1 3 3v0a3 3 0 0 0 1.5 2.6M7.5 18H12a3 3 0 0 0 3-3v0a3 3 0 0 1 1.5-2.6"/>',
   cam: '<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
@@ -75,6 +76,8 @@ async function loadAll() {
     sb.from("activity").select("*").order("created_at", { ascending: false }).limit(30),
     sb.from("flow_templates").select("*").order("step"),
   ]);
+  const [pr, pi] = await Promise.all([sb.from("projects").select("*").order("created_at", { ascending: false }), sb.from("project_items").select("*").order("position")]);
+  S.projects = pr.error ? [] : pr.data; S.items = pi.error ? [] : pi.data;
   for (const r of [m, c, t, p, a, f]) if (r.error) throw r.error;
   S.members = m.data; S.customers = c.data; S.tasks = t.data; S.posts = p.data; S.activity = a.data; S.templates = f.data;
   if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
@@ -134,7 +137,7 @@ function newPasswordView() {
 
 // ---------- kabuk ----------
 function shell(active, inner) {
-  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
+  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["surec", "flow", "Süreç"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
   return `
   <div class="shell">
     <nav class="side" aria-label="Ana menü">
@@ -370,6 +373,166 @@ function visitLog() {
   </section>`;
 }
 
+
+// ---------- süreç takibi ----------
+const ASAMALAR = [["plan", "Planlanacak"], ["cekim", "Çekim"], ["kurgu", "Kurgu"], ["musteri", "Müşteri onayı"], ["onay", "Onaylandı"], ["teslim", "Teslim"]];
+const doneT = (t) => t.status === "Tamamlandı";
+const byNew = (a, b) => (b.created_at || "").localeCompare(a.created_at || "");
+function itemState(it) {
+  const ts = S.tasks.filter((t) => t.project_item_id === it.id).sort(byNew);
+  const shoots = ts.filter((t) => isCekim(t) && t.kind !== "kurgu" && t.kind !== "revize");
+  const edits = ts.filter((t) => t.kind === "kurgu" || t.kind === "revize");
+  const lastEdit = edits.find(doneT), link = (lastEdit || shoots.find(doneT))?.link;
+  const who = (t) => (t?.assignee_id ? firstName(t.assignee_id) : "sahipsiz");
+  if (it.delivered_at) return { k: "teslim", text: `Teslim edildi · ${trDate(it.delivered_at)}`, link };
+  if (it.approved_at) return { k: "onay", text: `Müşteri onayladı · ${trDate(it.approved_at)}. Teslim ya da paylaşım bekliyor.`, link, act: "teslim" };
+  const openEdit = edits.find((t) => !doneT(t));
+  if (openEdit) return { k: "kurgu", text: `${openEdit.kind === "revize" ? `Revize ${it.revisions || ""}` : "Kurguda"} · ${who(openEdit)}${openEdit.due ? " · teslim " + dueLabel(openEdit.due) : ""}`, task: openEdit, link };
+  if (lastEdit) return { k: "musteri", text: `${lastEdit.kind === "revize" ? "Revize bitti" : "Kurgu bitti"} · müşteriye gönderilip onay bekleniyor`, link, act: "onay", lastEdit };
+  const openShoot = shoots.find((t) => !doneT(t));
+  if (openShoot) return { k: "cekim", text: `Çekim planlandı · ${trDate(openShoot.due)}${openShoot.shoot_time ? " " + hhmm(openShoot.shoot_time) : ""} · ${who(openShoot)}`, task: openShoot };
+  const doneShoot = shoots.find(doneT);
+  if (doneShoot) return doneShoot.kind === "tek_cekim" && !doneShoot.edit_needed
+    ? { k: "musteri", text: "Çekildi, kurgu yok · müşteriye gönderilip onay bekleniyor", link, act: "onay" }
+    : { k: "kurgu", text: "Çekildi · kurgu işi açılıyor", link };
+  return { k: "plan", text: "Henüz planlanmadı", act: "plan" };
+}
+function pipe(k) {
+  const i = ASAMALAR.findIndex((a) => a[0] === k);
+  return `<ol class="pipe" aria-label="Aşama: ${esc(ASAMALAR[i][1])}">${ASAMALAR.map(([key, ad], j) => `<li class="${j < i ? "ok" : j === i ? "now" : ""}"><span>${ad}</span></li>`).join("")}</ol>`;
+}
+function itemRow(it, p) {
+  const st = itemState(it);
+  const acts = [];
+  if (st.act === "plan") acts.push(`<button type="button" class="btn amber sm" data-item-plan="${it.id}">${icon("cam", 2.2)}Çekim planla</button>`);
+  if (st.act === "onay") acts.push(`<button type="button" class="btn sm" data-item-ok="${it.id}">${icon("check", 2.6)}Müşteri onayladı</button>`, `<button type="button" class="btn line sm" data-item-rev="${it.id}">Revize istendi</button>`);
+  if (st.act === "teslim") acts.push(`<button type="button" class="btn amber sm" data-item-done="${it.id}">${icon("check", 2.6)}Teslim edildi / paylaşıldı</button>`);
+  if (st.task) acts.push(`<button type="button" class="btn ghost sm" data-open-task="${st.task.id}">İşi aç</button>`);
+  if (st.link) acts.push(`<a class="btn ghost sm" href="${safeUrl(st.link)}" target="_blank" rel="noopener">Videoyu aç</a>`);
+  return `<li class="item st-${st.k}">
+    <div class="ih"><button type="button" class="iname" data-item-edit="${it.id}" title="Kalemi düzenle">${esc(it.title)}</button>${it.revisions ? `<span class="chip">${it.revisions} revize</span>` : ""}</div>
+    ${pipe(st.k)}
+    <p class="itext">${esc(st.text)}</p>
+    ${acts.length ? `<div class="iacts">${acts.join("")}</div>` : ""}
+  </li>`;
+}
+function projectCard(p) {
+  const items = S.items.filter((i) => i.project_id === p.id);
+  const done = items.filter((i) => i.delivered_at).length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  const name = cust(p.customer_id)?.name || p.client_name || "—";
+  return `<section class="card proj" aria-label="${esc(p.title)}">
+    <header class="ph"><div><div class="cust">${esc(name)}</div><h3>${esc(p.title)}</h3>${p.note ? `<p class="muted" style="margin:2px 0 0">${esc(p.note)}</p>` : ""}</div>
+      <div class="pr"><b>${done}/${items.length}</b> teslim<div class="pbar"><i style="width:${pct}%"></i></div></div>
+      <button type="button" class="btn ghost sm" data-proj-edit="${p.id}">Düzenle</button></header>
+    <ul class="items">${items.map((it) => itemRow(it, p)).join("")}</ul>
+    <button type="button" class="btn ghost sm" data-item-add="${p.id}">${icon("plus", 2.4)}Kalem ekle</button>
+  </section>`;
+}
+function flowBlocks(fm) {
+  const ids = [...new Set(S.tasks.filter((t) => t.flow_id && (!fm || t.customer_id === fm)).map((t) => t.flow_id))];
+  const rows = ids.map((fid) => {
+    const ts = S.tasks.filter((t) => t.flow_id === fid);
+    const open = ts.some((t) => !doneT(t));
+    const last = ts.map((t) => t.done_at || t.created_at).sort().pop();
+    if (!open && Date.now() - Date.parse(last) > 30 * 86400000) return "";
+    const f = ts[0].flow, steps = [...new Set(S.templates.filter((x) => x.flow === f).map((x) => x.step))];
+    const cur = steps.find((st) => ts.some((t) => t.step === st && !doneT(t)));
+    return `<section class="card proj"><header class="ph"><div><div class="cust">${esc(cust(ts[0].customer_id)?.name || "—")}</div><h3>${esc(f)}</h3>
+      <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p></div></header>
+      <ol class="fsteps">${steps.map((st) => { const tt = ts.filter((t) => t.step === st); const tpl = S.templates.filter((x) => x.flow === f && x.step === st);
+        const cls = !tt.length ? "" : tt.every(doneT) ? "ok" : "now";
+        return `<li class="${cls}"><b>${st}</b><div>${(tt.length ? tt : tpl).map((t) => `<div>${esc(t.role)} · ${esc(t.title)}${t.status ? ` <span class="muted">— ${t.assignee_id ? esc(firstName(t.assignee_id)) : "sahipsiz"}, ${esc(t.status.toLocaleLowerCase("tr"))}</span>` : ` <span class="muted">— sırada</span>`}</div>`).join("")}</div></li>`; }).join("")}</ol></section>`;
+  }).join("");
+  return rows || `<div class="empty">Son 30 günde aylık akış yok. Müşteri sayfasından "Akış başlat" ile başlatılır.</div>`;
+}
+function viewSurec() {
+  const fm = S.filt.musteri;
+  const ps = S.projects.filter((p) => !fm || p.customer_id === fm);
+  const act = ps.filter((p) => p.status === "Aktif"), bitti = ps.filter((p) => p.status !== "Aktif");
+  return shell("surec", `
+    <header class="head"><div><h1>Süreç takibi</h1><p>Her işin ne aşamada olduğu: planlama, çekim, kurgu, müşteri onayı, teslim.</p></div>
+      <button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje</button></header>
+    <div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+    <h2>Projeler</h2>
+    ${act.length ? act.map(projectCard).join("") : `<div class="empty">Henüz proje yok. "Yeni proje" ile örneğin <b>EmkoTech — 3 fabrika çekimi</b> gibi bir anlaşma aç; her çekim bir kalem olur ve aşamaları burada izlenir.</div>`}
+    <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2>
+    ${flowBlocks(fm)}
+    ${bitti.length ? `<details class="card"><summary><b>Biten projeler (${bitti.length})</b></summary>${bitti.map(projectCard).join("")}</details>` : ""}`);
+}
+
+function projectDialog(p = {}) {
+  const isNew = !p.id;
+  openDialog(`
+    <h2>${isNew ? "Yeni proje" : "Projeyi düzenle"}</h2>
+    <div class="field"><label for="p_cu">Müşteri</label><select id="p_cu" name="customer_id">${opt(S.customers.map((c) => [c.id, c.name]), p.customer_id || "", "Kayıtlı değil — adını aşağıya yaz")}</select></div>
+    <div class="field" id="p_cnw"><label for="p_cn">Müşteri adı</label><input id="p_cn" name="client_name" type="text" value="${esc(p.client_name)}" placeholder="Örn. Fatih Bey"></div>
+    <div class="field"><label for="p_t">Proje adı</label><input id="p_t" name="title" type="text" required value="${esc(p.title)}" placeholder="Örn. 3 fabrika tanıtım çekimi"></div>
+    ${isNew ? `<div class="grid2"><div class="field"><label for="p_n">Kaç çekim / video?</label><input id="p_n" name="count" type="number" min="1" max="40" value="1" required></div>
+      <div class="field"><label for="p_k">Kalemlerin adı</label><input id="p_k" name="itemname" type="text" placeholder="Örn. Fabrika" value=""></div></div>
+      <p class="muted" style="margin:0">"Fabrika" yazıp 3 dersen Fabrika 1, Fabrika 2, Fabrika 3 açılır. Sonradan adlarını değiştirebilir ya da kalem ekleyebilirsin.</p>`
+    : `<div class="field"><label for="p_s">Durum</label><select id="p_s" name="status">${opt([["Aktif", "Aktif"], ["Bitti", "Bitti"]], p.status)}</select></div>`}
+    <div class="field"><label for="p_no">Not</label><textarea id="p_no" name="note" placeholder="Örn. Teslim tarihi, anlaşma detayı">${esc(p.note)}</textarea></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${isNew ? "Projeyi aç" : "Kaydet"}</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Proje ve tüm kalemleri silinsin mi? Bağlı işler silinmez.")) throw new Error("x"); return run(sb.from("projects").delete().eq("id", p.id), "Proje silindi."); }
+      const cid = fd.get("customer_id") || null;
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, title: fd.get("title").trim(), note: fd.get("note").trim() || null };
+      if (!row.title) { toast("Proje adını yaz."); throw new Error("x"); }
+      if (!cid && !row.client_name) { toast("Müşteriyi seç ya da adını yaz."); throw new Error("x"); }
+      if (!isNew) { row.status = fd.get("status"); return run(sb.from("projects").update(row).eq("id", p.id), "Kaydedildi."); }
+      const pr = await run(sb.from("projects").insert({ ...row, created_by: S.me.id }).select().single());
+      const n = Math.max(1, Math.min(40, +fd.get("count") || 1)), base = fd.get("itemname").trim() || "Çekim";
+      const items = Array.from({ length: n }, (_, i) => ({ project_id: pr.id, title: n > 1 ? `${base} ${i + 1}` : base, position: i }));
+      await run(sb.from("project_items").insert(items), "Proje açıldı. Kalemlerden çekim planlayabilirsin.");
+    });
+  const sc = document.getElementById("p_cu"), box = document.getElementById("p_cnw");
+  const sync = () => { box.style.display = sc.value ? "none" : ""; }; sc.addEventListener("change", sync); sync();
+}
+function itemDialog(it) {
+  openDialog(`<h2>Kalemi düzenle</h2>
+    <div class="field"><label for="i_t">Ad</label><input id="i_t" name="title" type="text" required value="${esc(it.title)}"></div>
+    <div class="field"><label for="i_n">Not</label><textarea id="i_n" name="note">${esc(it.note)}</textarea></div>
+    ${it.approved_at || it.delivered_at ? `<div class="checks"><label><input type="checkbox" name="reset">Onay ve teslim işaretini geri al</label></div>` : ""}
+    <div class="dlg-actions"><button class="btn ghost left" value="delete" formnovalidate>Sil</button><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Bu kalem silinsin mi? Bağlı işler silinmez.")) throw new Error("x"); return run(sb.from("project_items").delete().eq("id", it.id), "Kalem silindi."); }
+      const row = { title: fd.get("title").trim() || it.title, note: fd.get("note").trim() || null };
+      if (fd.get("reset") === "on") { row.approved_at = null; row.delivered_at = null; }
+      return run(sb.from("project_items").update(row).eq("id", it.id), "Kaydedildi.");
+    });
+}
+function revizeDialog(it) {
+  const st = itemState(it), p = S.projects.find((x) => x.id === it.project_id);
+  const editors = S.members.filter((m) => m.active && (m.roles || []).includes("Editör"));
+  openDialog(`<h2>Revize istendi</h2><p style="margin:0;font-weight:600">${esc(p.title)} · ${esc(it.title)}</p>
+    <div class="field"><label for="r_n">Müşterinin istediği değişiklikler</label><textarea id="r_n" name="note" required placeholder="Örn. Girişteki müzik değişsin, logo sonda daha uzun kalsın."></textarea></div>
+    <div class="grid2"><div class="field"><label for="r_a">Kim yapacak</label><select id="r_a" name="assignee_id">${opt(editors.map((m) => [m.id, m.name]), st.lastEdit?.assignee_id || editors[0]?.id, "Sahipsiz")}</select></div>
+      <div class="field"><label for="r_d">Son tarih</label><input id="r_d" name="due" type="date" value="${new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" })}"></div></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Revizeyi gönder</button></div>`,
+    async (fd) => {
+      const note = fd.get("note").trim(); if (!note) { toast("Revize notunu yaz."); throw new Error("x"); }
+      await run(sb.from("tasks").insert({ kind: "revize", role: "Editör", title: `Revize: ${p.title} · ${it.title}`, customer_id: p.customer_id, client_name: p.client_name, project_item_id: it.id,
+        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, note, link: st.link || null, created_by: S.me.id }));
+      await run(sb.from("project_items").update({ revisions: (it.revisions || 0) + 1, approved_at: null }).eq("id", it.id), "Revize editöre gitti, Telegram'dan haber verildi.");
+    });
+}
+async function itemAction(kind, id) {
+  const it = S.items.find((x) => x.id === id); if (!it) return;
+  const p = S.projects.find((x) => x.id === it.project_id);
+  if (kind === "plan") return shootDialog({ project_item_id: it.id, customer_id: p.customer_id, client_name: p.client_name, title: `${p.title} · ${it.title}` });
+  if (kind === "rev") return revizeDialog(it);
+  if (kind === "edit") return itemDialog(it);
+  if (kind === "ok") await run(sb.from("project_items").update({ approved_at: new Date().toISOString() }).eq("id", id), "Onaylandı olarak işaretlendi.");
+  if (kind === "done") await run(sb.from("project_items").update({ delivered_at: new Date().toISOString() }).eq("id", id), "Teslim edildi. 🎉");
+  await loadAll(); render();
+}
+async function addItem(pid) {
+  const n = S.items.filter((i) => i.project_id === pid).length;
+  await run(sb.from("project_items").insert({ project_id: pid, title: `Kalem ${n + 1}`, position: n }), "Kalem eklendi. Adına tıklayıp değiştirebilirsin.");
+  await loadAll(); render();
+}
+
 // ---------- diyaloglar ----------
 function openDialog(html, onSubmit) {
   dlgForm.innerHTML = html;
@@ -446,7 +609,7 @@ function shootDialog(t = {}) {
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu çekim silinsin mi?")) throw new Error("x"); return run(sb.from("tasks").delete().eq("id", t.id), "Çekim silindi."); }
       const cid = fd.get("customer_id") || null, tur = fd.get("shoot_type") || null;
-      const row = { kind: "tek_cekim", role: "Kameraman", customer_id: cid, shoot_type: tur, color: fd.get("color") || "sari", title: fd.get("title").trim() || tur || "", client_name: cid ? null : fd.get("client_name").trim(), client_phone: fd.get("client_phone").trim() || null,
+      const row = { project_item_id: t.project_item_id || null, kind: "tek_cekim", role: "Kameraman", customer_id: cid, shoot_type: tur, color: fd.get("color") || "sari", title: fd.get("title").trim() || tur || "", client_name: cid ? null : fd.get("client_name").trim(), client_phone: fd.get("client_phone").trim() || null,
         location: fd.get("location").trim() || null, due: fd.get("due") || null, shoot_time: fd.get("shoot_time") || null, assignee_id: fd.get("assignee_id") || null,
         edit_needed: fd.get("edit_needed") === "on", editor_id: fd.get("editor_id") || null, note: fd.get("note").trim() || null };
       if (!tur || !row.due) { toast("Çekim türü ve tarih gerekli."); throw new Error("x"); }
@@ -576,14 +739,15 @@ function render() {
   else if (page === "musteriler") html = viewMusteriler();
   else if (page === "musteri") html = viewMusteri(id);
   else if (page === "ekip") html = viewEkip();
+  else if (page === "surec") html = viewSurec();
   else html = viewPanom();
   app.innerHTML = html;
   document.title = (document.querySelector("h1")?.textContent || "Panel") + " · Norr Medya";
-  if (page === "is" && id) { const t = S.tasks.find((x) => x.id === id); history.replaceState(null, "", "#panom"); if (t) taskDialog(t); }
+  if (page === "is" && id) { const t = S.tasks.find((x) => x.id === id); history.replaceState(null, "", "#panom"); if (t) (isShoot(t) ? shootDialog(t) : taskDialog(t)); }
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -593,6 +757,14 @@ app.addEventListener("click", async (e) => {
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
   if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if ("projNew" in d) return projectDialog({});
+  if (d.projEdit) return projectDialog(S.projects.find((x) => x.id === d.projEdit));
+  if (d.itemAdd) return addItem(d.itemAdd);
+  if (d.itemPlan) return itemAction("plan", d.itemPlan);
+  if (d.itemOk) return itemAction("ok", d.itemOk);
+  if (d.itemRev) return itemAction("rev", d.itemRev);
+  if (d.itemDone) return itemAction("done", d.itemDone);
+  if (d.itemEdit) return itemAction("edit", d.itemEdit);
   if ("newPost" in d) return postDialog({ date: d.newPost || todayISO() });
   if (d.openPost) return postDialog(S.posts.find((p) => p.id === d.openPost));
   if (d.cal) { let { y, m } = S.cal; m += +d.cal; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } S.cal = { y, m }; return render(); }
