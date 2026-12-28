@@ -187,3 +187,5 @@ dialog::backdrop{background:rgba(13,27,38,.55)}
 .shootinfo .ic{width:16px;height:16px}
 .pe.shoot{background:#FBE7C2;border-left-color:#C98A1B}
 .hint{margin:0;padding:12px 14px;border-radius:12px;background:#FBE7C2;color:#5A3E0B;font-size:15px;line-height:1.45}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.choice{grid-template-columns:1fr}}
