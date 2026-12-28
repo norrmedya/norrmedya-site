@@ -58,7 +58,10 @@ html.intro-on:not(.past-intro) .callbar{transform:translateY(140%);opacity:0;poi
 .sitefoot a:hover{color:var(--pencere)}
 .sitefoot .sf-brand p{margin:10px 0 0;max-width:34ch}
 .sitefoot .sf-brand img{height:56px;width:auto}
-.sitefoot .sf-bottom{max-width:1180px;margin:32px auto 0;padding-top:20px;border-top:1px solid rgba(43,74,99,.5);display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px}
+.sitefoot .sf-bottom{max-width:1180px;margin:32px auto 0;padding-top:20px;border-top:1px solid rgba(43,74,99,.5);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:13px}
+.sitefoot .sf-right{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.sitefoot .sf-admin{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1.5px solid rgba(185,198,207,.45);border-radius:999px;color:#F3F5F4;font-size:14px;font-weight:600;text-decoration:none;transition:border-color .2s,background .2s,color .2s}
+.sitefoot .sf-admin:hover,.sitefoot .sf-admin:focus-visible{border-color:#F2B75B;background:#F2B75B;color:#0D1B26}
 @media (max-width:760px){.sitefoot .sf-in{grid-template-columns:1fr 1fr}.sitefoot .sf-brand{grid-column:1/-1}}
 
 /* ---------- Alt sayfa düzeni (404, teşekkürler, gizlilik, vaka çalışmaları) ---------- */

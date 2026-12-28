@@ -38,7 +38,7 @@ FOOTER = f'''<footer class="sitefoot">
       </ul>
     </nav>
   </div>
-  <div class="sf-bottom"><span>© <span data-year>2026</span> Norr Medya · İstanbul</span><span>Kuruluş: 2024</span></div>
+  <div class="sf-bottom"><span class="sf-right"><span>© <span data-year>2026</span> Norr Medya · İstanbul</span><a class="sf-admin" href="/panel/">Admin girişi</a></span><span>Kuruluş: 2024</span></div>
   <script>document.querySelectorAll("[data-year]").forEach(e=>e.textContent=new Date().getFullYear())</script>
 </footer>'''
 
@@ -85,7 +85,7 @@ def page(path, title, desc, crumbs, body, noindex=False, extra_ld=(), og="/og-no
 <meta name="twitter:card" content="summary_large_image">
 {ld}
 {FONTS}
-<link rel="stylesheet" href="/assets/site.css?v=2612141934">
+<link rel="stylesheet" href="/assets/site.css?v=2612281430">
 {extra_head}
 </head>
 <body class="sub{body_cls}">
