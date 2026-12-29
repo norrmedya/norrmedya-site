@@ -84,6 +84,8 @@ async function loadAll() {
   if (S.me?.is_admin) {
     const [a1, a2, a3, a4] = await Promise.all([sb.from("pay_monthly").select("*").order("created_at"), sb.from("pay_monthly_records").select("*"), sb.from("pay_deals").select("*").order("created_at", { ascending: false }), sb.from("pay_deal_payments").select("*").order("paid_at")]);
     S.pm = a1.data || []; S.pmr = a2.data || []; S.pd = a3.data || []; S.pdp = a4.data || [];
+    const [a5, a6] = await Promise.all([sb.from("pay_fixed_costs").select("*").order("amount", { ascending: false }), sb.from("pay_expenses").select("*").order("spent_at", { ascending: false })]);
+    S.fc = a5.data || []; S.ex = a6.data || [];
   }
   if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
 }
@@ -571,12 +573,14 @@ function dealCalc(d) {
 function viewOdemeler(tab) {
   const tabs = `<div class="tabs" role="tablist">
     <a role="tab" href="#odemeler/sabit" aria-selected="${tab === "sabit"}">Sabit sosyal medya</a>
-    <a role="tab" href="#odemeler/ekstra" aria-selected="${tab === "ekstra"}">Ekstra anlaşmalar ve çekimler</a></div>`;
+    <a role="tab" href="#odemeler/ekstra" aria-selected="${tab === "ekstra"}">Ekstra anlaşmalar ve çekimler</a>
+    <a role="tab" href="#odemeler/kar" aria-selected="${tab === "kar"}">Kâr / zarar</a></div>`;
   return shell("odemeler", `
     <header class="head"><div><h1>Ödemeler</h1><p>Bu sayfayı yalnızca yöneticiler görür.</p></div>
-      ${tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`}</header>
+      ${tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
+        : `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-fc-new>${icon("plus", 2.4)}Sabit gider</button><button type="button" class="btn" data-ex-new>${icon("plus", 2.4)}Gider ekle</button></div>`}</header>
     ${tabs}
-    ${tab === "sabit" ? viewSabit() : viewEkstra()}`);
+    ${tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
 }
 function viewSabit() {
   const m = curMonth();
@@ -629,6 +633,92 @@ function viewEkstra() {
       ${d.note ? `<p class="muted" style="margin:0">${esc(d.note)}</p>` : ""}
       <div class="iacts">${c.k !== "ok" ? `<button type="button" class="btn amber sm" data-pay-new="${d.id}">${icon("plus", 2.4)}Ödeme ekle</button>` : ""}<button type="button" class="btn ghost sm" data-deal-edit="${d.id}">Düzenle</button></div>
     </article>`).join("")}</div>` : `<div class="empty">${f === "acik" ? "Açık anlaşma yok. \"Yeni anlaşma\" ile kişiyi, işi, anlaşılan tutarı ve ön ödemeyi gir." : "Kayıt yok."}</div>`}`;
+}
+
+const GIDER_TURLERI = ["Maaş", "Kira", "Fatura (elektrik, internet)", "Yazılım / abonelik", "Ekipman", "Yakıt / ulaşım", "Reklam", "Vergi / muhasebe", "Yemek", "Diğer"];
+function monthCalc(m) {
+  const inM = (d) => d && monthKey(d) === m;
+  const sabit = S.pmr.filter((r) => inM(r.paid_at)).reduce((a, r) => a + +r.amount, 0);
+  const ekstraList = S.pdp.filter((p) => inM(p.paid_at));
+  const ekstra = ekstraList.reduce((a, p) => a + +p.amount, 0);
+  const fixed = S.fc.filter((f) => monthKey(f.start_month) <= m && (!f.end_month || monthKey(f.end_month) >= m));
+  const fixedSum = fixed.reduce((a, f) => a + +f.amount, 0);
+  const ex = S.ex.filter((e) => inM(e.spent_at));
+  const exSum = ex.reduce((a, e) => a + +e.amount, 0);
+  const gelir = sabit + ekstra, gider = fixedSum + exSum;
+  return { sabit, ekstra, ekstraList, fixed, fixedSum, ex, exSum, gelir, gider, net: gelir - gider };
+}
+function viewKar() {
+  const m = curMonth(), c = monthCalc(m);
+  const months = Array.from({ length: 6 }, (_, i) => shiftMonth(m, i - 5));
+  const hist = months.map((k) => ({ k, ...monthCalc(k) }));
+  const max = Math.max(1, ...hist.flatMap((h) => [h.gelir, h.gider]));
+  const byCat = {};
+  [...c.fixed.map((f) => [f.category, +f.amount]), ...c.ex.map((e) => [e.category, +e.amount])].forEach(([k, v]) => (byCat[k] = (byCat[k] || 0) + v));
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const marj = c.gelir > 0 ? Math.round((c.net / c.gelir) * 100) : null;
+  return `
+    <div class="monthnav"><button type="button" class="btn ghost sm" data-pay-month="-1" aria-label="Önceki ay">‹</button><b>${monthLabel(m)}</b><button type="button" class="btn ghost sm" data-pay-month="1" aria-label="Sonraki ay">›</button>
+      ${m !== monthKey(todayIso()) ? `<button type="button" class="btn ghost sm" data-pay-month="0">Bu ay</button>` : ""}</div>
+    <section class="card netcard ${c.net < 0 ? "neg" : "pos"}" aria-label="Ay sonu sonucu">
+      <div><span>${monthLabel(m)} ${c.net < 0 ? "zararı" : "kârı"}</span><b>${c.net < 0 ? "−" : ""}${tl(Math.abs(c.net))}</b>${marj !== null ? `<small>Kâr oranı: %${marj}</small>` : `<small>Bu ay henüz gelir girilmedi</small>`}</div>
+      <dl><div><dt>Gelir</dt><dd class="ok">${tl(c.gelir)}</dd></div><div><dt>Gider</dt><dd class="bad">${tl(c.gider)}</dd></div></dl>
+    </section>
+    <div class="kargrid">
+      <section class="card stack"><h2 style="margin:0">Gelir</h2>
+        <ul class="ledger"><li><span>Sabit sosyal medya ödemeleri</span><b>${tl(c.sabit)}</b></li>
+          <li><span>Ekstra işler (ön ödeme + kalan)</span><b>${tl(c.ekstra)}</b></li>
+          ${c.ekstraList.map((p) => { const d = S.pd.find((x) => x.id === p.deal_id); return `<li class="sub"><span>${trDate(p.paid_at)} · ${esc(d ? pName(d) + " — " + d.title : "?")} (${esc(p.kind.toLocaleLowerCase("tr"))})</span><b>${tl(p.amount)}</b></li>`; }).join("")}
+          <li class="tot"><span>Toplam gelir</span><b>${tl(c.gelir)}</b></li></ul>
+        <p class="muted sm" style="margin:0">Ödemenin alındığı tarihe göre sayılır; kasaya giren para.</p></section>
+      <section class="card stack"><h2 style="margin:0">Gider</h2>
+        <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay)</span></li>
+          ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
+          <li class="hd"><span>Bu ayki diğer giderler</span></li>
+          ${c.ex.length ? c.ex.map((e) => `<li class="sub"><button type="button" class="linkbtn" data-ex-edit="${e.id}">${trDate(e.spent_at)} · ${esc(e.title)}</button> <span class="muted">· ${esc(e.category)}</span><b>${tl(e.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Bu ay gider girilmedi</span></li>`}
+          <li class="tot"><span>Toplam gider</span><b>${tl(c.gider)}</b></li></ul>
+        ${cats.length ? `<div class="cats">${cats.map(([k, v]) => `<div><span>${esc(k)}</span><i style="width:${Math.round((v / c.gider) * 100)}%"></i><b>${tl(v)}</b></div>`).join("")}</div>` : ""}</section>
+    </div>
+    <section class="card stack"><h2 style="margin:0">Son 6 ay</h2>
+      <div class="bars" role="img" aria-label="Son 6 ayın gelir ve gideri">${hist.map((h) => `<div class="bm ${h.k === m ? "cur" : ""}"><div class="bb"><i class="g" style="height:${(h.gelir / max) * 100}%" title="Gelir ${tl(h.gelir)}"></i><i class="x" style="height:${(h.gider / max) * 100}%" title="Gider ${tl(h.gider)}"></i></div>
+        <b class="${h.net < 0 ? "bad" : "ok"}">${h.net < 0 ? "−" : ""}${tl(Math.abs(h.net))}</b><span>${AY_ADLARI[+h.k.slice(5) - 1].slice(0, 3)}</span></div>`).join("")}</div>
+      <p class="legend"><span><i class="g"></i>Gelir</span><span><i class="x"></i>Gider</span><span>Rakamlar: net kâr / zarar</span></p>
+    </section>`;
+}
+function fcDialog(f = {}) {
+  const isNew = !f.id;
+  openDialog(`<h2>${isNew ? "Sabit gider ekle" : "Sabit gideri düzenle"}</h2>
+    <p class="muted" style="margin:0">Her ay tekrarlayan giderler: maaş, kira, abonelikler. Bir kez girersin, her ayın hesabına otomatik eklenir.</p>
+    <div class="field"><label for="fc_t">Gider</label><input id="fc_t" name="title" type="text" required value="${esc(f.title)}" placeholder="Örn. Buğra maaş, ofis kirası, Adobe"></div>
+    <div class="grid2"><div class="field"><label for="fc_a">Aylık tutar (₺)</label><input id="fc_a" name="amount" type="number" min="0" step="10" required value="${f.amount ?? ""}"></div>
+      <div class="field"><label for="fc_c">Tür</label><select id="fc_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), f.category || "Maaş")}</select></div>
+      <div class="field"><label for="fc_s">Başladığı ay</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
+      <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
+    <div class="field"><label for="fc_n">Not</label><input id="fc_n" name="note" type="text" value="${esc(f.note)}"></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
+      const row = { title: fd.get("title").trim(), amount: +fd.get("amount") || 0, category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null };
+      if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
+      return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
+    });
+}
+function exDialog(e = {}) {
+  const isNew = !e.id;
+  const m = curMonth(), def = m === monthKey(todayIso()) ? todayIso() : m + "-01";
+  openDialog(`<h2>${isNew ? "Gider ekle" : "Gideri düzenle"}</h2>
+    <div class="field"><label for="ex_t">Ne için</label><input id="ex_t" name="title" type="text" required value="${esc(e.title)}" placeholder="Örn. Drone pervanesi, çekim yakıtı"></div>
+    <div class="grid2"><div class="field"><label for="ex_a">Tutar (₺)</label><input id="ex_a" name="amount" type="number" min="0" step="10" required value="${e.amount ?? ""}"></div>
+      <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="date" required value="${esc(e.spent_at || def)}"></div>
+      <div class="field"><label for="ex_c">Tür</label><select id="ex_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), e.category || "Diğer")}</select></div>
+      <div class="field"><label for="ex_n">Not</label><input id="ex_n" name="note" type="text" value="${esc(e.note)}"></div></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") return run(sb.from("pay_expenses").delete().eq("id", e.id), "Gider silindi.");
+      const row = { title: fd.get("title").trim(), amount: +fd.get("amount") || 0, spent_at: fd.get("spent_at"), category: fd.get("category"), note: fd.get("note").trim() || null };
+      if (!row.title || row.amount <= 0) { toast("Gider adı ve tutarı gerekli."); throw new Error("x"); }
+      return isNew ? run(sb.from("pay_expenses").insert({ ...row, created_by: S.me.id }), "Gider eklendi.") : run(sb.from("pay_expenses").update(row).eq("id", e.id), "Kaydedildi.");
+    });
 }
 const custSelect = (id, name, val) => `<select id="${id}" name="${name}">${opt(S.customers.map((c) => [c.id, c.name]), val || "", "Kayıtlı değil — adını aşağıya yaz")}</select>`;
 function bindCustToggle(selId, boxId) { const sc = document.getElementById(selId), box = document.getElementById(boxId); const sync = () => { box.style.display = sc.value ? "none" : ""; }; sc.addEventListener("change", sync); sync(); }
@@ -928,7 +1018,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -938,6 +1028,10 @@ app.addEventListener("click", async (e) => {
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
   if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if ("fcNew" in d) return fcDialog({});
+  if (d.fcEdit) return fcDialog(S.fc.find((x) => x.id === d.fcEdit));
+  if ("exNew" in d) return exDialog({});
+  if (d.exEdit) return exDialog(S.ex.find((x) => x.id === d.exEdit));
   if ("subNew" in d) return subDialog({});
   if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
   if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew));
