@@ -237,6 +237,7 @@ function viewPanom() {
         <p>${mine.length ? `Sırada <strong style="color:var(--gece)">${mine.length} işin</strong> var.` : "Sırada işin yok. 🎉"}</p></div>
       <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div>
     </header>
+    ${approvalBlock(true)}
     <div class="cols">
       <section class="col-a" aria-labelledby="mine">
         <h2 id="mine">Sıradaki işlerim</h2>
@@ -389,6 +390,55 @@ function visitLog() {
 }
 
 
+
+// ---------- müşteri onayı (projesiz kurgular) ----------
+const isEditTask = (t) => (t.kind === "kurgu" || t.kind === "revize") && t.status === "Tamamlandı" && !t.project_item_id;
+function approvalLists() {
+  const ed = S.tasks.filter(isEditTask).sort(byNew);
+  return { wait: ed.filter((t) => !t.approval), ready: ed.filter((t) => t.approval === "onaylandi" && !t.delivered_at) };
+}
+function apCard(t, mode) {
+  const ed = t.assignee_id ? firstName(t.assignee_id) : "editör";
+  const when = t.done_at ? trDate(t.done_at) : "";
+  return `<article class="ap ${mode}"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
+      <b>${esc(t.title.replace(/^Kurgu: /, ""))}</b>
+      <span class="muted">${mode === "wait" ? `${t.kind === "revize" ? "Revizeyi" : "Kurguyu"} ${esc(ed)} bitirdi${when ? " · " + when : ""}. Müşteri cevabı bekleniyor.` : `Müşteri onayladı${t.approved_at ? " · " + trDate(t.approved_at) : ""}. Paylaşım ya da teslim bekliyor.`}</span></div>
+    <div class="apa">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">Videoyu aç</a>` : ""}
+      ${mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
+        : `<button type="button" class="btn amber sm" data-ap-done="${t.id}">${icon("check", 2.6)}Paylaşıldı / teslim edildi</button>`}</div></article>`;
+}
+function approvalBlock(compact) {
+  const { wait, ready } = approvalLists();
+  if (!wait.length && !ready.length) return compact ? "" : `<section class="card stack"><h2 style="margin:0">Müşteri onayı</h2><div class="empty" style="margin:0">Onay bekleyen video yok. Kurgu ya da revize bitince burada "Müşteri onayladı" / "Revize istendi" düğmeleriyle çıkar.</div></section>`;
+  return `<section class="card stack apblock" aria-labelledby="apb">
+    <h2 id="apb" style="margin:0">Müşteri onayı ${wait.length ? `<span class="count">${wait.length} bekliyor</span>` : ""}</h2>
+    ${wait.map((t) => apCard(t, "wait")).join("")}
+    ${ready.length ? `<h3 style="margin:8px 0 0;font-size:16px">Onaylandı, paylaşım / teslim bekliyor</h3>${ready.map((t) => apCard(t, "ready")).join("")}` : ""}
+  </section>`;
+}
+function taskRevizeDialog(t) {
+  const editors = S.members.filter((m) => m.active && (m.roles || []).includes("Editör"));
+  openDialog(`<h2>Revize istendi</h2><p style="margin:0;font-weight:600">${esc(tName(t))} · ${esc(t.title.replace(/^(Kurgu|Revize): /, ""))}</p>
+    <div class="field"><label for="tr_n">Müşterinin istediği değişiklikler</label><textarea id="tr_n" name="note" required placeholder="Örn. 2. videoda müzik değişsin, logo sonda daha uzun kalsın."></textarea></div>
+    <div class="grid2"><div class="field"><label for="tr_a">Kim yapacak</label><select id="tr_a" name="assignee_id">${opt(editors.map((m) => [m.id, m.name]), t.assignee_id || editors[0]?.id, "Sahipsiz")}</select></div>
+      <div class="field"><label for="tr_d">Son tarih</label><input id="tr_d" name="due" type="date" value="${new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" })}"></div></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Revizeyi gönder</button></div>`,
+    async (fd) => {
+      const note = fd.get("note").trim(); if (!note) { toast("Revize notunu yaz."); throw new Error("x"); }
+      const base = t.title.replace(/^(Kurgu|Revize): /, "");
+      await run(sb.from("tasks").insert({ kind: "revize", role: "Editör", title: `Revize: ${base}`, customer_id: t.customer_id, client_name: t.client_name,
+        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, note, link: t.link || null, created_by: S.me.id }));
+      await run(sb.from("tasks").update({ approval: "revize" }).eq("id", t.id), "Revize editöre gitti, Telegram'dan haber verildi.");
+    });
+}
+async function apAction(kind, id) {
+  const t = S.tasks.find((x) => x.id === id); if (!t) return;
+  if (kind === "rev") return taskRevizeDialog(t);
+  if (kind === "ok") await run(sb.from("tasks").update({ approval: "onaylandi", approved_at: new Date().toISOString() }).eq("id", id), "Onaylandı. Telegram'a haber gitti.");
+  if (kind === "done") await run(sb.from("tasks").update({ delivered_at: new Date().toISOString() }).eq("id", id), "Teslim edildi olarak işaretlendi. 🎉");
+  await loadAll(); render();
+}
+
 // ---------- süreç takibi ----------
 const ASAMALAR = [["plan", "Planlanacak"], ["cekim", "Çekim"], ["kurgu", "Kurgu"], ["musteri", "Müşteri onayı"], ["onay", "Onaylandı"], ["teslim", "Teslim"]];
 const doneT = (t) => t.status === "Tamamlandı";
@@ -469,6 +519,7 @@ function viewSurec() {
     <header class="head"><div><h1>Süreç takibi</h1><p>Her işin ne aşamada olduğu: planlama, çekim, kurgu, müşteri onayı, teslim.</p></div>
       <button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje</button></header>
     <div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
+    ${approvalBlock(false)}
     <h2>Projeler</h2>
     ${act.length ? act.map(projectCard).join("") : `<div class="empty">Henüz proje yok. "Yeni proje" ile örneğin <b>EmkoTech — 3 fabrika çekimi</b> gibi bir anlaşma aç; her çekim bir kalem olur ve aşamaları burada izlenir.</div>`}
     <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2>
@@ -1025,7 +1076,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1035,6 +1086,9 @@ app.addEventListener("click", async (e) => {
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
   if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if (d.apOk) return apAction("ok", d.apOk);
+  if (d.apRev) return apAction("rev", d.apRev);
+  if (d.apDone) return apAction("done", d.apDone);
   if ("fcNew" in d) return fcDialog({});
   if (d.fcEdit) return fcDialog(S.fc.find((x) => x.id === d.fcEdit));
   if ("exNew" in d) return exDialog({});

@@ -310,3 +310,12 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .av.ph{padding:0;overflow:hidden;background:#E3E8EC}.av.ph img{width:100%;height:100%;object-fit:cover;display:block}
 .pchip{display:inline-flex;align-items:center;gap:6px;padding-left:3px}.pchip .av{font-size:9px}
 .members{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important}.members .card.row{flex-wrap:wrap}.members .card.row>div:nth-child(2){flex:1;min-width:150px}
+
+/* müşteri onayı */
+.apblock{border:2px solid #F2B75B;background:#FFFBF2}
+.apblock .count{display:inline-block;margin-left:8px;padding:3px 10px;border-radius:99px;background:var(--pencere);font-size:14px;vertical-align:middle}
+.ap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:#fff;border:1.5px solid #EADBC0}
+.ap.ready{border-color:#CFE6D7;background:#F6FBF7}
+.apb{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
+.apb b{font-size:17px}.apb .muted{font-size:14px}
+.apa{display:flex;flex-wrap:wrap;gap:8px}
