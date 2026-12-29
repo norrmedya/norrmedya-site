@@ -377,3 +377,5 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
   .nav{overflow-x:auto;justify-content:flex-start!important}.nav a{flex:0 0 62px!important;min-width:62px}
   .nav .nbadge{position:absolute;top:2px;right:6px;min-width:16px;height:16px;font-size:10px;padding:0 4px}
 }
+.upl{display:inline-block;align-self:flex-start;font-size:13px;font-weight:600;color:#1E6B3F;background:#D5EEDD;border-radius:99px;padding:3px 10px;margin:2px 0}
+.apwait{font-size:14px;color:#6B4A0E;align-self:center}

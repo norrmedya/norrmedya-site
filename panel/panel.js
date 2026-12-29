@@ -187,6 +187,7 @@ function taskCard(t, { showBtn = true } = {}) {
       <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
       ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}
+      ${t.uploaded_at && t.status !== "Tamamlandı" ? `<div class="upl">📁 Video Drive'a yüklendi${t.upload_count > 1 ? ` (${t.upload_count} dosya)` : ""} · işi bitirdiysen "Bitirdim"e bas</div>` : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
       ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">Bağlantıyı aç</a>` : ""}
     </div>
@@ -414,9 +415,11 @@ function apCard(t, mode, can = true) {
   const when = t.done_at ? trDate(t.done_at) : "";
   return `<article class="ap ${mode}"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
       <b>${isDesign(t) ? "🖼 " : "🎬 "}${esc(t.title.replace(/^Kurgu: /, ""))}</b>
+      ${t.uploaded_at ? `<span class="upl">📁 Drive'a yüklendi · ${new Date(t.uploaded_at).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}${t.upload_count > 1 ? ` · ${t.upload_count} dosya` : ""}</span>` : ""}
       <span class="muted">${mode === "wait" ? `${t.kind === "revize" ? "Revizeyi" : isDesign(t) ? "Tasarımı" : "Kurguyu"} ${esc(ed)} bitirdi${when ? " · " + when : ""}. Müşteri cevabı bekleniyor.` : `Müşteri onayladı${t.approved_at ? " · " + trDate(t.approved_at) : ""}. Paylaşım ya da teslim bekliyor.`}</span></div>
     <div class="apa">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">${isDesign(t) ? "Tasarımı aç" : "Videoyu aç"}</a>` : ""}
-      ${!can ? "" : mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
+      ${!can ? "" : mode === "wait" && !isDesign(t) && !t.uploaded_at && !t.link ? `<span class="apwait">📁 Drive'a video yüklenince onay düğmeleri açılır</span><button type="button" class="btn ghost sm" data-ap-link="${t.id}">Linki elle ekle</button>`
+        : mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
         : `<button type="button" class="btn amber sm" data-ap-done="${t.id}">${icon("check", 2.6)}Paylaşıldı / teslim edildi</button>`}</div></article>`;
 }
 const isMedyaci = () => (S.me?.roles || []).includes("Medyacı");
@@ -1270,7 +1273,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1284,6 +1287,7 @@ app.addEventListener("click", async (e) => {
   if (d.newMeet !== undefined) return meetDialog({ day: d.newMeet || undefined });
   if (d.setShoot) return setShootDialog(S.tasks.find((x) => x.id === d.setShoot));
   if (d.msgDel) { if (!confirm("Mesaj silinsin mi?")) return; const { error } = await sb.from("messages").delete().eq("id", +d.msgDel); if (error) toast("Silinemedi: " + error.message); else { S.msgs = S.msgs.filter((m) => m.id !== +d.msgDel); refreshChatUi(); } return; }
+  if (d.apLink) { const u = prompt("Videonun Drive linkini yapıştır:"); if (!u || !/^https?:\/\//.test(u.trim())) { if (u) toast("Geçerli bir link değil."); return; } await run(sb.from("tasks").update({ link: u.trim() }).eq("id", d.apLink), "Link eklendi, onay düğmeleri açıldı."); await loadAll(); return render(); }
   if (d.apOk) return apAction("ok", d.apOk);
   if (d.apRev) return apAction("rev", d.apRev);
   if (d.apDone) return apAction("done", d.apDone);
