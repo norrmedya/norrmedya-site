@@ -53,6 +53,8 @@ const I = {
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
   back: '<path d="M15 18 9 12l6-6"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+  meet: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5M10.5 19c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5"/>',
   next: '<path d="m9 18 6-6-6-6"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 };
@@ -64,6 +66,7 @@ const CEKIM_TURLERI = ["Sosyal medya içerik çekimi", "Gayrimenkul fotoğraf", 
 const RENKLER = [["sari", "Sarı", "#FBE7C2", "#C98A1B"], ["mavi", "Mavi", "#D6E6F7", "#3B74B5"], ["yesil", "Yeşil", "#D5EEDD", "#2F8A55"], ["kirmizi", "Kırmızı", "#F8D5D1", "#C0453A"], ["mor", "Mor", "#E6DCF5", "#7A55B8"], ["turuncu", "Turuncu", "#FCDCC4", "#D06A1F"], ["pembe", "Pembe", "#F8D9E8", "#C04A85"], ["gri", "Gri", "#E3E8EC", "#5E6E7A"]];
 const renk = (k) => RENKLER.find((r) => r[0] === k) || RENKLER[0];
 const SAATLER = (() => { const a = []; for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) { if (h === 22 && m) break; a.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`); } return a; })();
+const isCal = (t) => isShoot(t) || (t.role === "Kameraman" && !!t.shoot_time && !t.flow) || (t.flow && t.role === "Kameraman" && !!t.shoot_time);
 const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
 const askEdit = (t) => !t.flow && t.kind !== "kurgu" && t.kind !== "revize" && (t.role === "Kameraman" || isShoot(t));
 const willEdit = (t) => (isShoot(t) ? t.edit_needed : t.role === "Kameraman" && t.kind !== "kurgu");
@@ -85,8 +88,10 @@ async function loadAll() {
     sb.from("activity").select("*").order("created_at", { ascending: false }).limit(30),
     sb.from("flow_templates").select("*").order("step"),
   ]);
-  const [pr, pi] = await Promise.all([sb.from("projects").select("*").order("created_at", { ascending: false }), sb.from("project_items").select("*").order("position")]);
+  const [pr, pi, mt, ms] = await Promise.all([sb.from("projects").select("*").order("created_at", { ascending: false }), sb.from("project_items").select("*").order("position"),
+    sb.from("meetings").select("*").order("day").order("start_time"), sb.from("messages").select("*").order("id", { ascending: false }).limit(400)]);
   S.projects = pr.error ? [] : pr.data; S.items = pi.error ? [] : pi.data;
+  S.meetings = mt.error ? [] : mt.data; S.msgs = ms.error ? [] : ms.data.reverse();
   for (const r of [m, c, t, p, a, f]) if (r.error) throw r.error;
   S.members = m.data; S.customers = c.data; S.tasks = t.data; S.posts = p.data; S.activity = a.data; S.templates = f.data;
   if (S.me?.is_admin) {
@@ -99,7 +104,10 @@ async function loadAll() {
 }
 
 let reloadT;
-function scheduleReload() { clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); if (!dlg.open) render(); }, 400); }
+function scheduleReload(pl) {
+  if (pl && pl.table === "messages") return onMsgChange(pl);
+  clearTimeout(reloadT); reloadT = setTimeout(async () => { await loadAll(); if (!dlg.open && !chatBusy()) render(); }, 400);
+}
 
 // ---------- giriş ----------
 function loginView(msg = "") {
@@ -152,13 +160,13 @@ function newPasswordView() {
 
 // ---------- kabuk ----------
 function shell(active, inner) {
-  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["surec", "flow", "Süreç"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
+  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["sohbet", "chat", "Sohbet"], ["surec", "flow", "Süreç"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
   if (S.me?.is_admin) nav.push(["odemeler", "money", "Ödemeler"]);
   return `
   <div class="shell">
     <nav class="side" aria-label="Ana menü">
       <a class="brand" href="#panom"><i>N</i><span>Norr Medya</span></a>
-      <div class="nav">${nav.map(([h, i, t]) => `<a href="#${h}" ${active === h ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</div>
+      <div class="nav">${nav.map(([h, i, t]) => `<a href="#${h}" ${active === h ? 'aria-current="page"' : ""}>${icon(i)}${t}${h === "sohbet" ? `<span class="nbadge" id="chatBadge">${unreadTotal() || ""}</span>` : ""}</a>`).join("")}</div>
       <div class="who">${avatar(S.me, 0, "", "#2B4A63;color:#F3F5F4")}
         <div><b>${esc(S.me.name.split(" ")[0])}</b><small>${esc((S.me.roles || []).join(", ") || "Ekip")}</small></div>
         <a class="pwlink" href="#sifre">Şifre değiştir</a><button type="button" id="logout">Çıkış</button></div>
@@ -174,16 +182,17 @@ function taskCard(t, { showBtn = true } = {}) {
   const step = isShoot(t) ? "Çekim" : t.kind === "kurgu" && !t.flow ? "Kurgu" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
   return `
   <article class="task">
-    <div class="bar" style="background:${late ? "var(--kirmizi)" : isShoot(t) ? renk(t.color)[3] : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
+    <div class="bar" style="background:${late ? "var(--kirmizi)" : isShoot(t) || t.shoot_time ? renk(t.color)[3] : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
     <div class="body">
       <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
-      ${isShoot(t) ? shootInfo(t) : ""}
+      ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
       ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">Bağlantıyı aç</a>` : ""}
     </div>
     <div class="end">
       <span class="due ${late ? "late" : ""}">${esc(dueLabel(t.due))}</span>
+      ${showBtn && t.role === "Kameraman" && !isShoot(t) && t.status !== "Tamamlandı" ? `<button type="button" class="btn line sm" data-set-shoot="${t.id}">${icon("cal", 2)}${t.shoot_time ? "Çekim gününü değiştir" : "Çekim günü belirle"}</button>` : ""}
       ${showBtn ? `<button type="button" class="btn amber big" data-finish="${t.id}">Bitirdim</button>` : ""}
     </div>
   </article>`;
@@ -250,7 +259,7 @@ function viewPanom() {
           <div class="end"><span class="due">${esc(dueLabel(t.due))}</span><button type="button" class="btn line" data-claim="${t.id}">Ben üstlenirim</button></div></article>`).join("")
           : `<div class="empty">Sahipsiz iş yok.</div>`}
       </section>
-      <aside class="col-b">${upcomingBlock()}${activityBlock()}</aside>
+      <aside class="col-b">${meetBlock()}${upcomingBlock()}${activityBlock()}</aside>
     </div>`);
 }
 
@@ -287,7 +296,7 @@ function viewTakvim() {
       <div class="row" style="gap:14px"><button type="button" class="btn ghost" data-cal="-1" aria-label="Önceki ay">${icon("back", 2.2)}</button>
         <h1>${AYLAR[m]} ${y}</h1><button type="button" class="btn ghost" data-cal="1" aria-label="Sonraki ay">${icon("next", 2.2)}</button></div>
       <div class="filters"><label for="fm2">Müşteri</label><select id="fm2" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-        <button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button></div>
+        <button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button></div>
     </header>
     <div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>
     <div class="cal"><div class="calg">
@@ -295,11 +304,12 @@ function viewTakvim() {
       ${cells.map((d) => { const k = iso(d); const ps = S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)); return `
         <div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayISO() ? "today" : ""}">
           <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için çekim ya da paylaşım ekle">+</button></div>
-          ${S.tasks.filter((t) => isShoot(t) && t.due === k && !fm).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title)}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
+          ${S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
+          ${S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
           ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
         </div>`; }).join("")}
     </div></div>
-    <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider. 📷 işaretliler planlanan çekimler; bir gün önce saat 18:00'de gruba hatırlatma düşer.</p>`);
+    <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider. 📷 işaretliler planlanan çekimler; bir gün önce saat 18:00'de gruba hatırlatma düşer. 🗓 toplantılar için 1 saat önce hatırlatma gider.</p>`);
 }
 
 function viewMusteriler() {
@@ -393,18 +403,19 @@ function visitLog() {
 
 
 // ---------- müşteri onayı (projesiz kurgular) ----------
-const isEditTask = (t) => (t.kind === "kurgu" || t.kind === "revize") && t.status === "Tamamlandı" && !t.project_item_id;
+const isEditTask = (t) => (t.kind === "kurgu" || t.kind === "revize" || (t.role === "Tasarımcı" && t.kind === "is")) && t.status === "Tamamlandı" && !t.project_item_id;
+const isDesign = (t) => t.role === "Tasarımcı";
 function approvalLists() {
   const ed = S.tasks.filter(isEditTask).sort(byNew);
   return { wait: ed.filter((t) => !t.approval), ready: ed.filter((t) => t.approval === "onaylandi" && !t.delivered_at) };
 }
 function apCard(t, mode, can = true) {
-  const ed = t.assignee_id ? firstName(t.assignee_id) : "editör";
+  const ed = t.assignee_id ? firstName(t.assignee_id) : isDesign(t) ? "tasarımcı" : "editör";
   const when = t.done_at ? trDate(t.done_at) : "";
   return `<article class="ap ${mode}"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
-      <b>${esc(t.title.replace(/^Kurgu: /, ""))}</b>
-      <span class="muted">${mode === "wait" ? `${t.kind === "revize" ? "Revizeyi" : "Kurguyu"} ${esc(ed)} bitirdi${when ? " · " + when : ""}. Müşteri cevabı bekleniyor.` : `Müşteri onayladı${t.approved_at ? " · " + trDate(t.approved_at) : ""}. Paylaşım ya da teslim bekliyor.`}</span></div>
-    <div class="apa">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">Videoyu aç</a>` : ""}
+      <b>${isDesign(t) ? "🖼 " : "🎬 "}${esc(t.title.replace(/^Kurgu: /, ""))}</b>
+      <span class="muted">${mode === "wait" ? `${t.kind === "revize" ? "Revizeyi" : isDesign(t) ? "Tasarımı" : "Kurguyu"} ${esc(ed)} bitirdi${when ? " · " + when : ""}. Müşteri cevabı bekleniyor.` : `Müşteri onayladı${t.approved_at ? " · " + trDate(t.approved_at) : ""}. Paylaşım ya da teslim bekliyor.`}</span></div>
+    <div class="apa">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">${isDesign(t) ? "Tasarımı aç" : "Videoyu aç"}</a>` : ""}
       ${!can ? "" : mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
         : `<button type="button" class="btn amber sm" data-ap-done="${t.id}">${icon("check", 2.6)}Paylaşıldı / teslim edildi</button>`}</div></article>`;
 }
@@ -422,16 +433,17 @@ function approvalBlock(compact) {
   </section>`;
 }
 function taskRevizeDialog(t) {
-  const editors = S.members.filter((m) => m.active && (m.roles || []).includes("Editör"));
+  const rrole = isDesign(t) ? "Tasarımcı" : "Editör";
+  const editors = S.members.filter((m) => m.active && (m.roles || []).includes(rrole));
   openDialog(`<h2>Revize istendi</h2><p style="margin:0;font-weight:600">${esc(tName(t))} · ${esc(t.title.replace(/^(Kurgu|Revize): /, ""))}</p>
     <div class="field"><label for="tr_n">Müşterinin istediği değişiklikler</label><textarea id="tr_n" name="note" required placeholder="Örn. 2. videoda müzik değişsin, logo sonda daha uzun kalsın."></textarea></div>
     <div class="grid2"><div class="field"><label for="tr_a">Kim yapacak</label><select id="tr_a" name="assignee_id">${opt(editors.map((m) => [m.id, m.name]), t.assignee_id || editors[0]?.id, "Sahipsiz")}</select></div>
-      <div class="field"><label for="tr_d">Son tarih</label><input id="tr_d" name="due" type="date" value="${new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" })}"></div></div>
+      <div class="field"><label for="tr_d">Son teslim tarihi</label><input id="tr_d" name="due" type="date" value="${new Date(Date.now() + 2 * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" })}"></div></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Revizeyi gönder</button></div>`,
     async (fd) => {
       const note = fd.get("note").trim(); if (!note) { toast("Revize notunu yaz."); throw new Error("x"); }
       const base = t.title.replace(/^(Kurgu|Revize): /, "");
-      await run(sb.from("tasks").insert({ kind: "revize", role: "Editör", title: `Revize: ${base}`, customer_id: t.customer_id, client_name: t.client_name,
+      await run(sb.from("tasks").insert({ kind: "revize", role: rrole, title: `Revize: ${base}`, customer_id: t.customer_id, client_name: t.client_name,
         assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, note, link: t.link || null, created_by: S.me.id }));
       await run(sb.from("tasks").update({ approval: "revize" }).eq("id", t.id), "Revize editöre gitti, Telegram'dan haber verildi.");
     });
@@ -605,6 +617,170 @@ async function addItem(pid) {
 }
 
 
+
+// ---------- tahsilat ----------
+function dueItems() {
+  const t = todayIso(), cm = monthKey(t), out = [];
+  for (const x of S.pm.filter((x) => x.active)) {
+    let m = monthKey(x.start_month); const from = shiftMonth(cm, -11); if (m < from) m = from;
+    for (; m <= cm; m = shiftMonth(m, 1)) {
+      const st = subStatus(x, m);
+      if (st.rec) continue;
+      out.push({ type: "sub", x, m, k: st.k, amount: +x.fee, due: st.due, text: st.text });
+    }
+  }
+  for (const d of S.pd) {
+    const c = dealCalc(d); if (c.k === "ok") continue;
+    const late = d.job_date && d.job_date < t;
+    out.push({ type: "deal", d, c, k: late ? "late" : "wait", amount: c.rest, due: d.job_date || "9999", text: c.paid > 0 ? `Kalan ${tl(c.rest)} bekleniyor` : "Ön ödeme bekleniyor" });
+  }
+  return out.sort((a, b) => (a.k === "late" ? 0 : 1) - (b.k === "late" ? 0 : 1) || (a.due || "").localeCompare(b.due || ""));
+}
+const lateCount = () => (S.pm ? dueItems().filter((o) => o.k === "late").length : 0);
+function viewTahsilat() {
+  const items = dueItems(), late = items.filter((o) => o.k === "late"), wait = items.filter((o) => o.k !== "late");
+  const sum = (a) => a.reduce((s, o) => s + o.amount, 0);
+  const row = (o) => o.type === "sub"
+    ? `<li class="tah ${o.k}"><div class="tb"><div class="cust">Aylık · ${monthLabel(o.m)}</div><b>${esc(pName(o.x))}</b><span class="pst ${o.k}">${esc(o.text)}</span></div>
+        <div class="ta"><b class="num">${tl(o.amount)}</b><button type="button" class="btn amber sm" data-rec-new="${o.x.id}" data-per="${o.m}">${icon("check", 2.6)}Ödeme al</button><button type="button" class="btn ghost sm" data-sub-edit="${o.x.id}">Düzenle</button></div></li>`
+    : `<li class="tah ${o.k}"><div class="tb"><div class="cust">Ekstra iş${o.d.job_date ? " · iş tarihi " + trDate(o.d.job_date) : ""}</div><b>${esc(pName(o.d))} — ${esc(o.d.title)}</b><span class="pst ${o.k}">${o.k === "late" ? "Gecikti · " : ""}${esc(o.text)}</span></div>
+        <div class="ta"><b class="num">${tl(o.amount)}</b><button type="button" class="btn amber sm" data-pay-new="${o.d.id}">${icon("check", 2.6)}Ödeme al</button><button type="button" class="btn ghost sm" data-deal-edit="${o.d.id}">Düzenle</button></div></li>`;
+  return `
+    <div class="stats money">
+      <div class="stat"><b class="${late.length ? "bad" : ""}">${tl(sum(late))}</b><span>Geciken alacak (${late.length})</span></div>
+      <div class="stat"><b>${tl(sum(wait))}</b><span>Bekleyen alacak (${wait.length})</span></div>
+      <div class="stat"><b>${tl(sum(items))}</b><span>Toplam alacak</span></div>
+    </div>
+    <section class="card stack"><h2 style="margin:0">Gecikenler</h2>
+      ${late.length ? `<ul class="tahs">${late.map(row).join("")}</ul>` : `<div class="empty" style="margin:0">Geciken ödeme yok. 👌</div>`}</section>
+    <section class="card stack"><h2 style="margin:0">Bekleyenler</h2>
+      <p class="muted" style="margin:0">Bu ayın henüz gelmemiş aylık ödemeleri ve kalanı alınmamış ekstra işler.</p>
+      ${wait.length ? `<ul class="tahs">${wait.map(row).join("")}</ul>` : `<div class="empty" style="margin:0">Bekleyen ödeme yok.</div>`}</section>`;
+}
+
+// ---------- toplantılar ----------
+function meetBlock() {
+  const t = todayIso();
+  const mine = S.meetings.filter((x) => x.day >= t && ((x.attendees || []).includes(S.me.id) || x.created_by === S.me.id)).slice(0, 4);
+  if (!mine.length) return "";
+  return `<section class="card stack meetbox" aria-labelledby="mtb"><h2 id="mtb" style="margin:0">Toplantılarım</h2>
+    ${mine.map((x) => `<button type="button" class="mrow" data-open-meet="${x.id}"><span class="mday"><b>${+x.day.slice(8)}</b><small>${AYLAR[+x.day.slice(5, 7) - 1].slice(0, 3)}</small></span>
+      <span><b>${esc(x.title)}</b><small>${x.day === t ? "Bugün" : dueLabel(x.day)}${x.start_time ? " · " + hhmm(x.start_time) : ""}${x.place ? " · " + esc(x.place) : ""}</small></span></button>`).join("")}</section>`;
+}
+function meetDialog(x = {}) {
+  const isNew = !x.id;
+  const att = new Set(x.attendees || (isNew ? [S.me.id] : []));
+  openDialog(`<h2>${isNew ? "Toplantı ekle" : "Toplantı"}</h2>
+    <div class="field"><label for="mt_t">Konu</label><input id="mt_t" name="title" type="text" required value="${esc(x.title)}" placeholder="Örn. Ocak içerik planı toplantısı"></div>
+    <div class="grid2"><div class="field"><label for="mt_d">Tarih</label><input id="mt_d" name="day" type="date" required value="${esc(x.day || todayIso())}"></div>
+      <div class="field"><label for="mt_h">Saat</label><select id="mt_h" name="start_time">${opt(SAATLER.map((v) => [v, v]), hhmm(x.start_time), "Saat seç")}</select></div></div>
+    <div class="field"><label for="mt_p">Yer ya da link</label><input id="mt_p" name="place" type="text" value="${esc(x.place)}" placeholder="Örn. Ofis, müşteri yeri, Google Meet linki"></div>
+    <div class="field"><label for="mt_c">Müşteri (varsa)</label><select id="mt_c" name="customer_id">${opt(S.customers.map((c) => [c.id, c.name]), x.customer_id || "", "İç toplantı")}</select></div>
+    <fieldset class="field" style="border:0;padding:0;margin:0"><legend style="font-size:14px;font-weight:600;margin-bottom:6px">Katılanlar</legend>
+      <div class="checks">${S.members.filter((m) => m.active).map((m) => `<label><input type="checkbox" name="att" value="${m.id}" ${att.has(m.id) ? "checked" : ""}>${esc(m.name)}</label>`).join("")}</div></fieldset>
+    <div class="field"><label for="mt_n">Not / gündem</label><textarea id="mt_n" name="note">${esc(x.note)}</textarea></div>
+    <p class="muted sm" style="margin:0">Kaydedince Telegram grubuna haber gider ve katılanlar etiketlenir; toplantıdan 1 saat önce hatırlatma düşer.</p>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${isNew ? "Toplantıyı ekle" : "Kaydet"}</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Toplantı silinsin mi?")) throw new Error("x"); return run(sb.from("meetings").delete().eq("id", x.id), "Toplantı silindi."); }
+      const row = { title: fd.get("title").trim(), day: fd.get("day"), start_time: fd.get("start_time") || null, place: fd.get("place").trim() || null, customer_id: fd.get("customer_id") || null, attendees: fd.getAll("att"), note: fd.get("note").trim() || null };
+      if (!row.title || !row.day) { toast("Konu ve tarih gerekli."); throw new Error("x"); }
+      return isNew ? run(sb.from("meetings").insert({ ...row, created_by: S.me.id }), "Toplantı eklendi, Telegram'a haber gitti.") : run(sb.from("meetings").update(row).eq("id", x.id), "Kaydedildi.");
+    });
+}
+
+// ---------- çekim günü belirle ----------
+function setShootDialog(t) {
+  openDialog(`<h2>Çekim günü belirle</h2><p style="margin:0;font-weight:600">${esc(tName(t))} · ${esc(t.title)}</p>
+    <div class="grid2"><div class="field"><label for="ss_d">Tarih</label><input id="ss_d" name="due" type="date" required value="${esc(t.due || todayIso())}"></div>
+      <div class="field"><label for="ss_h">Saat</label><select id="ss_h" name="shoot_time" required>${opt(SAATLER.map((v) => [v, v]), hhmm(t.shoot_time), "Saat seç")}</select></div></div>
+    <div class="field"><label for="ss_l">Adres ya da konum</label><input id="ss_l" name="location" type="text" value="${esc(t.location)}" placeholder="Örn. Kurtköy, Pendik"></div>
+    <p class="muted sm" style="margin:0">Kaydedince takvime eklenir, Telegram'dan "Çekim günü belirlendi" haberi gider ve bir gün önce hatırlatma düşer. İş açık kalır; çekimi yapıp görüntüleri yükleyince "Bitirdim" dersin.</p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
+    async (fd) => {
+      const row = { due: fd.get("due"), shoot_time: fd.get("shoot_time") || null, location: fd.get("location").trim() || null };
+      if (!row.due || !row.shoot_time) { toast("Tarih ve saat gerekli."); throw new Error("x"); }
+      return run(sb.from("tasks").update(row).eq("id", t.id), "Çekim günü kaydedildi, Telegram'a haber gitti.");
+    });
+}
+
+// ---------- sohbet ----------
+const KANALLAR = [["medya", "Medya", "Sosyal medya, içerik planı ve reklam"], ["produksiyon", "Prodüksiyon", "Çekim, kurgu ve tasarım"], ["salon", "Salon", "Herkesin olduğu genel kanal"]];
+const lastSeenKey = (ch) => `norr_chat_seen_${ch}`;
+function chatSeen(ch) { try { return +localStorage.getItem(lastSeenKey(ch)) || 0; } catch (_) { return 0; } }
+function markSeen(ch) { const ids = S.msgs.filter((m) => m.channel === ch).map((m) => m.id); if (!ids.length) return; try { localStorage.setItem(lastSeenKey(ch), String(Math.max(...ids))); } catch (_) {} }
+function unread(ch) { if (!S.msgs || !S.me) return 0; const ls = chatSeen(ch); return S.msgs.filter((m) => m.channel === ch && m.id > ls && m.member_id !== S.me.id).length; }
+function unreadTotal() { return KANALLAR.reduce((a, [k]) => a + (currentChat() === k ? 0 : unread(k)), 0); }
+function currentChat() { const [pg, id] = location.hash.slice(1).split("/"); return pg === "sohbet" ? id || S.chatCh || "salon" : null; }
+const chatBusy = () => { const ta = document.getElementById("chatIn"); return !!(ta && ta.value.trim() && document.activeElement === ta); };
+const linkify = (txt) => esc(txt).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/\n/g, "<br>");
+function msgHtml(m, prev) {
+  const mem = S.members.find((x) => x.id === m.member_id);
+  const same = prev && prev.member_id === m.member_id && Date.parse(m.created_at) - Date.parse(prev.created_at) < 5 * 60000;
+  const time = new Date(m.created_at).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
+  const day = new Date(m.created_at).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+  const pday = prev ? new Date(prev.created_at).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }) : null;
+  const sep = day !== pday ? `<li class="dsep"><span>${day === todayIso() ? "Bugün" : trDate(day)}</span></li>` : "";
+  const mine = m.member_id === S.me.id;
+  return `${sep}<li class="msg ${mine ? "mine" : ""} ${same && !sep ? "cont" : ""}" data-mid="${m.id}">
+    ${same && !sep ? `<span class="avsp"></span>` : avatar(mem, 36)}
+    <div class="mb">${same && !sep ? "" : `<div class="mh"><b>${esc(mem?.name || "?")}</b><time>${time}</time></div>`}<div class="mt">${linkify(m.body)}</div></div>
+    ${mine || S.me.is_admin ? `<button type="button" class="mdel" data-msg-del="${m.id}" aria-label="Mesajı sil" title="Sil">×</button>` : ""}</li>`;
+}
+function chatListHtml(ch) {
+  const list = S.msgs.filter((m) => m.channel === ch);
+  if (!list.length) return `<li class="cempty">Bu kanalda henüz mesaj yok. İlk mesajı sen yaz.</li>`;
+  return list.map((m, i) => msgHtml(m, list[i - 1])).join("");
+}
+function viewSohbet(ch) {
+  if (!KANALLAR.some(([k]) => k === ch)) ch = "salon";
+  S.chatCh = ch; markSeen(ch);
+  const meta = KANALLAR.find(([k]) => k === ch);
+  return shell("sohbet", `
+    <div class="chat">
+      <nav class="chans" aria-label="Kanallar">${KANALLAR.map(([k, ad, ac]) => `<a href="#sohbet/${k}" ${k === ch ? 'aria-current="page"' : ""}><b># ${ad}</b><small>${ac}</small>${k !== ch && unread(k) ? `<span class="nbadge on">${unread(k)}</span>` : ""}</a>`).join("")}</nav>
+      <section class="croom" aria-label="${meta[1]} kanalı">
+        <header class="chead"><h1># ${meta[1]}</h1><p>${meta[2]}</p></header>
+        <ul class="msgs" id="msgs" aria-live="polite">${chatListHtml(ch)}</ul>
+        <form class="cform" id="chatForm"><label for="chatIn" class="sr">Mesaj</label>
+          <textarea id="chatIn" rows="1" placeholder="# ${meta[1]} kanalına yaz…" title="Enter gönderir, Shift+Enter alt satır">${esc((S.chatDraft || {})[ch] || "")}</textarea>
+          <button class="btn amber" type="submit">Gönder</button></form>
+      </section>
+    </div>`);
+}
+function afterChatRender() {
+  const box = document.getElementById("msgs"); if (!box) return;
+  box.scrollTop = box.scrollHeight;
+  const f = document.getElementById("chatForm"), ta = document.getElementById("chatIn");
+  const grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; };
+  ta.addEventListener("input", () => { (S.chatDraft ||= {})[S.chatCh] = ta.value; grow(); }); grow();
+  ta.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } });
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); const body = ta.value.trim(); if (!body) return;
+    ta.value = ""; (S.chatDraft ||= {})[S.chatCh] = ""; grow();
+    const { error } = await sb.from("messages").insert({ channel: S.chatCh, member_id: S.me.id, body });
+    if (error) { ta.value = body; toast("Mesaj gönderilemedi: " + error.message); }
+  });
+  if (window.matchMedia("(min-width: 821px)").matches) ta.focus();
+}
+function refreshChatUi() {
+  const b = document.getElementById("chatBadge"); if (b) b.textContent = unreadTotal() || "";
+  const ch = currentChat(); const box = document.getElementById("msgs");
+  if (ch && box) { const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80; box.innerHTML = chatListHtml(ch); markSeen(ch); if (atBottom) box.scrollTop = box.scrollHeight;
+    document.querySelectorAll(".chans a").forEach((a) => { const k = a.getAttribute("href").split("/")[1]; const n = k !== ch ? unread(k) : 0; let s = a.querySelector(".nbadge"); if (n) { if (!s) { s = document.createElement("span"); s.className = "nbadge on"; a.appendChild(s); } s.textContent = n; } else if (s) s.remove(); }); }
+}
+function onMsgChange(pl) {
+  if (pl.eventType === "INSERT" && !S.msgs.some((m) => m.id === pl.new.id)) {
+    S.msgs.push(pl.new);
+    if (pl.new.member_id !== S.me.id && currentChat() !== pl.new.channel && document.visibilityState === "visible") {
+      const mem = S.members.find((x) => x.id === pl.new.member_id); const ch = KANALLAR.find(([k]) => k === pl.new.channel);
+      toast(`# ${ch ? ch[1] : ""} · ${mem ? mem.name.split(" ")[0] : ""}: ${pl.new.body.slice(0, 60)}`);
+    }
+  }
+  if (pl.eventType === "DELETE") S.msgs = S.msgs.filter((m) => m.id !== pl.old.id);
+  refreshChatUi();
+}
+
 // ---------- ödemeler (yalnızca yöneticiler) ----------
 const TL = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
 const tl = (n) => TL.format(+n || 0);
@@ -635,15 +811,16 @@ function dealCalc(d) {
 }
 function viewOdemeler(tab) {
   const tabs = `<div class="tabs" role="tablist">
+    <a role="tab" href="#odemeler/tahsilat" aria-selected="${tab === "tahsilat"}">Tahsilat ve gecikenler${lateCount() ? ` <span class="nbadge on">${lateCount()}</span>` : ""}</a>
     <a role="tab" href="#odemeler/sabit" aria-selected="${tab === "sabit"}">Sabit sosyal medya</a>
     <a role="tab" href="#odemeler/ekstra" aria-selected="${tab === "ekstra"}">Ekstra anlaşmalar ve çekimler</a>
     <a role="tab" href="#odemeler/kar" aria-selected="${tab === "kar"}">Kâr / zarar</a></div>`;
   return shell("odemeler", `
     <header class="head"><div><h1>Ödemeler</h1><p>Bu sayfayı yalnızca yöneticiler görür.</p></div>
-      ${tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
+      ${tab === "tahsilat" ? `<div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn line" href="#odemeler/sabit">Aylık müşteriler</a><button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button></div>` : tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
         : `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-fc-new>${icon("plus", 2.4)}Sabit gider</button><button type="button" class="btn" data-ex-new>${icon("plus", 2.4)}Gider ekle</button></div>`}</header>
     ${tabs}
-    ${tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
+    ${tab === "tahsilat" ? viewTahsilat() : tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
 }
 function viewSabit() {
   const m = curMonth();
@@ -666,7 +843,7 @@ function viewSabit() {
       ${sts.map(({ x, st }) => `<tr class="r-${st.k}"><td><button type="button" class="linkbtn" data-sub-edit="${x.id}">${esc(pName(x))}</button>${x.invoice ? ` <span class="chip">Faturalı</span>` : ""}${x.note ? `<div class="muted sm">${esc(x.note)}</div>` : ""}</td>
         <td class="num">${tl(x.fee)}</td><td>Ayın ${x.pay_day}. günü</td>
         <td><span class="pst ${st.k}">${esc(st.text)}</span></td>
-        <td class="act">${st.rec ? `<button type="button" class="btn ghost sm" data-rec-edit="${st.rec.id}">Düzelt</button>` : `<button type="button" class="btn amber sm" data-rec-new="${x.id}">${icon("check", 2.6)}Ödendi</button>`}</td></tr>`).join("")}
+        <td class="act">${st.rec ? `<button type="button" class="btn ghost sm" data-rec-edit="${st.rec.id}">Ödemeyi düzelt</button>` : `<button type="button" class="btn amber sm" data-rec-new="${x.id}">${icon("check", 2.6)}Ödeme al</button>`}<button type="button" class="btn ghost sm" data-sub-edit="${x.id}">Düzenle</button></td></tr>`).join("")}
     </tbody></table></div>` : `<div class="empty">Henüz aylık müşteri eklenmedi. "Aylık müşteri ekle" ile ücretini ve ödeme gününü gir; her ay burada ödendi/bekliyor olarak görünür.</div>`}
     ${passive.length ? `<details class="card"><summary><b>Pasif müşteriler (${passive.length})</b></summary><ul class="plain">${passive.map((x) => `<li><button type="button" class="linkbtn" data-sub-edit="${x.id}">${esc(pName(x))}</button> · ${tl(x.fee)}</li>`).join("")}</ul></details>` : ""}`;
 }
@@ -807,8 +984,8 @@ function subDialog(x = {}) {
     });
   bindCustToggle("sb_c", "sb_nw");
 }
-function recDialog(sub, rec) {
-  const m = curMonth();
+function recDialog(sub, rec, per) {
+  const m = per || curMonth();
   openDialog(`<h2>${esc(pName(sub))} · ${monthLabel(rec ? monthKey(rec.period) : m)}</h2>
     <div class="grid2"><div class="field"><label for="rc_a">Alınan tutar (₺)</label><input id="rc_a" name="amount" type="number" min="0" step="50" required value="${rec ? rec.amount : sub.fee}"></div>
       <div class="field"><label for="rc_d">Ödeme tarihi</label><input id="rc_d" name="paid_at" type="date" required value="${rec ? rec.paid_at : todayIso()}"></div></div>
@@ -888,7 +1065,8 @@ function taskDialog(t = {}) {
     <h2>${isNew ? "Yeni iş ata" : "İşi düzenle"}</h2>
     <div class="field"><label for="f_title">İş</label><input id="f_title" name="title" type="text" required value="${esc(t.title)}"></div>
     <div class="grid2">
-      <div class="field"><label for="f_c">Müşteri</label><select id="f_c" name="customer_id">${custOpts(t.customer_id)}</select></div>
+      <div class="field"><label for="f_c">Müşteri</label><select id="f_c" name="customer_id">${opt(S.customers.map((c) => [c.id, c.name]), t.customer_id || "", "Kayıtlı değil / müşterisiz")}</select></div>
+      <div class="field" id="f_cnw"><label for="f_cn">Müşteri adı (kayıtlı değilse)</label><input id="f_cn" name="client_name" type="text" value="${esc(t.client_name)}" placeholder="Örn. Fatih Bey — boş bırakılabilir"></div>
       <div class="field"><label for="f_a">Kime</label><select id="f_a" name="assignee_id">${memberOpts(t.assignee_id)}</select></div>
       <div class="field"><label for="f_r">Rol</label><select id="f_r" name="role">${opt(ROLLER.map((r) => [r, r]), t.role, "—")}</select></div>
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
@@ -896,16 +1074,21 @@ function taskDialog(t = {}) {
     </div>
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
+    ${t.flow ? "" : `<div class="field"><label for="f_nx">Bitince kime iletilsin (isteğe bağlı)</label><select id="f_nx" name="next_assignee_id">${opt(S.members.filter((m) => m.active).map((m) => [m.id, `${m.name} · ${(m.roles || []).join(", ")}`]), t.next_assignee_id || "", "Kimseye — iş biter")}</select>
+      <p class="muted sm" style="margin:4px 0 0">Örn. medyacının hazırladığı işi editöre iletmek için. İş "Bitirdim" ile kapanınca seçtiğin kişiye not ve linkle birlikte yeni iş açılır, Telegram'dan haber gider.</p></div>`}
     ${t.flow ? `<p class="muted" style="margin:0">${esc(t.flow)} · Adım ${t.step}</p>` : ""}
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${isNew ? "Ata" : "Kaydet"}</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu iş silinsin mi?")) throw new Error("x"); return run(sb.from("tasks").delete().eq("id", t.id), "İş silindi."); }
-      const row = { title: fd.get("title").trim(), customer_id: fd.get("customer_id") || null, assignee_id: fd.get("assignee_id") || null, role: fd.get("role") || null, due: fd.get("due") || null, note: fd.get("note").trim() || null, link: fd.get("link").trim() || null };
+      const cid = fd.get("customer_id") || null;
+      const row = { title: fd.get("title").trim(), customer_id: cid, client_name: cid ? null : (fd.get("client_name") || "").trim() || null, assignee_id: fd.get("assignee_id") || null, role: fd.get("role") || null, due: fd.get("due") || null, note: fd.get("note").trim() || null, link: fd.get("link").trim() || null };
+      if (!t.flow) row.next_assignee_id = fd.get("next_assignee_id") || null;
       if (!row.title) { toast("İş adını yaz."); throw new Error("x"); }
       if (isNew) return run(sb.from("tasks").insert({ ...row, created_by: S.me.id }), row.assignee_id ? "İş atandı, Telegram'dan haber gitti." : "Sahipsiz iş açıldı.");
       row.status = fd.get("status");
       return run(sb.from("tasks").update(row).eq("id", t.id), "Kaydedildi.");
     });
+  bindCustToggle("f_c", "f_cnw");
 }
 
 function shootDialog(t = {}) {
@@ -958,13 +1141,15 @@ function shootDialog(t = {}) {
 
 function dayAddDialog(day) {
   dlgForm.innerHTML = `<h2>${esc(trDate(day))}</h2><p class="muted" style="margin:0">Bu güne ne eklemek istiyorsun?</p>
-    <div class="choice"><button type="button" class="btn amber big" id="ch_shoot">${icon("cam", 2.2)}Çekim planla</button>
+    <div class="choice c3"><button type="button" class="btn amber big" id="ch_shoot">${icon("cam", 2.2)}Çekim planla</button>
+    <button type="button" class="btn line big" id="ch_meet">${icon("meet", 2)}Toplantı ekle</button>
     <button type="button" class="btn big" id="ch_post">${icon("plus", 2.4)}Paylaşım ekle</button></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button></div>`;
   dlgForm.onsubmit = () => {};
   dlg.showModal();
   document.getElementById("ch_shoot").onclick = () => { dlg.close(); shootDialog({ due: day }); };
   document.getElementById("ch_post").onclick = () => { dlg.close(); postDialog({ date: day }); };
+  document.getElementById("ch_meet").onclick = () => { dlg.close(); meetDialog({ day }); };
 }
 
 function finishDialog(t) {
@@ -1075,15 +1260,17 @@ function render() {
   else if (page === "musteri") html = viewMusteri(id);
   else if (page === "ekip") html = viewEkip();
   else if (page === "surec") html = viewSurec();
-  else if (page === "odemeler" && S.me.is_admin) html = viewOdemeler(id || "sabit");
+  else if (page === "sohbet") html = viewSohbet(id || S.chatCh || "salon");
+  else if (page === "odemeler" && S.me.is_admin) html = viewOdemeler(id || "tahsilat");
   else html = viewPanom();
   app.innerHTML = html;
   document.title = (document.querySelector("h1")?.textContent || "Panel") + " · Norr Medya";
+  if (page === "sohbet") afterChatRender();
   if (page === "is" && id) { const t = S.tasks.find((x) => x.id === id); history.replaceState(null, "", "#panom"); if (t) (isShoot(t) ? shootDialog(t) : taskDialog(t)); }
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1093,6 +1280,10 @@ app.addEventListener("click", async (e) => {
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
   if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if (d.openMeet) return meetDialog(S.meetings.find((x) => x.id === d.openMeet));
+  if (d.newMeet !== undefined) return meetDialog({ day: d.newMeet || undefined });
+  if (d.setShoot) return setShootDialog(S.tasks.find((x) => x.id === d.setShoot));
+  if (d.msgDel) { if (!confirm("Mesaj silinsin mi?")) return; const { error } = await sb.from("messages").delete().eq("id", +d.msgDel); if (error) toast("Silinemedi: " + error.message); else { S.msgs = S.msgs.filter((m) => m.id !== +d.msgDel); refreshChatUi(); } return; }
   if (d.apOk) return apAction("ok", d.apOk);
   if (d.apRev) return apAction("rev", d.apRev);
   if (d.apDone) return apAction("done", d.apDone);
@@ -1102,7 +1293,7 @@ app.addEventListener("click", async (e) => {
   if (d.exEdit) return exDialog(S.ex.find((x) => x.id === d.exEdit));
   if ("subNew" in d) return subDialog({});
   if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
-  if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew));
+  if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew), null, d.per);
   if (d.recEdit) { const r = S.pmr.find((x) => x.id === d.recEdit); return recDialog(S.pm.find((x) => x.id === r.sub_id), r); }
   if (d.payMonth !== undefined) { S.payMonth = d.payMonth === "0" ? monthKey(todayIso()) : shiftMonth(curMonth(), +d.payMonth); return render(); }
   if ("dealNew" in d) return dealDialog({});
