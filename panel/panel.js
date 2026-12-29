@@ -31,6 +31,13 @@ const member = (id) => S.members.find((m) => m.id === id);
 const cust = (id) => S.customers.find((c) => c.id === id);
 const firstName = (id) => (member(id)?.name || "").split(" ")[0];
 const ago = (ts) => { const s = (Date.now() - Date.parse(ts)) / 1000; if (s < 60) return "az önce"; if (s < 3600) return `${Math.floor(s / 60)} dk önce`; if (s < 86400) return `${Math.floor(s / 3600)} sa önce`; if (s < 172800) return "Dün"; return trDate(ts.slice(0, 10)); };
+const FOTOLAR = { "egeturuca34@gmail.com": "ege", "iemreodemis@gmail.com": "emre", "bugraanilyt@gmail.com": "bugra", "oykuddem@gmail.com": "oyku" };
+function avatar(m, size, fallbackName, bg) {
+  const st = size ? `width:${size}px;height:${size}px;` : "";
+  const f = m && (m.avatar_url || (FOTOLAR[(m.email || "").toLowerCase()] && `/assets/img/ekip/${FOTOLAR[m.email.toLowerCase()]}.webp?v=2`));
+  if (f) return `<div class="av ph" style="${st}"><img src="${esc(f)}" alt="" width="64" height="64" loading="lazy"></div>`;
+  return `<div class="av" style="${st}background:${bg || avColor(m?.id)}">${esc(initials(m?.name || fallbackName || "?"))}</div>`;
+}
 const avColor = (id) => ["#D9C8F0", "#F2B75B", "#BFE0CF", "#BFD6EE", "#F4C6C0"][[...(id || "x")].reduce((a, c) => a + c.charCodeAt(0), 0) % 5];
 
 const I = {
@@ -151,7 +158,7 @@ function shell(active, inner) {
     <nav class="side" aria-label="Ana menü">
       <a class="brand" href="#panom"><i>N</i><span>Norr Medya</span></a>
       <div class="nav">${nav.map(([h, i, t]) => `<a href="#${h}" ${active === h ? 'aria-current="page"' : ""}>${icon(i)}${t}</a>`).join("")}</div>
-      <div class="who"><div class="av" style="background:#2B4A63;color:#F3F5F4">${esc(initials(S.me.name))}</div>
+      <div class="who">${avatar(S.me, 0, "", "#2B4A63;color:#F3F5F4")}
         <div><b>${esc(S.me.name.split(" ")[0])}</b><small>${esc((S.me.roles || []).join(", ") || "Ekip")}</small></div>
         <a class="pwlink" href="#sifre">Şifre değiştir</a><button type="button" id="logout">Çıkış</button></div>
     </nav>
@@ -210,7 +217,7 @@ function activityBlock() {
   <section class="card stack" aria-labelledby="act">
     <h2 id="act">Ekipte neler oluyor</h2>
     ${S.activity.length ? S.activity.slice(0, 8).map((a) => { const m = member(a.actor_id); return `
-      <div class="feed"><div class="av" style="background:${avColor(a.actor_id)}">${esc(initials(m?.name || "Sistem"))}</div>
+      <div class="feed">${avatar(m, 0, "Sistem")}
       <div><div><b>${esc(m?.name.split(" ")[0] || "Sistem")}</b> ${esc(a.text)}</div><small>${esc(ago(a.created_at))}</small></div></div>`; }).join("")
       : `<p class="muted" style="margin:0">Henüz hareket yok.</p>`}
   </section>`;
@@ -259,7 +266,7 @@ function viewPano() {
       <section class="lane" data-lane="${d}" aria-label="${d}"><h3><span>${d}</span><span class="muted">${items.length}</span></h3>
       ${shown.map((t) => `<button type="button" class="k" draggable="true" data-drag="${t.id}" data-open-task="${t.id}">
         <span class="cust" style="font-size:13px">${esc(tName(t))}${isShoot(t) ? " · 📷" : ""}</span><b>${esc(t.title)}</b>
-        <span class="row">${t.assignee_id ? `<span class="chip">${esc(firstName(t.assignee_id))}</span>` : `<span class="chip warn">Sahipsiz</span>`}${t.role ? `<span class="chip">${esc(t.role)}</span>` : ""}${t.due && d !== "Tamamlandı" ? `<span class="due ${daysTo(t.due) < 0 ? "late" : ""}" style="font-size:13px">${esc(dueLabel(t.due))}</span>` : ""}</span>
+        <span class="row">${t.assignee_id ? `<span class="chip pchip">${avatar(S.members.find((m) => m.id === t.assignee_id), 22)}${esc(firstName(t.assignee_id))}</span>` : `<span class="chip warn">Sahipsiz</span>`}${t.role ? `<span class="chip">${esc(t.role)}</span>` : ""}${t.due && d !== "Tamamlandı" ? `<span class="due ${daysTo(t.due) < 0 ? "late" : ""}" style="font-size:13px">${esc(dueLabel(t.due))}</span>` : ""}</span>
       </button>`).join("")}</section>`; }).join("")}</div>`);
 }
 
@@ -357,7 +364,7 @@ function viewEkip() {
     <header class="head"><div><h1>Ekip</h1><p>Rol ve Telegram adları bildirimlerde kullanılır.</p></div>
       ${S.me.is_admin ? `<button type="button" class="btn" data-edit-member="">${icon("plus", 2.4)}Kişi ekle</button>` : ""}</header>
     <div class="members">${S.members.map((m) => { const open = S.tasks.filter((t) => t.assignee_id === m.id && t.status !== "Tamamlandı").length; return `
-      <div class="card row" style="gap:14px;align-items:flex-start;${m.active ? "" : "opacity:.55"}"><div class="av" style="width:46px;height:46px;background:${avColor(m.id)}">${esc(initials(m.name))}</div>
+      <div class="card row" style="gap:14px;align-items:flex-start;${m.active ? "" : "opacity:.55"}">${avatar(m, 56)}
       <div style="flex:1;min-width:0"><b style="font-size:17px">${esc(m.name)}</b><div class="muted">${esc((m.roles || []).join(", ") || "Rol yok")}</div>
       <div class="muted">${esc(m.telegram || "Telegram yok")} · ${open} açık iş${m.is_admin ? " · Yönetici" : ""}${m.active ? "" : " · Pasif"}</div>
       ${S.me.is_admin ? lastSeen(m.id) : ""}</div>
