@@ -319,3 +319,4 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .apb{flex:1;min-width:220px;display:flex;flex-direction:column;gap:2px}
 .apb b{font-size:17px}.apb .muted{font-size:14px}
 .apa{display:flex;flex-wrap:wrap;gap:8px}
+.checks.hint label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.checks.hint input{margin-top:4px;width:20px;height:20px;flex:none}.checks.hint small{font-size:13px;color:#6B4A0E}

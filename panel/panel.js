@@ -65,6 +65,7 @@ const RENKLER = [["sari", "Sarı", "#FBE7C2", "#C98A1B"], ["mavi", "Mavi", "#D6E
 const renk = (k) => RENKLER.find((r) => r[0] === k) || RENKLER[0];
 const SAATLER = (() => { const a = []; for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) { if (h === 22 && m) break; a.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`); } return a; })();
 const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
+const askEdit = (t) => !t.flow && t.kind !== "kurgu" && t.kind !== "revize" && (t.role === "Kameraman" || isShoot(t));
 const willEdit = (t) => (isShoot(t) ? t.edit_needed : t.role === "Kameraman" && t.kind !== "kurgu");
 const hhmm = (x) => (x ? String(x).slice(0, 5) : "");
 const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
@@ -397,23 +398,27 @@ function approvalLists() {
   const ed = S.tasks.filter(isEditTask).sort(byNew);
   return { wait: ed.filter((t) => !t.approval), ready: ed.filter((t) => t.approval === "onaylandi" && !t.delivered_at) };
 }
-function apCard(t, mode) {
+function apCard(t, mode, can = true) {
   const ed = t.assignee_id ? firstName(t.assignee_id) : "editör";
   const when = t.done_at ? trDate(t.done_at) : "";
   return `<article class="ap ${mode}"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
       <b>${esc(t.title.replace(/^Kurgu: /, ""))}</b>
       <span class="muted">${mode === "wait" ? `${t.kind === "revize" ? "Revizeyi" : "Kurguyu"} ${esc(ed)} bitirdi${when ? " · " + when : ""}. Müşteri cevabı bekleniyor.` : `Müşteri onayladı${t.approved_at ? " · " + trDate(t.approved_at) : ""}. Paylaşım ya da teslim bekliyor.`}</span></div>
     <div class="apa">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">Videoyu aç</a>` : ""}
-      ${mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
+      ${!can ? "" : mode === "wait" ? `<button type="button" class="btn sm" data-ap-ok="${t.id}">${icon("check", 2.6)}Müşteri onayladı</button><button type="button" class="btn line sm" data-ap-rev="${t.id}">Revize istendi</button>`
         : `<button type="button" class="btn amber sm" data-ap-done="${t.id}">${icon("check", 2.6)}Paylaşıldı / teslim edildi</button>`}</div></article>`;
 }
+const isMedyaci = () => (S.me?.roles || []).includes("Medyacı");
 function approvalBlock(compact) {
+  const can = isMedyaci();
+  if (compact && !can) return "";
   const { wait, ready } = approvalLists();
   if (!wait.length && !ready.length) return compact ? "" : `<section class="card stack"><h2 style="margin:0">Müşteri onayı</h2><div class="empty" style="margin:0">Onay bekleyen video yok. Kurgu ya da revize bitince burada "Müşteri onayladı" / "Revize istendi" düğmeleriyle çıkar.</div></section>`;
   return `<section class="card stack apblock" aria-labelledby="apb">
     <h2 id="apb" style="margin:0">Müşteri onayı ${wait.length ? `<span class="count">${wait.length} bekliyor</span>` : ""}</h2>
-    ${wait.map((t) => apCard(t, "wait")).join("")}
-    ${ready.length ? `<h3 style="margin:8px 0 0;font-size:16px">Onaylandı, paylaşım / teslim bekliyor</h3>${ready.map((t) => apCard(t, "ready")).join("")}` : ""}
+    ${can ? "" : `<p class="muted" style="margin:0">Onay, revize ve paylaşım işaretlemesini medyacılar yapar.</p>`}
+    ${wait.map((t) => apCard(t, "wait", can)).join("")}
+    ${ready.length ? `<h3 style="margin:8px 0 0;font-size:16px">Onaylandı, paylaşım / teslim bekliyor</h3>${ready.map((t) => apCard(t, "ready", can)).join("")}` : ""}
   </section>`;
 }
 function taskRevizeDialog(t) {
@@ -964,16 +969,18 @@ function dayAddDialog(day) {
 
 function finishDialog(t) {
   openDialog(`
-    <h2>${isCekim(t) ? "Çekimi teslim et" : "İşi teslim et"}</h2>
+    <h2>${isShoot(t) ? "Çekimi teslim et" : "İşi teslim et"}</h2>
     <p style="margin:0;font-weight:600">${esc(t.title)}</p>
-    ${isCekim(t) && willEdit(t) ? `<p class="hint">Teslim edince kurgu işi editöre açılır ve "görüntüler yüklendi, editlenmesi gerekiyor" bildirimi gider. Görüntüleri Drive'a yükledikten sonra linkini aşağıya yapıştır.</p>` : ""}
+    ${askEdit(t) ? `<div class="checks hint"><label><input type="checkbox" name="edit_needed" id="f_e" ${isShoot(t) && t.edit_needed ? "checked" : ""}><span><b>Çekim yapıldı, görüntüler yüklendi — kurgu editöre açılsın</b><br><small>İşaretlersen editöre kurgu işi açılır ve "görüntüler yüklendi, editlenmesi gerekiyor" bildirimi gider. Çekim günü belirlemek gibi işlerde işaretleme.</small></span></label></div>` : ""}
+    ${t.flow && t.role === "Kameraman" ? `<p class="hint">Teslim edince akışın sıradaki adımı açılır: tasarım ve video kurgusu.</p>` : ""}
     <div class="field"><label for="f_n">Teslim notu (sıradaki kişiye gider)</label><textarea id="f_n" name="note" placeholder="Örn. 4 ara sahne çekildi, fotoğraflar Drive'da.">${esc(t.note && t.status === "Tamamlandı" ? t.note : "")}</textarea></div>
-    <div class="field"><label for="f_l">${isCekim(t) ? "Görüntülerin Drive linki" : "Link"}</label><input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
+    <div class="field"><label for="f_l">${isShoot(t) ? "Görüntülerin Drive linki" : "Link (varsa)"}</label><input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber big" value="ok">${icon("check", 2.6)}Teslim et</button></div>`,
     async (fd) => {
       const upd = { status: "Tamamlandı", link: fd.get("link").trim() || t.link || null };
+      const ed = askEdit(t) && fd.get("edit_needed") === "on"; if (askEdit(t)) upd.edit_needed = ed;
       const n = fd.get("note").trim(); if (n) upd.note = n;
-      const next = isCekim(t) && willEdit(t) ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
+      const next = ed ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
       return run(sb.from("tasks").update(upd).eq("id", t.id), "Teslim edildi. " + next);
     });
 }
