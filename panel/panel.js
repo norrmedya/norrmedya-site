@@ -40,6 +40,7 @@ const I = {
   cust: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9 21v-6h6v6"/>',
   team: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.3.2 3.9 1.9 4.5 4.5"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  money: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5v5M18 9.5v5"/>',
   flow: '<circle cx="5" cy="6" r="2.5"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 6H12a3 3 0 0 1 3 3v0a3 3 0 0 0 1.5 2.6M7.5 18H12a3 3 0 0 0 3-3v0a3 3 0 0 1 1.5-2.6"/>',
   cam: '<path d="M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
   pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -80,6 +81,10 @@ async function loadAll() {
   S.projects = pr.error ? [] : pr.data; S.items = pi.error ? [] : pi.data;
   for (const r of [m, c, t, p, a, f]) if (r.error) throw r.error;
   S.members = m.data; S.customers = c.data; S.tasks = t.data; S.posts = p.data; S.activity = a.data; S.templates = f.data;
+  if (S.me?.is_admin) {
+    const [a1, a2, a3, a4] = await Promise.all([sb.from("pay_monthly").select("*").order("created_at"), sb.from("pay_monthly_records").select("*"), sb.from("pay_deals").select("*").order("created_at", { ascending: false }), sb.from("pay_deal_payments").select("*").order("paid_at")]);
+    S.pm = a1.data || []; S.pmr = a2.data || []; S.pd = a3.data || []; S.pdp = a4.data || [];
+  }
   if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
 }
 
@@ -138,6 +143,7 @@ function newPasswordView() {
 // ---------- kabuk ----------
 function shell(active, inner) {
   const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["surec", "flow", "Süreç"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
+  if (S.me?.is_admin) nav.push(["odemeler", "money", "Ödemeler"]);
   return `
   <div class="shell">
     <nav class="side" aria-label="Ana menü">
@@ -533,6 +539,180 @@ async function addItem(pid) {
   await loadAll(); render();
 }
 
+
+// ---------- ödemeler (yalnızca yöneticiler) ----------
+const TL = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 0 });
+const tl = (n) => TL.format(+n || 0);
+const AY_ADLARI = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+const todayIso = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+const monthKey = (d) => d.slice(0, 7);
+const pName = (r) => cust(r.customer_id)?.name || r.client_name || "—";
+function curMonth() { return S.payMonth || (S.payMonth = monthKey(todayIso())); }
+function shiftMonth(m, n) { const [y, mo] = m.split("-").map(Number); const d = new Date(Date.UTC(y, mo - 1 + n, 1)); return d.toISOString().slice(0, 7); }
+function monthLabel(m) { const [y, mo] = m.split("-").map(Number); return `${AY_ADLARI[mo - 1]} ${y}`; }
+function subStatus(sub, m) {
+  const rec = S.pmr.find((r) => r.sub_id === sub.id && monthKey(r.period) === m);
+  if (rec) return { k: "ok", rec, text: `Ödendi · ${trDate(rec.paid_at)}${+rec.amount !== +sub.fee ? " · " + tl(rec.amount) : ""}` };
+  const [y, mo] = m.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const due = `${m}-${String(Math.min(sub.pay_day, lastDay)).padStart(2, "0")}`;
+  const t = todayIso();
+  if (t > due) { const late = Math.round((Date.parse(t) - Date.parse(due)) / 86400000); return { k: "late", text: `Gecikti · ${late} gün`, due }; }
+  return { k: "wait", text: due === t ? "Bugün ödenecek" : `Bekleniyor · ${trDate(due)}`, due };
+}
+function dealCalc(d) {
+  const ps = S.pdp.filter((p) => p.deal_id === d.id);
+  const paid = ps.reduce((a, p) => a + +p.amount, 0);
+  const pre = ps.filter((p) => p.kind === "Ön ödeme");
+  const rest = Math.max(0, +d.total - paid);
+  const k = d.closed || (rest <= 0 && +d.total > 0) ? "ok" : paid > 0 ? "part" : "none";
+  return { ps, paid, pre, rest, k, text: k === "ok" ? "Tamamen ödendi" : paid > 0 ? "Kalan bekleniyor" : "Ön ödeme bekleniyor" };
+}
+function viewOdemeler(tab) {
+  const tabs = `<div class="tabs" role="tablist">
+    <a role="tab" href="#odemeler/sabit" aria-selected="${tab === "sabit"}">Sabit sosyal medya</a>
+    <a role="tab" href="#odemeler/ekstra" aria-selected="${tab === "ekstra"}">Ekstra anlaşmalar ve çekimler</a></div>`;
+  return shell("odemeler", `
+    <header class="head"><div><h1>Ödemeler</h1><p>Bu sayfayı yalnızca yöneticiler görür.</p></div>
+      ${tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`}</header>
+    ${tabs}
+    ${tab === "sabit" ? viewSabit() : viewEkstra()}`);
+}
+function viewSabit() {
+  const m = curMonth();
+  const subs = S.pm.filter((x) => x.active && monthKey(x.start_month) <= m).sort((a, b) => a.pay_day - b.pay_day);
+  const sts = subs.map((x) => ({ x, st: subStatus(x, m) }));
+  const exp = subs.reduce((a, x) => a + +x.fee, 0);
+  const got = sts.filter((o) => o.st.rec).reduce((a, o) => a + +o.st.rec.amount, 0);
+  const late = sts.filter((o) => o.st.k === "late");
+  const passive = S.pm.filter((x) => !x.active);
+  return `
+    <div class="monthnav"><button type="button" class="btn ghost sm" data-pay-month="-1" aria-label="Önceki ay">‹</button><b>${monthLabel(m)}</b><button type="button" class="btn ghost sm" data-pay-month="1" aria-label="Sonraki ay">›</button>
+      ${m !== monthKey(todayIso()) ? `<button type="button" class="btn ghost sm" data-pay-month="0">Bu ay</button>` : ""}</div>
+    <div class="stats money">
+      <div class="stat"><b>${tl(exp)}</b><span>Bu ay beklenen</span></div>
+      <div class="stat"><b class="ok">${tl(got)}</b><span>Tahsil edilen</span></div>
+      <div class="stat"><b>${tl(Math.max(0, exp - got))}</b><span>Kalan</span></div>
+      <div class="stat"><b class="${late.length ? "bad" : ""}">${late.length}</b><span>Geciken müşteri</span></div>
+    </div>
+    ${subs.length ? `<div class="card ptable"><table><thead><tr><th>Müşteri</th><th>Aylık ücret</th><th>Ödeme günü</th><th>${monthLabel(m)}</th><th><span class="sr">İşlem</span></th></tr></thead><tbody>
+      ${sts.map(({ x, st }) => `<tr class="r-${st.k}"><td><button type="button" class="linkbtn" data-sub-edit="${x.id}">${esc(pName(x))}</button>${x.invoice ? ` <span class="chip">Faturalı</span>` : ""}${x.note ? `<div class="muted sm">${esc(x.note)}</div>` : ""}</td>
+        <td class="num">${tl(x.fee)}</td><td>Ayın ${x.pay_day}. günü</td>
+        <td><span class="pst ${st.k}">${esc(st.text)}</span></td>
+        <td class="act">${st.rec ? `<button type="button" class="btn ghost sm" data-rec-edit="${st.rec.id}">Düzelt</button>` : `<button type="button" class="btn amber sm" data-rec-new="${x.id}">${icon("check", 2.6)}Ödendi</button>`}</td></tr>`).join("")}
+    </tbody></table></div>` : `<div class="empty">Henüz aylık müşteri eklenmedi. "Aylık müşteri ekle" ile ücretini ve ödeme gününü gir; her ay burada ödendi/bekliyor olarak görünür.</div>`}
+    ${passive.length ? `<details class="card"><summary><b>Pasif müşteriler (${passive.length})</b></summary><ul class="plain">${passive.map((x) => `<li><button type="button" class="linkbtn" data-sub-edit="${x.id}">${esc(pName(x))}</button> · ${tl(x.fee)}</li>`).join("")}</ul></details>` : ""}`;
+}
+function viewEkstra() {
+  const f = S.dealFilt || "acik";
+  const all = S.pd.map((d) => ({ d, c: dealCalc(d) }));
+  const open = all.filter((o) => o.c.k !== "ok");
+  const list = f === "acik" ? open : f === "biten" ? all.filter((o) => o.c.k === "ok") : all;
+  const sum = (arr, fn) => arr.reduce((a, o) => a + fn(o), 0);
+  return `
+    <div class="stats money">
+      <div class="stat"><b>${tl(sum(open, (o) => +o.d.total))}</b><span>Açık anlaşmaların toplamı</span></div>
+      <div class="stat"><b class="ok">${tl(sum(open, (o) => o.c.paid))}</b><span>Bunlardan alınan</span></div>
+      <div class="stat"><b class="${open.length ? "warn" : ""}">${tl(sum(open, (o) => o.c.rest))}</b><span>Kalan alacak</span></div>
+      <div class="stat"><b>${open.filter((o) => o.c.k === "none").length}</b><span>Ön ödeme bekleyen</span></div>
+    </div>
+    <div class="seg" role="group" aria-label="Filtre">${[["acik", `Açık (${open.length})`], ["biten", "Ödemesi tamamlanan"], ["tumu", "Tümü"]].map(([k, t]) => `<button type="button" data-deal-filt="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div>
+    ${list.length ? `<div class="deals">${list.map(({ d, c }) => `<article class="card deal d-${c.k}">
+      <header><div><div class="cust">${esc(pName(d))}${d.invoice ? ` · <span class="chip">Faturalı</span>` : ""}</div><h3>${esc(d.title)}</h3>
+        <p class="muted" style="margin:2px 0 0">${d.job_date ? `İş tarihi: ${trDate(d.job_date)}` : "İş tarihi girilmedi"}</p></div>
+        <span class="pst ${c.k === "ok" ? "ok" : c.k === "part" ? "wait" : "late"}">${c.text}</span></header>
+      <dl class="dnums"><div><dt>Anlaşılan</dt><dd>${tl(d.total)}</dd></div>
+        <div><dt>Ön ödeme</dt><dd>${c.pre.length ? `${tl(c.pre.reduce((a, p) => a + +p.amount, 0))}<small>${c.pre.map((p) => trDate(p.paid_at)).join(", ")}</small>` : `<span class="muted">alınmadı</span>`}</dd></div>
+        <div><dt>Toplam alınan</dt><dd class="ok">${tl(c.paid)}</dd></div>
+        <div><dt>Kalan</dt><dd class="${c.rest > 0 ? "warn" : "ok"}">${tl(c.rest)}</dd></div></dl>
+      ${c.ps.length ? `<details><summary>Ödeme geçmişi (${c.ps.length})</summary><ul class="plain">${c.ps.map((p) => `<li><button type="button" class="linkbtn" data-pay-edit="${p.id}">${trDate(p.paid_at)} · ${esc(p.kind)} · <b>${tl(p.amount)}</b></button>${p.note ? ` <span class="muted">— ${esc(p.note)}</span>` : ""}</li>`).join("")}</ul></details>` : ""}
+      ${d.note ? `<p class="muted" style="margin:0">${esc(d.note)}</p>` : ""}
+      <div class="iacts">${c.k !== "ok" ? `<button type="button" class="btn amber sm" data-pay-new="${d.id}">${icon("plus", 2.4)}Ödeme ekle</button>` : ""}<button type="button" class="btn ghost sm" data-deal-edit="${d.id}">Düzenle</button></div>
+    </article>`).join("")}</div>` : `<div class="empty">${f === "acik" ? "Açık anlaşma yok. \"Yeni anlaşma\" ile kişiyi, işi, anlaşılan tutarı ve ön ödemeyi gir." : "Kayıt yok."}</div>`}`;
+}
+const custSelect = (id, name, val) => `<select id="${id}" name="${name}">${opt(S.customers.map((c) => [c.id, c.name]), val || "", "Kayıtlı değil — adını aşağıya yaz")}</select>`;
+function bindCustToggle(selId, boxId) { const sc = document.getElementById(selId), box = document.getElementById(boxId); const sync = () => { box.style.display = sc.value ? "none" : ""; }; sc.addEventListener("change", sync); sync(); }
+function subDialog(x = {}) {
+  const isNew = !x.id;
+  openDialog(`<h2>${isNew ? "Aylık müşteri ekle" : "Aylık müşteriyi düzenle"}</h2>
+    <div class="field"><label for="sb_c">Müşteri</label>${custSelect("sb_c", "customer_id", x.customer_id)}</div>
+    <div class="field" id="sb_nw"><label for="sb_n">Müşteri adı</label><input id="sb_n" name="client_name" type="text" value="${esc(x.client_name)}"></div>
+    <div class="grid2"><div class="field"><label for="sb_f">Aylık ücret (₺)</label><input id="sb_f" name="fee" type="number" min="0" step="50" required value="${x.fee ?? ""}" placeholder="Örn. 15000"></div>
+      <div class="field"><label for="sb_d">Ödeme günü (ayın kaçı)</label><input id="sb_d" name="pay_day" type="number" min="1" max="31" required value="${x.pay_day ?? 1}"></div>
+      <div class="field"><label for="sb_s">Başlangıç ayı</label><input id="sb_s" name="start_month" type="month" value="${esc(x.start_month ? monthKey(x.start_month) : curMonth())}"></div>
+      <div class="field"><label for="sb_a">Durum</label><select id="sb_a" name="active">${opt([["1", "Aktif"], ["0", "Pasif (çalışmıyoruz)"]], x.active === false ? "0" : "1")}</select></div></div>
+    <div class="checks"><label><input type="checkbox" name="invoice" ${x.invoice ? "checked" : ""}>Faturalı</label></div>
+    <div class="field"><label for="sb_no">Not</label><textarea id="sb_no" name="note" placeholder="Örn. Havale ile ödüyor, KDV hariç">${esc(x.note)}</textarea></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Bu müşteri ve tüm aylık ödeme kayıtları silinsin mi? Sadece çalışmayı bıraktıysanız \"Pasif\" yapmanız daha iyi.")) throw new Error("x"); return run(sb.from("pay_monthly").delete().eq("id", x.id), "Silindi."); }
+      const cid = fd.get("customer_id") || null;
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: +fd.get("fee") || 0, pay_day: Math.min(31, Math.max(1, +fd.get("pay_day") || 1)),
+        start_month: (fd.get("start_month") || curMonth()) + "-01", active: fd.get("active") === "1", invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null };
+      if (!cid && !row.client_name) { toast("Müşteriyi seç ya da adını yaz."); throw new Error("x"); }
+      return isNew ? run(sb.from("pay_monthly").insert(row), "Eklendi.") : run(sb.from("pay_monthly").update(row).eq("id", x.id), "Kaydedildi.");
+    });
+  bindCustToggle("sb_c", "sb_nw");
+}
+function recDialog(sub, rec) {
+  const m = curMonth();
+  openDialog(`<h2>${esc(pName(sub))} · ${monthLabel(rec ? monthKey(rec.period) : m)}</h2>
+    <div class="grid2"><div class="field"><label for="rc_a">Alınan tutar (₺)</label><input id="rc_a" name="amount" type="number" min="0" step="50" required value="${rec ? rec.amount : sub.fee}"></div>
+      <div class="field"><label for="rc_d">Ödeme tarihi</label><input id="rc_d" name="paid_at" type="date" required value="${rec ? rec.paid_at : todayIso()}"></div></div>
+    <div class="field"><label for="rc_n">Not</label><input id="rc_n" name="note" type="text" value="${esc(rec?.note)}" placeholder="Örn. Elden, eksik ödedi"></div>
+    <div class="dlg-actions">${rec ? `<button class="btn ghost left" value="delete" formnovalidate>Ödenmedi yap</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") return run(sb.from("pay_monthly_records").delete().eq("id", rec.id), "Ödeme kaydı kaldırıldı.");
+      const row = { amount: +fd.get("amount") || 0, paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      return rec ? run(sb.from("pay_monthly_records").update(row).eq("id", rec.id), "Kaydedildi.")
+        : run(sb.from("pay_monthly_records").insert({ ...row, sub_id: sub.id, period: m + "-01", created_by: S.me.id }), "Ödendi olarak işaretlendi.");
+    });
+}
+function dealDialog(d = {}) {
+  const isNew = !d.id;
+  openDialog(`<h2>${isNew ? "Yeni anlaşma" : "Anlaşmayı düzenle"}</h2>
+    <div class="field"><label for="dl_c">Kişi / müşteri</label>${custSelect("dl_c", "customer_id", d.customer_id)}</div>
+    <div class="field" id="dl_nw"><label for="dl_n">Kişi adı</label><input id="dl_n" name="client_name" type="text" value="${esc(d.client_name)}" placeholder="Örn. Fatih Bey"></div>
+    <div class="field"><label for="dl_t">İş</label><input id="dl_t" name="title" type="text" required value="${esc(d.title)}" placeholder="Örn. 3+1 daire fotoğraf + video"></div>
+    <div class="grid2"><div class="field"><label for="dl_tot">Anlaşılan tutar (₺)</label><input id="dl_tot" name="total" type="number" min="0" step="50" required value="${d.total ?? ""}"></div>
+      <div class="field"><label for="dl_j">İş tarihi</label><input id="dl_j" name="job_date" type="date" value="${esc(d.job_date || "")}"></div></div>
+    ${isNew ? `<fieldset class="field pre"><legend>Ön ödeme</legend><div class="grid2">
+      <div class="field"><label for="dl_pa">Alınan ön ödeme (₺)</label><input id="dl_pa" name="pre_amount" type="number" min="0" step="50" placeholder="Alınmadıysa boş bırak"></div>
+      <div class="field"><label for="dl_pd">Alındığı tarih</label><input id="dl_pd" name="pre_date" type="date" value="${todayIso()}"></div></div></fieldset>` : ""}
+    <div class="checks"><label><input type="checkbox" name="invoice" ${d.invoice ? "checked" : ""}>Faturalı</label>${isNew ? "" : `<label><input type="checkbox" name="closed" ${d.closed ? "checked" : ""}>Kapat (kalanı alınmayacak / iptal)</label>`}</div>
+    <div class="field"><label for="dl_no">Not</label><textarea id="dl_no" name="note" placeholder="Örn. Kalan teslimde, IBAN'a">${esc(d.note)}</textarea></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Anlaşma ve tüm ödeme kayıtları silinsin mi?")) throw new Error("x"); return run(sb.from("pay_deals").delete().eq("id", d.id), "Silindi."); }
+      const cid = fd.get("customer_id") || null;
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, title: fd.get("title").trim(), total: +fd.get("total") || 0,
+        job_date: fd.get("job_date") || null, invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null };
+      if (!cid && !row.client_name) { toast("Kişiyi seç ya da adını yaz."); throw new Error("x"); }
+      if (!isNew) { row.closed = fd.get("closed") === "on"; return run(sb.from("pay_deals").update(row).eq("id", d.id), "Kaydedildi."); }
+      const nd = await run(sb.from("pay_deals").insert({ ...row, created_by: S.me.id }).select().single());
+      const pa = +fd.get("pre_amount") || 0;
+      if (pa > 0) await run(sb.from("pay_deal_payments").insert({ deal_id: nd.id, kind: "Ön ödeme", amount: pa, paid_at: fd.get("pre_date") || todayIso(), created_by: S.me.id }));
+      toast("Anlaşma eklendi.");
+    });
+  bindCustToggle("dl_c", "dl_nw");
+}
+function payDialog(d, p) {
+  const c = dealCalc(d);
+  openDialog(`<h2>${p ? "Ödemeyi düzenle" : "Ödeme ekle"}</h2><p style="margin:0;font-weight:600">${esc(pName(d))} · ${esc(d.title)}</p>
+    ${p ? "" : `<p class="muted" style="margin:0">Anlaşılan ${tl(d.total)} · alınan ${tl(c.paid)} · kalan <b>${tl(c.rest)}</b></p>`}
+    <div class="grid2"><div class="field"><label for="py_k">Tür</label><select id="py_k" name="kind">${opt(["Ön ödeme", "Ara ödeme", "Kalan ödeme"].map((x) => [x, x]), p ? p.kind : c.paid > 0 ? "Kalan ödeme" : "Ön ödeme")}</select></div>
+      <div class="field"><label for="py_a">Tutar (₺)</label><input id="py_a" name="amount" type="number" min="0" step="50" required value="${p ? p.amount : c.rest || ""}"></div>
+      <div class="field"><label for="py_d">Tarih</label><input id="py_d" name="paid_at" type="date" required value="${p ? p.paid_at : todayIso()}"></div>
+      <div class="field"><label for="py_n">Not</label><input id="py_n" name="note" type="text" value="${esc(p?.note)}" placeholder="Örn. Elden, havale"></div></div>
+    <div class="dlg-actions">${p ? `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") return run(sb.from("pay_deal_payments").delete().eq("id", p.id), "Ödeme silindi.");
+      const row = { kind: fd.get("kind"), amount: +fd.get("amount") || 0, paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      if (row.amount <= 0) { toast("Tutarı yaz."); throw new Error("x"); }
+      return p ? run(sb.from("pay_deal_payments").update(row).eq("id", p.id), "Kaydedildi.") : run(sb.from("pay_deal_payments").insert({ ...row, deal_id: d.id, created_by: S.me.id }), "Ödeme eklendi.");
+    });
+}
+
 // ---------- diyaloglar ----------
 function openDialog(html, onSubmit) {
   dlgForm.innerHTML = html;
@@ -740,6 +920,7 @@ function render() {
   else if (page === "musteri") html = viewMusteri(id);
   else if (page === "ekip") html = viewEkip();
   else if (page === "surec") html = viewSurec();
+  else if (page === "odemeler" && S.me.is_admin) html = viewOdemeler(id || "sabit");
   else html = viewPanom();
   app.innerHTML = html;
   document.title = (document.querySelector("h1")?.textContent || "Panel") + " · Norr Medya";
@@ -747,7 +928,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -757,6 +938,16 @@ app.addEventListener("click", async (e) => {
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
   if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if ("subNew" in d) return subDialog({});
+  if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
+  if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew));
+  if (d.recEdit) { const r = S.pmr.find((x) => x.id === d.recEdit); return recDialog(S.pm.find((x) => x.id === r.sub_id), r); }
+  if (d.payMonth !== undefined) { S.payMonth = d.payMonth === "0" ? monthKey(todayIso()) : shiftMonth(curMonth(), +d.payMonth); return render(); }
+  if ("dealNew" in d) return dealDialog({});
+  if (d.dealEdit) return dealDialog(S.pd.find((x) => x.id === d.dealEdit));
+  if (d.dealFilt) { S.dealFilt = d.dealFilt; return render(); }
+  if (d.payNew) return payDialog(S.pd.find((x) => x.id === d.payNew));
+  if (d.payEdit) { const p = S.pdp.find((x) => x.id === d.payEdit); return payDialog(S.pd.find((x) => x.id === p.deal_id), p); }
   if ("projNew" in d) return projectDialog({});
   if (d.projEdit) return projectDialog(S.projects.find((x) => x.id === d.projEdit));
   if (d.itemAdd) return addItem(d.itemAdd);
