@@ -75,6 +75,18 @@ const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encod
 const telUrl = (n) => "tel:" + String(n).replace(/[^0-9+]/g, "");
 
 let toastT;
+// "20.400", "20400", "20 400 ₺", "20.400,50" hepsi geçerli
+function money(v) {
+  let x = String(v ?? "").replace(/[₺\s]/g, "").replace(/tl$/i, "");
+  if (!x) return 0;
+  if (x.includes(".") && x.includes(",")) x = x.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, "");
+  else if (/^\d{1,3}(,\d{3})+$/.test(x)) x = x.replace(/,/g, "");
+  else x = x.replace(",", ".");
+  const n = Number(x);
+  if (!Number.isFinite(n) || n < 0) { toast(`"${v}" tutar olarak anlaşılmadı. Örn. 20400 ya da 20.400 yaz.`); throw new Error("x"); }
+  return Math.round(n * 100) / 100;
+}
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 4200); }
 async function run(p, okMsg) { const { data, error } = await p; if (error) { toast("Hata: " + error.message); throw error; } if (okMsg) toast(okMsg); return data; }
 
@@ -670,7 +682,25 @@ function viewTahsilat() {
       ${late.length ? `<ul class="tahs">${late.map(row).join("")}</ul>` : `<div class="empty" style="margin:0">Geciken ödeme yok. 👌</div>`}</section>
     <section class="card stack"><h2 style="margin:0">Bekleyenler</h2>
       <p class="muted" style="margin:0">Bu ayın henüz gelmemiş aylık ödemeleri ve kalanı alınmamış ekstra işler.</p>
-      ${wait.length ? `<ul class="tahs">${wait.map(row).join("")}</ul>` : `<div class="empty" style="margin:0">Bekleyen ödeme yok.</div>`}</section>`;
+      ${wait.length ? `<ul class="tahs">${wait.map(row).join("")}</ul>` : `<div class="empty" style="margin:0">Bekleyen ödeme yok.</div>`}</section>
+    ${recentPays()}`;
+}
+function recentPays() {
+  const list = [
+    ...S.pmr.map((r) => { const x = S.pm.find((y) => y.id === r.sub_id); return { key: "rec:" + r.id, at: r.created_at || r.paid_at, paid: r.paid_at, amount: r.amount, who: x ? pName(x) : "—", what: `Aylık · ${monthLabel(monthKey(r.period))}` }; }),
+    ...S.pdp.map((p) => { const d = S.pd.find((y) => y.id === p.deal_id); return { key: "pay:" + p.id, at: p.created_at || p.paid_at, paid: p.paid_at, amount: p.amount, who: d ? pName(d) : "—", what: `${p.kind}${d ? " · " + d.title : ""}` }; }),
+  ].sort((a, b) => (b.at || "").localeCompare(a.at || "")).slice(0, 8);
+  if (!list.length) return "";
+  return `<section class="card stack"><h2 style="margin:0">Son alınan ödemeler</h2>
+    <p class="muted" style="margin:0">Yanlışlıkla "Ödeme al"a bastıysan buradan geri alabilirsin.</p>
+    <ul class="tahs">${list.map((o) => `<li class="tah ok"><div class="tb"><div class="cust">${esc(o.what)}</div><b>${esc(o.who)}</b><span class="pst ok">Alındı · ${trDate(o.paid)}</span></div>
+      <div class="ta"><b class="num">${tl(o.amount)}</b><button type="button" class="btn ghost sm" data-pay-undo="${o.key}">Geri al</button></div></li>`).join("")}</ul></section>`;
+}
+async function undoPay(key) {
+  const [k, id] = key.split(":");
+  if (!confirm("Bu ödeme geri alınsın mı? Tekrar alacak olarak görünecek.")) return;
+  await run(sb.from(k === "rec" ? "pay_monthly_records" : "pay_deal_payments").delete().eq("id", id), "Ödeme geri alındı, tekrar bekliyor görünüyor.");
+  await loadAll(); render();
 }
 
 // ---------- toplantılar ----------
@@ -884,7 +914,7 @@ function viewEkstra() {
         <div><dt>Ön ödeme</dt><dd>${c.pre.length ? `${tl(c.pre.reduce((a, p) => a + +p.amount, 0))}<small>${c.pre.map((p) => trDate(p.paid_at)).join(", ")}</small>` : `<span class="muted">alınmadı</span>`}</dd></div>
         <div><dt>Toplam alınan</dt><dd class="ok">${tl(c.paid)}</dd></div>
         <div><dt>Kalan</dt><dd class="${c.rest > 0 ? "warn" : "ok"}">${tl(c.rest)}</dd></div></dl>
-      ${c.ps.length ? `<details><summary>Ödeme geçmişi (${c.ps.length})</summary><ul class="plain">${c.ps.map((p) => `<li><button type="button" class="linkbtn" data-pay-edit="${p.id}">${trDate(p.paid_at)} · ${esc(p.kind)} · <b>${tl(p.amount)}</b></button>${p.note ? ` <span class="muted">— ${esc(p.note)}</span>` : ""}</li>`).join("")}</ul></details>` : ""}
+      ${c.ps.length ? `<details open><summary>Ödeme geçmişi (${c.ps.length})</summary><ul class="plain">${c.ps.map((p) => `<li><button type="button" class="linkbtn" data-pay-edit="${p.id}">${trDate(p.paid_at)} · ${esc(p.kind)} · <b>${tl(p.amount)}</b></button>${p.note ? ` <span class="muted">— ${esc(p.note)}</span>` : ""}</li>`).join("")}</ul></details>` : ""}
       ${d.note ? `<p class="muted" style="margin:0">${esc(d.note)}</p>` : ""}
       <div class="iacts">${c.k !== "ok" ? `<button type="button" class="btn amber sm" data-pay-new="${d.id}">${icon("plus", 2.4)}Ödeme ekle</button>` : ""}<button type="button" class="btn ghost sm" data-deal-edit="${d.id}">Düzenle</button></div>
     </article>`).join("")}</div>` : `<div class="empty">${f === "acik" ? "Açık anlaşma yok. \"Yeni anlaşma\" ile kişiyi, işi, anlaşılan tutarı ve ön ödemeyi gir." : "Kayıt yok."}</div>`}`;
@@ -945,7 +975,7 @@ function fcDialog(f = {}) {
   openDialog(`<h2>${isNew ? "Sabit gider ekle" : "Sabit gideri düzenle"}</h2>
     <p class="muted" style="margin:0">Her ay tekrarlayan giderler: maaş, kira, abonelikler. Bir kez girersin, her ayın hesabına otomatik eklenir.</p>
     <div class="field"><label for="fc_t">Gider</label><input id="fc_t" name="title" type="text" required value="${esc(f.title)}" placeholder="Örn. Buğra maaş, ofis kirası, Adobe"></div>
-    <div class="grid2"><div class="field"><label for="fc_a">Aylık tutar (₺)</label><input id="fc_a" name="amount" type="number" min="0" step="10" required value="${f.amount ?? ""}"></div>
+    <div class="grid2"><div class="field"><label for="fc_a">Aylık tutar (₺)</label><input id="fc_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${f.amount ?? ""}"></div>
       <div class="field"><label for="fc_c">Tür</label><select id="fc_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), f.category || "Maaş")}</select></div>
       <div class="field"><label for="fc_s">Başladığı ay</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
       <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
@@ -953,7 +983,7 @@ function fcDialog(f = {}) {
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
-      const row = { title: fd.get("title").trim(), amount: +fd.get("amount") || 0, category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null };
       if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
     });
@@ -963,14 +993,14 @@ function exDialog(e = {}) {
   const m = curMonth(), def = m === monthKey(todayIso()) ? todayIso() : m + "-01";
   openDialog(`<h2>${isNew ? "Gider ekle" : "Gideri düzenle"}</h2>
     <div class="field"><label for="ex_t">Ne için</label><input id="ex_t" name="title" type="text" required value="${esc(e.title)}" placeholder="Örn. Drone pervanesi, çekim yakıtı"></div>
-    <div class="grid2"><div class="field"><label for="ex_a">Tutar (₺)</label><input id="ex_a" name="amount" type="number" min="0" step="10" required value="${e.amount ?? ""}"></div>
+    <div class="grid2"><div class="field"><label for="ex_a">Tutar (₺)</label><input id="ex_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${e.amount ?? ""}"></div>
       <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="date" required value="${esc(e.spent_at || def)}"></div>
       <div class="field"><label for="ex_c">Tür</label><select id="ex_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), e.category || "Diğer")}</select></div>
       <div class="field"><label for="ex_n">Not</label><input id="ex_n" name="note" type="text" value="${esc(e.note)}"></div></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") return run(sb.from("pay_expenses").delete().eq("id", e.id), "Gider silindi.");
-      const row = { title: fd.get("title").trim(), amount: +fd.get("amount") || 0, spent_at: fd.get("spent_at"), category: fd.get("category"), note: fd.get("note").trim() || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: fd.get("spent_at"), category: fd.get("category"), note: fd.get("note").trim() || null };
       if (!row.title || row.amount <= 0) { toast("Gider adı ve tutarı gerekli."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_expenses").insert({ ...row, created_by: S.me.id }), "Gider eklendi.") : run(sb.from("pay_expenses").update(row).eq("id", e.id), "Kaydedildi.");
     });
@@ -982,7 +1012,7 @@ function subDialog(x = {}) {
   openDialog(`<h2>${isNew ? "Aylık müşteri ekle" : "Aylık müşteriyi düzenle"}</h2>
     <div class="field"><label for="sb_c">Müşteri</label>${custSelect("sb_c", "customer_id", x.customer_id)}</div>
     <div class="field" id="sb_nw"><label for="sb_n">Müşteri adı</label><input id="sb_n" name="client_name" type="text" value="${esc(x.client_name)}"></div>
-    <div class="grid2"><div class="field"><label for="sb_f">Aylık ücret (₺)</label><input id="sb_f" name="fee" type="number" min="0" step="50" required value="${x.fee ?? ""}" placeholder="Örn. 15000"></div>
+    <div class="grid2"><div class="field"><label for="sb_f">Aylık ücret (₺)</label><input id="sb_f" name="fee" type="text" inputmode="decimal" autocomplete="off" required value="${x.fee ?? ""}" placeholder="Örn. 15000"></div>
       <div class="field"><label for="sb_d">Ödeme günü (ayın kaçı)</label><input id="sb_d" name="pay_day" type="number" min="1" max="31" required value="${x.pay_day ?? 1}"></div>
       <div class="field"><label for="sb_s">Başlangıç ayı</label><input id="sb_s" name="start_month" type="month" value="${esc(x.start_month ? monthKey(x.start_month) : curMonth())}"></div>
       <div class="field"><label for="sb_a">Durum</label><select id="sb_a" name="active">${opt([["1", "Aktif"], ["0", "Pasif (çalışmıyoruz)"]], x.active === false ? "0" : "1")}</select></div></div>
@@ -992,7 +1022,7 @@ function subDialog(x = {}) {
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu müşteri ve tüm aylık ödeme kayıtları silinsin mi? Sadece çalışmayı bıraktıysanız \"Pasif\" yapmanız daha iyi.")) throw new Error("x"); return run(sb.from("pay_monthly").delete().eq("id", x.id), "Silindi."); }
       const cid = fd.get("customer_id") || null;
-      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: +fd.get("fee") || 0, pay_day: Math.min(31, Math.max(1, +fd.get("pay_day") || 1)),
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: money(fd.get("fee")), pay_day: Math.min(31, Math.max(1, +fd.get("pay_day") || 1)),
         start_month: (fd.get("start_month") || curMonth()) + "-01", active: fd.get("active") === "1", invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null };
       if (!cid && !row.client_name) { toast("Müşteriyi seç ya da adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_monthly").insert(row), "Eklendi.") : run(sb.from("pay_monthly").update(row).eq("id", x.id), "Kaydedildi.");
@@ -1002,13 +1032,13 @@ function subDialog(x = {}) {
 function recDialog(sub, rec, per) {
   const m = per || curMonth();
   openDialog(`<h2>${esc(pName(sub))} · ${monthLabel(rec ? monthKey(rec.period) : m)}</h2>
-    <div class="grid2"><div class="field"><label for="rc_a">Alınan tutar (₺)</label><input id="rc_a" name="amount" type="number" min="0" step="50" required value="${rec ? rec.amount : sub.fee}"></div>
+    <div class="grid2"><div class="field"><label for="rc_a">Alınan tutar (₺)</label><input id="rc_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${rec ? rec.amount : sub.fee}"></div>
       <div class="field"><label for="rc_d">Ödeme tarihi</label><input id="rc_d" name="paid_at" type="date" required value="${rec ? rec.paid_at : todayIso()}"></div></div>
     <div class="field"><label for="rc_n">Not</label><input id="rc_n" name="note" type="text" value="${esc(rec?.note)}" placeholder="Örn. Elden, eksik ödedi"></div>
-    <div class="dlg-actions">${rec ? `<button class="btn ghost left" value="delete" formnovalidate>Ödenmedi yap</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
+    <div class="dlg-actions">${rec ? `<button class="btn ghost left" value="delete" formnovalidate>Ödemeyi geri al</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
     async (fd, action) => {
-      if (action === "delete") return run(sb.from("pay_monthly_records").delete().eq("id", rec.id), "Ödeme kaydı kaldırıldı.");
-      const row = { amount: +fd.get("amount") || 0, paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      if (action === "delete") { if (!confirm("Bu ayın ödemesi geri alınsın mı? Tekrar \"bekliyor\" görünecek.")) throw new Error("x"); return run(sb.from("pay_monthly_records").delete().eq("id", rec.id), "Ödeme geri alındı, tekrar bekliyor görünüyor."); }
+      const row = { amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
       return rec ? run(sb.from("pay_monthly_records").update(row).eq("id", rec.id), "Kaydedildi.")
         : run(sb.from("pay_monthly_records").insert({ ...row, sub_id: sub.id, period: m + "-01", created_by: S.me.id }), "Ödendi olarak işaretlendi.");
     });
@@ -1019,10 +1049,10 @@ function dealDialog(d = {}) {
     <div class="field"><label for="dl_c">Kişi / müşteri</label>${custSelect("dl_c", "customer_id", d.customer_id)}</div>
     <div class="field" id="dl_nw"><label for="dl_n">Kişi adı</label><input id="dl_n" name="client_name" type="text" value="${esc(d.client_name)}" placeholder="Örn. Fatih Bey"></div>
     <div class="field"><label for="dl_t">İş</label><input id="dl_t" name="title" type="text" required value="${esc(d.title)}" placeholder="Örn. 3+1 daire fotoğraf + video"></div>
-    <div class="grid2"><div class="field"><label for="dl_tot">Anlaşılan tutar (₺)</label><input id="dl_tot" name="total" type="number" min="0" step="50" required value="${d.total ?? ""}"></div>
+    <div class="grid2"><div class="field"><label for="dl_tot">Anlaşılan tutar (₺)</label><input id="dl_tot" name="total" type="text" inputmode="decimal" autocomplete="off" required value="${d.total ?? ""}"></div>
       <div class="field"><label for="dl_j">İş tarihi</label><input id="dl_j" name="job_date" type="date" value="${esc(d.job_date || "")}"></div></div>
     ${isNew ? `<fieldset class="field pre"><legend>Ön ödeme</legend><div class="grid2">
-      <div class="field"><label for="dl_pa">Alınan ön ödeme (₺)</label><input id="dl_pa" name="pre_amount" type="number" min="0" step="50" placeholder="Alınmadıysa boş bırak"></div>
+      <div class="field"><label for="dl_pa">Alınan ön ödeme (₺)</label><input id="dl_pa" name="pre_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Alınmadıysa boş bırak"></div>
       <div class="field"><label for="dl_pd">Alındığı tarih</label><input id="dl_pd" name="pre_date" type="date" value="${todayIso()}"></div></div></fieldset>` : ""}
     <div class="checks"><label><input type="checkbox" name="invoice" ${d.invoice ? "checked" : ""}>Faturalı</label>${isNew ? "" : `<label><input type="checkbox" name="closed" ${d.closed ? "checked" : ""}>Kapat (kalanı alınmayacak / iptal)</label>`}</div>
     <div class="field"><label for="dl_no">Not</label><textarea id="dl_no" name="note" placeholder="Örn. Kalan teslimde, IBAN'a">${esc(d.note)}</textarea></div>
@@ -1030,12 +1060,12 @@ function dealDialog(d = {}) {
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Anlaşma ve tüm ödeme kayıtları silinsin mi?")) throw new Error("x"); return run(sb.from("pay_deals").delete().eq("id", d.id), "Silindi."); }
       const cid = fd.get("customer_id") || null;
-      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, title: fd.get("title").trim(), total: +fd.get("total") || 0,
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, title: fd.get("title").trim(), total: money(fd.get("total")),
         job_date: fd.get("job_date") || null, invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null };
       if (!cid && !row.client_name) { toast("Kişiyi seç ya da adını yaz."); throw new Error("x"); }
       if (!isNew) { row.closed = fd.get("closed") === "on"; return run(sb.from("pay_deals").update(row).eq("id", d.id), "Kaydedildi."); }
       const nd = await run(sb.from("pay_deals").insert({ ...row, created_by: S.me.id }).select().single());
-      const pa = +fd.get("pre_amount") || 0;
+      const pa = money(fd.get("pre_amount"));
       if (pa > 0) await run(sb.from("pay_deal_payments").insert({ deal_id: nd.id, kind: "Ön ödeme", amount: pa, paid_at: fd.get("pre_date") || todayIso(), created_by: S.me.id }));
       toast("Anlaşma eklendi.");
     });
@@ -1046,13 +1076,13 @@ function payDialog(d, p) {
   openDialog(`<h2>${p ? "Ödemeyi düzenle" : "Ödeme ekle"}</h2><p style="margin:0;font-weight:600">${esc(pName(d))} · ${esc(d.title)}</p>
     ${p ? "" : `<p class="muted" style="margin:0">Anlaşılan ${tl(d.total)} · alınan ${tl(c.paid)} · kalan <b>${tl(c.rest)}</b></p>`}
     <div class="grid2"><div class="field"><label for="py_k">Tür</label><select id="py_k" name="kind">${opt(["Ön ödeme", "Ara ödeme", "Kalan ödeme"].map((x) => [x, x]), p ? p.kind : c.paid > 0 ? "Kalan ödeme" : "Ön ödeme")}</select></div>
-      <div class="field"><label for="py_a">Tutar (₺)</label><input id="py_a" name="amount" type="number" min="0" step="50" required value="${p ? p.amount : c.rest || ""}"></div>
+      <div class="field"><label for="py_a">Tutar (₺)</label><input id="py_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${p ? p.amount : c.rest || ""}"></div>
       <div class="field"><label for="py_d">Tarih</label><input id="py_d" name="paid_at" type="date" required value="${p ? p.paid_at : todayIso()}"></div>
       <div class="field"><label for="py_n">Not</label><input id="py_n" name="note" type="text" value="${esc(p?.note)}" placeholder="Örn. Elden, havale"></div></div>
-    <div class="dlg-actions">${p ? `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
+    <div class="dlg-actions">${p ? `<button class="btn ghost left" value="delete" formnovalidate>Ödemeyi geri al</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
     async (fd, action) => {
-      if (action === "delete") return run(sb.from("pay_deal_payments").delete().eq("id", p.id), "Ödeme silindi.");
-      const row = { kind: fd.get("kind"), amount: +fd.get("amount") || 0, paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      if (action === "delete") { if (!confirm("Bu ödeme kaydı silinsin mi?")) throw new Error("x"); return run(sb.from("pay_deal_payments").delete().eq("id", p.id), "Ödeme geri alındı."); }
+      const row = { kind: fd.get("kind"), amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
       if (row.amount <= 0) { toast("Tutarı yaz."); throw new Error("x"); }
       return p ? run(sb.from("pay_deal_payments").update(row).eq("id", p.id), "Kaydedildi.") : run(sb.from("pay_deal_payments").insert({ ...row, deal_id: d.id, created_by: S.me.id }), "Ödeme eklendi.");
     });
@@ -1286,7 +1316,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1311,6 +1341,7 @@ app.addEventListener("click", async (e) => {
   if ("subNew" in d) return subDialog({});
   if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
   if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew), null, d.per);
+  if (d.payUndo) return undoPay(d.payUndo);
   if (d.recEdit) { const r = S.pmr.find((x) => x.id === d.recEdit); return recDialog(S.pm.find((x) => x.id === r.sub_id), r); }
   if (d.payMonth !== undefined) { S.payMonth = d.payMonth === "0" ? monthKey(todayIso()) : shiftMonth(curMonth(), +d.payMonth); return render(); }
   if ("dealNew" in d) return dealDialog({});
