@@ -847,13 +847,16 @@ function subStatus(sub, m) {
   if (t > due) { const late = Math.round((Date.parse(t) - Date.parse(due)) / 86400000); return { k: "late", text: `Gecikti · ${late} gün`, due }; }
   return { k: "wait", text: due === t ? "Bugün ödenecek" : `Bekleniyor · ${trDate(due)}`, due };
 }
+const KDV = 0.20;
+const kdvPay = (d, amount) => (d && d.invoice ? Math.round((+amount * KDV / (1 + KDV)) * 100) / 100 : 0);
 function dealCalc(d) {
   const ps = S.pdp.filter((p) => p.deal_id === d.id);
   const paid = ps.reduce((a, p) => a + +p.amount, 0);
   const pre = ps.filter((p) => p.kind === "Ön ödeme");
-  const rest = Math.max(0, +d.total - paid);
-  const k = d.closed || (rest <= 0 && +d.total > 0) ? "ok" : paid > 0 ? "part" : "none";
-  return { ps, paid, pre, rest, k, text: k === "ok" ? "Tamamen ödendi" : paid > 0 ? "Kalan bekleniyor" : "Ön ödeme bekleniyor" };
+  const base = +d.total || 0, kdv = d.invoice ? Math.round(base * KDV * 100) / 100 : 0, gross = base + kdv;
+  const rest = Math.max(0, Math.round((gross - paid) * 100) / 100);
+  const k = d.closed || (rest <= 0 && gross > 0) ? "ok" : paid > 0 ? "part" : "none";
+  return { ps, paid, pre, rest, base, kdv, gross, paidKdv: kdvPay(d, paid), k, text: k === "ok" ? "Tamamen ödendi" : paid > 0 ? "Kalan bekleniyor" : "Ön ödeme bekleniyor" };
 }
 function viewOdemeler(tab) {
   const tabs = `<div class="tabs" role="tablist">
@@ -901,7 +904,7 @@ function viewEkstra() {
   const sum = (arr, fn) => arr.reduce((a, o) => a + fn(o), 0);
   return `
     <div class="stats money">
-      <div class="stat"><b>${tl(sum(open, (o) => +o.d.total))}</b><span>Açık anlaşmaların toplamı</span></div>
+      <div class="stat"><b>${tl(sum(open, (o) => o.c.gross))}</b><span>Açık anlaşmaların toplamı (KDV dahil)</span></div>
       <div class="stat"><b class="ok">${tl(sum(open, (o) => o.c.paid))}</b><span>Bunlardan alınan</span></div>
       <div class="stat"><b class="${open.length ? "warn" : ""}">${tl(sum(open, (o) => o.c.rest))}</b><span>Kalan alacak</span></div>
       <div class="stat"><b>${open.filter((o) => o.c.k === "none").length}</b><span>Ön ödeme bekleyen</span></div>
@@ -911,9 +914,9 @@ function viewEkstra() {
       <header><div><div class="cust">${esc(pName(d))}${d.invoice ? ` · <span class="chip">Faturalı</span>` : ""}</div><h3>${esc(d.title)}</h3>
         <p class="muted" style="margin:2px 0 0">${d.job_date ? `İş tarihi: ${trDate(d.job_date)}` : "İş tarihi girilmedi"}</p></div>
         <span class="pst ${c.k === "ok" ? "ok" : c.k === "part" ? "wait" : "late"}">${c.text}</span></header>
-      <dl class="dnums"><div><dt>Anlaşılan</dt><dd>${tl(d.total)}</dd></div>
+      <dl class="dnums"><div><dt>${d.invoice ? "Toplam (KDV dahil)" : "Anlaşılan"}</dt><dd>${tl(c.gross)}${d.invoice ? `<small>${tl(c.base)} + %${KDV * 100} KDV ${tl(c.kdv)}</small>` : ""}</dd></div>
         <div><dt>Ön ödeme</dt><dd>${c.pre.length ? `${tl(c.pre.reduce((a, p) => a + +p.amount, 0))}<small>${c.pre.map((p) => trDate(p.paid_at)).join(", ")}</small>` : `<span class="muted">alınmadı</span>`}</dd></div>
-        <div><dt>Toplam alınan</dt><dd class="ok">${tl(c.paid)}</dd></div>
+        <div><dt>Toplam alınan</dt><dd class="ok">${tl(c.paid)}${d.invoice && c.paid > 0 ? `<small>içinde KDV ${tl(c.paidKdv)}</small>` : ""}</dd></div>
         <div><dt>Kalan</dt><dd class="${c.rest > 0 ? "warn" : "ok"}">${tl(c.rest)}</dd></div></dl>
       ${c.ps.length ? `<details open><summary>Ödeme geçmişi (${c.ps.length})</summary><ul class="plain">${c.ps.map((p) => `<li><button type="button" class="linkbtn" data-pay-edit="${p.id}">${trDate(p.paid_at)} · ${esc(p.kind)} · <b>${tl(p.amount)}</b></button>${p.note ? ` <span class="muted">— ${esc(p.note)}</span>` : ""}</li>`).join("")}</ul></details>` : ""}
       ${d.note ? `<p class="muted" style="margin:0">${esc(d.note)}</p>` : ""}
@@ -926,13 +929,14 @@ function monthCalc(m) {
   const inM = (d) => d && monthKey(d) === m;
   const sabit = S.pmr.filter((r) => inM(r.paid_at)).reduce((a, r) => a + +r.amount, 0);
   const ekstraList = S.pdp.filter((p) => inM(p.paid_at));
-  const ekstra = ekstraList.reduce((a, p) => a + +p.amount, 0);
+  const kdvTah = ekstraList.reduce((a, p) => a + kdvPay(S.pd.find((d) => d.id === p.deal_id), p.amount), 0);
+  const ekstra = ekstraList.reduce((a, p) => a + +p.amount, 0) - kdvTah;
   const fixed = S.fc.filter((f) => monthKey(f.start_month) <= m && (!f.end_month || monthKey(f.end_month) >= m));
   const fixedSum = fixed.reduce((a, f) => a + +f.amount, 0);
   const ex = S.ex.filter((e) => inM(e.spent_at));
   const exSum = ex.reduce((a, e) => a + +e.amount, 0);
   const gelir = sabit + ekstra, gider = fixedSum + exSum;
-  return { sabit, ekstra, ekstraList, fixed, fixedSum, ex, exSum, gelir, gider, net: gelir - gider };
+  return { sabit, ekstra, kdvTah, ekstraList, fixed, fixedSum, ex, exSum, gelir, gider, net: gelir - gider };
 }
 function viewKar() {
   const m = curMonth(), c = monthCalc(m);
@@ -953,10 +957,11 @@ function viewKar() {
     <div class="kargrid">
       <section class="card stack"><h2 style="margin:0">Gelir</h2>
         <ul class="ledger"><li><span>Sabit sosyal medya ödemeleri</span><b>${tl(c.sabit)}</b></li>
-          <li><span>Ekstra işler (ön ödeme + kalan)</span><b>${tl(c.ekstra)}</b></li>
+          <li><span>Ekstra işler (ön ödeme + kalan${c.kdvTah > 0 ? ", KDV hariç" : ""})</span><b>${tl(c.ekstra)}</b></li>
           ${c.ekstraList.map((p) => { const d = S.pd.find((x) => x.id === p.deal_id); return `<li class="sub"><span>${trDate(p.paid_at)} · ${esc(d ? pName(d) + " — " + d.title : "?")} (${esc(p.kind.toLocaleLowerCase("tr"))})</span><b>${tl(p.amount)}</b></li>`; }).join("")}
           <li class="tot"><span>Toplam gelir</span><b>${tl(c.gelir)}</b></li></ul>
-        <p class="muted sm" style="margin:0">Ödemenin alındığı tarihe göre sayılır; kasaya giren para.</p></section>
+        ${c.kdvTah > 0 ? `<p class="muted sm" style="margin:0">Faturalı işlerden tahsil edilen <b>${tl(c.kdvTah)}</b> KDV gelire sayılmadı (devlete ödenecek).</p>` : ""}
+        <p class="muted sm" style="margin:0">Ödemenin alındığı tarihe göre sayılır.</p></section>
       <section class="card stack"><h2 style="margin:0">Gider</h2>
         <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay)</span></li>
           ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
@@ -1050,12 +1055,12 @@ function dealDialog(d = {}) {
     <div class="field"><label for="dl_c">Kişi / müşteri</label>${custSelect("dl_c", "customer_id", d.customer_id)}</div>
     <div class="field" id="dl_nw"><label for="dl_n">Kişi adı</label><input id="dl_n" name="client_name" type="text" value="${esc(d.client_name)}" placeholder="Örn. Fatih Bey"></div>
     <div class="field"><label for="dl_t">İş</label><input id="dl_t" name="title" type="text" required value="${esc(d.title)}" placeholder="Örn. 3+1 daire fotoğraf + video"></div>
-    <div class="grid2"><div class="field"><label for="dl_tot">Anlaşılan tutar (₺)</label><input id="dl_tot" name="total" type="text" inputmode="decimal" autocomplete="off" required value="${d.total ?? ""}"></div>
+    <div class="grid2"><div class="field"><label for="dl_tot">Anlaşılan tutar (₺, KDV hariç)</label><input id="dl_tot" name="total" type="text" inputmode="decimal" autocomplete="off" required value="${d.total ?? ""}"></div>
       <div class="field"><label for="dl_j">İş tarihi</label><input id="dl_j" name="job_date" type="date" value="${esc(d.job_date || "")}"></div></div>
     ${isNew ? `<fieldset class="field pre"><legend>Ön ödeme</legend><div class="grid2">
       <div class="field"><label for="dl_pa">Alınan ön ödeme (₺)</label><input id="dl_pa" name="pre_amount" type="text" inputmode="decimal" autocomplete="off" placeholder="Alınmadıysa boş bırak"></div>
       <div class="field"><label for="dl_pd">Alındığı tarih</label><input id="dl_pd" name="pre_date" type="date" value="${todayIso()}"></div></div></fieldset>` : ""}
-    <div class="checks"><label><input type="checkbox" name="invoice" ${d.invoice ? "checked" : ""}>Faturalı</label>${isNew ? "" : `<label><input type="checkbox" name="closed" ${d.closed ? "checked" : ""}>Kapat (kalanı alınmayacak / iptal)</label>`}</div>
+    <div class="checks"><label><input type="checkbox" name="invoice" id="dl_inv" ${d.invoice ? "checked" : ""}>Faturalı (+%${KDV * 100} KDV)</label><span class="muted sm" id="dl_kdv" aria-live="polite"></span>${isNew ? "" : `<label><input type="checkbox" name="closed" ${d.closed ? "checked" : ""}>Kapat (kalanı alınmayacak / iptal)</label>`}</div>
     <div class="field"><label for="dl_no">Not</label><textarea id="dl_no" name="note" placeholder="Örn. Kalan teslimde, IBAN'a">${esc(d.note)}</textarea></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
@@ -1071,11 +1076,15 @@ function dealDialog(d = {}) {
       toast("Anlaşma eklendi.");
     });
   bindCustToggle("dl_c", "dl_nw");
+  const tot = document.getElementById("dl_tot"), inv = document.getElementById("dl_inv"), out = document.getElementById("dl_kdv");
+  const upd = () => { let b = 0; try { b = money(tot.value || 0); } catch { out.textContent = ""; return; }
+    out.textContent = inv.checked && b > 0 ? `KDV ${tl(b * KDV)} · KDV dahil toplam ${tl(b * (1 + KDV))}` : ""; };
+  tot.addEventListener("input", upd); inv.addEventListener("change", upd); upd();
 }
 function payDialog(d, p) {
   const c = dealCalc(d);
   openDialog(`<h2>${p ? "Ödemeyi düzenle" : "Ödeme ekle"}</h2><p style="margin:0;font-weight:600">${esc(pName(d))} · ${esc(d.title)}</p>
-    ${p ? "" : `<p class="muted" style="margin:0">Anlaşılan ${tl(d.total)} · alınan ${tl(c.paid)} · kalan <b>${tl(c.rest)}</b></p>`}
+    ${p ? "" : `<p class="muted" style="margin:0">${d.invoice ? "KDV dahil toplam" : "Anlaşılan"} ${tl(c.gross)} · alınan ${tl(c.paid)} · kalan <b>${tl(c.rest)}</b></p>`}
     <div class="grid2"><div class="field"><label for="py_k">Tür</label><select id="py_k" name="kind">${opt(["Ön ödeme", "Ara ödeme", "Kalan ödeme"].map((x) => [x, x]), p ? p.kind : c.paid > 0 ? "Kalan ödeme" : "Ön ödeme")}</select></div>
       <div class="field"><label for="py_a">Tutar (₺)</label><input id="py_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${p ? p.amount : c.rest || ""}"></div>
       <div class="field"><label for="py_d">Tarih</label><input id="py_d" name="paid_at" type="date" required value="${p ? p.paid_at : todayIso()}"></div>
