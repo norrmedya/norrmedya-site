@@ -68,7 +68,8 @@ const renk = (k) => RENKLER.find((r) => r[0] === k) || RENKLER[0];
 const SAATLER = (() => { const a = []; for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) { if (h === 22 && m) break; a.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`); } return a; })();
 const isCal = (t) => isShoot(t) || (t.role === "Kameraman" && !!t.shoot_time && !t.flow) || (t.flow && t.role === "Kameraman" && !!t.shoot_time);
 const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
-const askEdit = (t) => !t.flow && t.kind !== "kurgu" && t.kind !== "revize" && (t.role === "Kameraman" || isShoot(t));
+const tarihIsi = (t) => /tarih|takvim|randevu|gün(ü)? belirle|gun belirle/i.test(t.title || "");
+const askEdit = (t) => !t.flow && t.kind !== "kurgu" && t.kind !== "revize" && (isShoot(t) || (t.role === "Kameraman" && !tarihIsi(t)));
 const willEdit = (t) => (isShoot(t) ? t.edit_needed : t.role === "Kameraman" && t.kind !== "kurgu");
 const hhmm = (x) => (x ? String(x).slice(0, 5) : "");
 const mapUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
@@ -1176,7 +1177,10 @@ function shootDialog(t = {}) {
         edit_needed: fd.get("edit_needed") === "on", editor_id: fd.get("editor_id") || null, note: fd.get("note").trim() || null };
       if (!tur || !row.due) { toast("Çekim türü ve tarih gerekli."); throw new Error("x"); }
       if (!cid && !row.client_name) { toast("Müşteriyi listeden seç ya da adını yaz."); throw new Error("x"); }
-      if (isNew) return run(sb.from("tasks").insert({ ...row, created_by: S.me.id }), row.assignee_id ? "Çekim atandı, Telegram'dan haber gitti." : "Sahipsiz çekim açıldı.");
+      if (isNew) {
+        const akis = cid && !row.project_item_id && S.tasks.find((x) => x.customer_id === cid && x.flow_id && x.role === "Kameraman" && x.status !== "Tamamlandı" && !x.shoot_time);
+        return run(sb.from("tasks").insert({ ...row, created_by: S.me.id }), akis ? "Bu müşterinin aylık akışındaki çekime tarih verildi; ayrı iş açılmadı." : row.assignee_id ? "Çekim atandı, Telegram'dan haber gitti." : "Sahipsiz çekim açıldı.");
+      }
       row.status = fd.get("status");
       return run(sb.from("tasks").update(row).eq("id", t.id), "Kaydedildi.");
     });
