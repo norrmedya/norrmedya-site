@@ -176,10 +176,15 @@ function shell(active, inner) {
 }
 
 // ---------- parçalar ----------
+function inLinks(t) {
+  const ls = (t.in_link || "").split(/\s+/).filter(Boolean);
+  const lbl = t.kind === "revize" ? (isDesign(t) ? "Önceki tasarımı aç" : "Önceki videoyu aç") : t.kind === "kurgu" ? "Ham görüntüleri aç" : "Gelen dosyayı aç";
+  return ls.map((l, i) => `<a href="${safeUrl(l)}" target="_blank" rel="noopener">${lbl}${ls.length > 1 ? ` ${i + 1}` : ""}</a>`).join("");
+}
 function taskCard(t, { showBtn = true } = {}) {
   const c = cust(t.customer_id);
   const late = t.due && daysTo(t.due) < 0 && t.status !== "Tamamlandı";
-  const step = isShoot(t) ? "Çekim" : t.kind === "kurgu" && !t.flow ? "Kurgu" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
+  const step = isShoot(t) ? "Çekim" : t.kind === "revize" ? (isDesign(t) ? "Tasarım revizesi" : "Video revizesi") : t.kind === "kurgu" && !t.flow ? "Kurgu" : t.flow ? `Adım ${t.step} · ${t.flow === "Reklam Kampanyası" ? "Reklam" : "Organik"}` : "Tekil iş";
   return `
   <article class="task">
     <div class="bar" style="background:${late ? "var(--kirmizi)" : isShoot(t) || t.shoot_time ? renk(t.color)[3] : t.status === "Devam Ediyor" ? "var(--ufuk)" : "var(--pencere)"}"></div>
@@ -188,8 +193,9 @@ function taskCard(t, { showBtn = true } = {}) {
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
       ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}
       ${t.uploaded_at && t.status !== "Tamamlandı" ? `<div class="upl">📁 Video Drive'a yüklendi${t.upload_count > 1 ? ` (${t.upload_count} dosya)` : ""} · işi bitirdiysen "Bitirdim"e bas</div>` : ""}
+      ${t.in_note || t.in_link ? `<div class="gelen">${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
-      ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">Bağlantıyı aç</a>` : ""}
+      ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">${t.kind === "kurgu" || t.kind === "revize" ? "Yüklenen videoyu aç" : "Bağlantıyı aç"}</a>` : ""}
     </div>
     <div class="end">
       <span class="due ${late ? "late" : ""}">${esc(dueLabel(t.due))}</span>
@@ -447,7 +453,7 @@ function taskRevizeDialog(t) {
       const note = fd.get("note").trim(); if (!note) { toast("Revize notunu yaz."); throw new Error("x"); }
       const base = t.title.replace(/^(Kurgu|Revize): /, "");
       await run(sb.from("tasks").insert({ kind: "revize", role: rrole, title: `Revize: ${base}`, customer_id: t.customer_id, client_name: t.client_name,
-        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, note, link: t.link || null, created_by: S.me.id }));
+        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, in_note: note, in_link: t.link || null, parent_id: t.id, created_by: S.me.id }));
       await run(sb.from("tasks").update({ approval: "revize" }).eq("id", t.id), "Revize editöre gitti, Telegram'dan haber verildi.");
     });
 }
@@ -514,20 +520,26 @@ function projectCard(p) {
     <button type="button" class="btn ghost sm" data-item-add="${p.id}">${icon("plus", 2.4)}Kalem ekle</button>
   </section>`;
 }
+const kids = (t) => S.tasks.filter((x) => x.parent_id === t.id);
+const chainOk = (t) => t.approval === "onaylandi" || kids(t).some(chainOk);
+const chainRev = (t) => t.approval === "revize" && !kids(t).some(chainOk);
+const steps0 = (ts) => [...new Set(S.templates.filter((x) => x.flow === ts[0].flow).map((x) => x.step))];
 function flowBlocks(fm) {
   const ids = [...new Set(S.tasks.filter((t) => t.flow_id && (!fm || t.customer_id === fm)).map((t) => t.flow_id))];
   const rows = ids.map((fid) => {
     const ts = S.tasks.filter((t) => t.flow_id === fid);
-    const open = ts.some((t) => !doneT(t));
+    const waitAp = (st) => ts.some((t) => t.step === st && doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) && !chainOk(t));
+    const open = ts.some((t) => !doneT(t)) || steps0(ts).some(waitAp);
     const last = ts.map((t) => t.done_at || t.created_at).sort().pop();
     if (!open && Date.now() - Date.parse(last) > 30 * 86400000) return "";
-    const f = ts[0].flow, steps = [...new Set(S.templates.filter((x) => x.flow === f).map((x) => x.step))];
-    const cur = steps.find((st) => ts.some((t) => t.step === st && !doneT(t)));
+    const f = ts[0].flow, steps = steps0(ts);
+    const cur = steps.find((st) => ts.some((t) => t.step === st && !doneT(t)) || waitAp(st));
     return `<section class="card proj"><header class="ph"><div><div class="cust">${esc(cust(ts[0].customer_id)?.name || "—")}</div><h3>${esc(f)}</h3>
       <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p></div></header>
       <ol class="fsteps">${steps.map((st) => { const tt = ts.filter((t) => t.step === st); const tpl = S.templates.filter((x) => x.flow === f && x.step === st);
-        const cls = !tt.length ? "" : tt.every(doneT) ? "ok" : "now";
-        return `<li class="${cls}"><b>${st}</b><div>${(tt.length ? tt : tpl).map((t) => `<div>${esc(t.role)} · ${esc(t.title)}${t.status ? ` <span class="muted">— ${t.assignee_id ? esc(firstName(t.assignee_id)) : "sahipsiz"}, ${esc(t.status.toLocaleLowerCase("tr"))}</span>` : ` <span class="muted">— sırada</span>`}</div>`).join("")}</div></li>`; }).join("")}</ol></section>`;
+        const cls = !tt.length ? "" : tt.every(doneT) && !waitAp(st) ? "ok" : "now";
+        const durum = (t) => doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
+        return `<li class="${cls}"><b>${st}</b><div>${(tt.length ? tt : tpl).map((t) => `<div>${esc(t.role)} · ${esc(t.title)}${t.status ? ` <span class="muted">— ${t.assignee_id ? esc(firstName(t.assignee_id)) : "sahipsiz"}, ${esc(durum(t))}</span>` : ` <span class="muted">— sırada</span>`}</div>`).join("")}${tt.length && tt.every(doneT) && waitAp(st) ? `<div class="muted sm">Sıradaki adım, müşteri onayları gelince açılır.</div>` : ""}</div></li>`; }).join("")}</ol></section>`;
   }).join("");
   return rows || `<div class="empty">Son 30 günde aylık akış yok. Müşteri sayfasından "Akış başlat" ile başlatılır.</div>`;
 }
@@ -599,7 +611,7 @@ function revizeDialog(it) {
     async (fd) => {
       const note = fd.get("note").trim(); if (!note) { toast("Revize notunu yaz."); throw new Error("x"); }
       await run(sb.from("tasks").insert({ kind: "revize", role: "Editör", title: `Revize: ${p.title} · ${it.title}`, customer_id: p.customer_id, client_name: p.client_name, project_item_id: it.id,
-        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, note, link: st.link || null, created_by: S.me.id }));
+        assignee_id: fd.get("assignee_id") || null, due: fd.get("due") || null, in_note: note, in_link: st.link || null, created_by: S.me.id }));
       await run(sb.from("project_items").update({ revisions: (it.revisions || 0) + 1, approved_at: null }).eq("id", it.id), "Revize editöre gitti, Telegram'dan haber verildi.");
     });
 }
@@ -1075,6 +1087,7 @@ function taskDialog(t = {}) {
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
+    ${t.in_note || t.in_link ? `<div class="gelen">${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
     ${t.flow ? "" : `<div class="field"><label for="f_nx">Bitince kime iletilsin (isteğe bağlı)</label><select id="f_nx" name="next_assignee_id">${opt(S.members.filter((m) => m.active).map((m) => [m.id, `${m.name} · ${(m.roles || []).join(", ")}`]), t.next_assignee_id || "", "Kimseye — iş biter")}</select>
@@ -1162,7 +1175,7 @@ function finishDialog(t) {
     ${askEdit(t) ? `<div class="checks hint"><label><input type="checkbox" name="edit_needed" id="f_e" ${isShoot(t) && t.edit_needed ? "checked" : ""}><span><b>Çekim yapıldı, görüntüler yüklendi — kurgu editöre açılsın</b><br><small>İşaretlersen editöre kurgu işi açılır ve "görüntüler yüklendi, editlenmesi gerekiyor" bildirimi gider. Çekim günü belirlemek gibi işlerde işaretleme.</small></span></label></div>` : ""}
     ${t.flow && t.role === "Kameraman" ? `<p class="hint">Teslim edince akışın sıradaki adımı açılır: tasarım ve video kurgusu.</p>` : ""}
     <div class="field"><label for="f_n">Teslim notu (sıradaki kişiye gider)</label><textarea id="f_n" name="note" placeholder="Örn. 4 ara sahne çekildi, fotoğraflar Drive'da.">${esc(t.note && t.status === "Tamamlandı" ? t.note : "")}</textarea></div>
-    <div class="field"><label for="f_l">${isShoot(t) ? "Görüntülerin Drive linki" : "Link (varsa)"}</label><input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
+    <div class="field"><label for="f_l">${isShoot(t) ? "Görüntülerin Drive linki" : t.kind === "kurgu" || t.kind === "revize" ? "Bitmiş videonun linki" : isDesign(t) ? "Tasarımların linki" : "Link (varsa)"}</label>${(t.kind === "kurgu" || t.kind === "revize") && !t.link ? `<p class="muted sm" style="margin:0">Videoyu müşterinin Drive export klasörüne yüklersen link kendiliğinden gelir; boş bırakabilirsin.</p>` : ""}<input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber big" value="ok">${icon("check", 2.6)}Teslim et</button></div>`,
     async (fd) => {
       const upd = { status: "Tamamlandı", link: fd.get("link").trim() || t.link || null };

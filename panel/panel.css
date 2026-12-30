@@ -379,3 +379,6 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 }
 .upl{display:inline-block;align-self:flex-start;font-size:13px;font-weight:600;color:#1E6B3F;background:#D5EEDD;border-radius:99px;padding:3px 10px;margin:2px 0}
 .apwait{font-size:14px;color:#6B4A0E;align-self:center}
+.gelen{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:14px;background:var(--kirec-2,#EEF1F0);border-radius:10px;padding:6px 10px;margin:2px 0;color:var(--gece,#0D1B26)}
+.gelen span{flex-basis:100%}
+.gelen a{font-weight:600}
