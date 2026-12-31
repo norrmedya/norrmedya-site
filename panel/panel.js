@@ -113,6 +113,7 @@ async function loadAll() {
     const [a5, a6] = await Promise.all([sb.from("pay_fixed_costs").select("*").order("amount", { ascending: false }), sb.from("pay_expenses").select("*").order("spent_at", { ascending: false })]);
     S.fc = a5.data || []; S.ex = a6.data || [];
     const a7 = await sb.from("pay_asks").select("*").order("asked_at"); S.asks = a7.error ? [] : a7.data;
+    const a8 = await sb.from("drive_batches").select("*").is("approved_at", null).order("last_at", { ascending: false }); S.drive = a8.error ? [] : a8.data;
   }
   if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
 }
@@ -255,6 +256,27 @@ function activityBlock() {
 }
 
 // ---------- sayfalar ----------
+function agoTr(iso) {
+  const dk = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return dk < 1 ? "az önce" : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`;
+}
+function driveBlock() {
+  if (!S.me?.is_admin || !(S.drive || []).length) return "";
+  return `<section class="card stack drivebox" aria-label="Drive yüklemeleri"><div><h2 style="margin:0">Drive'a yüklenenler · onayını bekliyor</h2>
+    <p class="muted" style="margin:2px 0 0">Yükleme bitince "Tamam, ekibe bildir"e bas; Telegram mesajı ancak o zaman gider. Yükleme sürerken sayılar artmaya devam eder.</p></div>
+    <ul class="tahs">${S.drive.map((b) => { const c = S.customers.find((x) => x.id === b.customer_id); const fresh = Date.now() - Date.parse(b.last_at) < 15 * 60000;
+      return `<li class="tah ${fresh ? "wait" : ""}"><div class="tb"><div class="cust">${b.kind === "ham" ? "📥 Ham görüntü → editöre" : "🎞 Bitmiş video → medyacıya"}</div><b>${esc(c?.name || b.folder_name || "—")}</b>
+        <span class="muted">${b.kind === "ham" ? `${b.files} dosya${b.videos ? ` (${b.videos} video)` : ""}` : `${b.videos} video${b.last_file ? ` · son: ${esc(b.last_file)}` : ""}`} · son yükleme ${agoTr(b.last_at)}${fresh ? " — hâlâ yükleniyor olabilir" : ""}</span>
+        <a class="sm" href="https://drive.google.com/drive/folders/${encodeURIComponent(b.folder_id)}" target="_blank" rel="noopener">Klasörü aç</a></div>
+        <div class="ta"><button type="button" class="btn ghost sm" data-drive-skip="${b.id}">Yoksay</button><button type="button" class="btn amber sm" data-drive-ok="${b.id}">${icon("check", 2.6)}Tamam, ekibe bildir</button></div></li>`; }).join("")}</ul></section>`;
+}
+async function driveAct(id, send) {
+  if (!send && !confirm("Bu yükleme için Telegram mesajı gönderilmesin mi?")) return;
+  const { data, error } = await sb.rpc("drive_approve", { p_id: id, p_send: send });
+  if (error) return toast("Olmadı: " + error.message);
+  toast(data === "gonderildi" ? "Ekibe Telegram'dan bildirildi." : data === "yoksayildi" ? "Yoksayıldı, mesaj gitmedi." : "Bu yükleme zaten işlenmiş.");
+  await loadAll(); render();
+}
 function viewPanom() {
   const mine = S.tasks.filter((t) => t.assignee_id === S.me.id && t.status !== "Tamamlandı");
   const orphan = S.tasks.filter((t) => !t.assignee_id && t.status !== "Tamamlandı");
@@ -268,6 +290,7 @@ function viewPanom() {
         <p>${mine.length ? `Sırada <strong style="color:var(--gece)">${mine.length} işin</strong> var.` : "Sırada işin yok. 🎉"}</p></div>
       <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div>
     </header>
+    ${driveBlock()}
     ${approvalBlock(true)}
     <div class="cols">
       <section class="col-a" aria-labelledby="mine">
@@ -1413,7 +1436,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-drive-ok],[data-drive-skip],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1439,6 +1462,8 @@ app.addEventListener("click", async (e) => {
   if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
   if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew), null, d.per);
   if (d.payUndo) return undoPay(d.payUndo);
+  if (d.driveOk) return driveAct(d.driveOk, true);
+  if (d.driveSkip) return driveAct(d.driveSkip, false);
   if (el.hasAttribute("data-ask-new")) return askDialog();
   if (d.askAgain) return askAct("again", d.askAgain);
   if (d.askMsg) return askAct("msg", d.askMsg);

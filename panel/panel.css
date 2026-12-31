@@ -385,3 +385,5 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 18px}
 .asks{border-left:4px solid var(--pencere,#F2B75B)}
 .pst.part{background:#FDF0D5;color:#8A5A00}
+.drivebox{border-left:4px solid #3A7BD5}
+.drivebox .tb a{font-weight:600}
