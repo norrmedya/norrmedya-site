@@ -994,7 +994,7 @@ function viewSabit() {
       ${sts.map(({ x, st }) => `<tr class="r-${st.k}"><td><button type="button" class="linkbtn" data-sub-edit="${x.id}">${esc(pName(x))}</button>${x.invoice ? ` <span class="chip">Faturalı</span>` : ""}${x.note ? `<div class="muted sm">${esc(x.note)}</div>` : ""}</td>
         <td>Ayın ${x.pay_day}. günü</td>
         <td class="num">${tl(st.paid)} / ${tl(x.fee)}${st.dates ? `<div class="muted sm">${esc(st.dates)}</div>` : ""}</td>
-        <td><span class="pst ${st.k}">${esc(st.text)}</span></td>
+        <td><span class="pst ${st.k}">${esc(st.text)}</span>${(() => { if (monthKey(x.start_month) > pm) return ""; const g = subStatus(x, pm); return `<div class="muted sm">${monthLabel(pm).split(" ")[0]}: ${g.k === "ok" ? "✓ ödendi" : g.paid > 0 ? `kısmi, kalan ${tl(g.rest)}` : "ödenmedi"}</div>`; })()}</td>
         <td>${st.k === "ok" ? "" : st.ask ? `<span class="pst ${daysAgo(st.ask.last_asked_at) >= 7 ? "late" : "wait"}">İstendi · ${trDate(st.ask.last_asked_at)}</span>` : `<button type="button" class="btn ghost sm" data-sub-ask="${x.id}">İstendi</button>`}</td>
         <td class="act">${st.k !== "ok" ? `<button type="button" class="btn amber sm" data-sub-paid="${x.id}">${icon("check", 2.6)}Ödendi</button><button type="button" class="btn ghost sm" data-sub-part="${x.id}">Kısmi</button>` : ""}${st.recs.length ? `<button type="button" class="btn ghost sm" data-sub-undo="${x.id}">Geri al</button>` : ""}</td></tr>`).join("")}
     </tbody></table></div>
