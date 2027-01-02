@@ -1653,6 +1653,43 @@ function timeIn(v) {
 }
 const trD = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const dIso = (v) => { const d = dateIn(v); return `${d.month}-${String(d.day).padStart(2, "0")}`; };
+let _tess;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  return (_tess ||= new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; sc.onload = () => ok(window.Tesseract); sc.onerror = () => no(new Error("Okuma aracı yüklenemedi")); document.head.appendChild(sc); }));
+}
+// Meta Planlayıcı "Hafta" görünümü: üst satırdaki gün numaralarına göre sütunları bulur, saatleri sütunlara dağıtır.
+async function ocrMetaWeek(T, file) {
+  const { data } = await T.recognize(file, "tur+eng");
+  const words = (data.words || []).map((w) => ({ t: w.text.trim(), x: (w.bbox.x0 + w.bbox.x1) / 2, x0: w.bbox.x0, y: (w.bbox.y0 + w.bbox.y1) / 2, h: w.bbox.y1 - w.bbox.y0 }));
+  const DAY = /^(paz|pzt|sal|[çc]r[şs]|[çc]ar|pr[şs]|per|cum|cts|cmt|sun|mon|tue|wed|thu|fri|sat)\.?$/i;
+  const dayWords = words.filter((w) => DAY.test(w.t));
+  if (dayWords.length < 3) return [];
+  // en çok gün adının aynı satırda olduğu y'yi bul
+  const rowY = dayWords.map((w) => w.y).sort((a, b) => dayWords.filter((d) => Math.abs(d.y - b) < 12).length - dayWords.filter((d) => Math.abs(d.y - a) < 12).length)[0];
+  const head = words.filter((w) => Math.abs(w.y - rowY) < 14);
+  const cols = [];
+  for (const w of head.filter((w) => DAY.test(w.t))) {
+    const num = head.filter((n) => /^\d{1,2}$/.test(n.t) && n.x0 > w.x0 && n.x0 - w.x0 < 200).sort((a, b) => a.x0 - b.x0)[0];
+    if (num) cols.push({ day: +num.t, x: (w.x0 + num.x) / 2 });
+  }
+  cols.sort((a, b) => a.x - b.x);
+  if (cols.length < 3) return [];
+  // ay ve yıl: "Ocak 2027" gibi başlık
+  let mon = +todayISO().slice(5, 7), yr = +todayISO().slice(0, 4);
+  for (let k = 0; k < words.length - 1; k++) { const mi = AYLAR.findIndex((a) => a.toLocaleLowerCase("tr") === words[k].t.toLocaleLowerCase("tr")); if (mi >= 0 && /^\d{4}$/.test(words[k + 1].t)) { mon = mi + 1; yr = +words[k + 1].t; break; } }
+  const reset = cols.findIndex((c, k) => k > 0 && c.day < cols[k - 1].day);
+  cols.forEach((c, k) => { let m = mon, y = yr; if (reset > 0 && k < reset) { m--; if (m < 1) { m = 12; y--; } } c.date = `${y}-${String(m).padStart(2, "0")}-${String(c.day).padStart(2, "0")}`; });
+  const bounds = cols.map((c, k) => (k === 0 ? -1e9 : (cols[k - 1].x + c.x) / 2));
+  const out = [];
+  for (const w of words) {
+    const m = w.t.match(/(\d{1,2})[:.](\d{2})/); if (!m || w.y <= rowY + 10) continue;
+    const h = +m[1], mi = +m[2]; if (h > 23 || mi > 59) continue;
+    let k = 0; for (let b = 0; b < bounds.length; b++) if (w.x0 + 10 >= bounds[b]) k = b;
+    out.push({ date: cols[k].date, time: `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}` });
+  }
+  return out;
+}
 function shrinkImage(file) {
   return new Promise((ok, no) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -1681,7 +1718,7 @@ function planDialog(c, flowId) {
       <div class="field"><label for="pl_e">Bitiş</label><input id="pl_e" type="text" value="${trD(end)}"></div></div>
     <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn amber" id="pl_img">📸 Ekran görüntüsünden doldur</button><button type="button" class="btn line" id="pl_auto">Günleri otomatik dağıt</button></div>
     <input type="file" id="pl_file" accept="image/*" multiple hidden>
-    <p class="muted sm" id="pl_imgmsg" style="margin:0">Meta Business Suite planlayıcısının ekran görüntülerini seç; gün, saat ve türler tabloya kendiliğinden gelir. Kaydetmeden önce kontrol et.</p>
+    <p class="muted sm" id="pl_imgmsg" style="margin:0">Meta Planlayıcı'yı "Hafta" görünümünde aç, günlerin yazdığı üst satır görünecek şekilde ekran görüntüsü al ve seç; gün ve saatler tabloya gelir. Türleri ve günleri kaydetmeden önce kontrol et.</p>
     <div class="tblwrap"><table class="pltbl"><thead><tr><th>Tür</th><th>Başlık</th><th>Tarih</th><th>Saat</th><th></th></tr></thead><tbody id="pl_rows">${rows.map(rowHtml).join("")}</tbody></table></div>
     <button type="button" class="btn ghost sm" id="pl_add">+ Satır ekle</button>
     <div class="field"><label for="pl_o">Paylaşacak kişi</label><select id="pl_o" name="owner_id">${memberOpts(c.medyaci, "Müşterinin medyacısı")}</select></div>
@@ -1705,20 +1742,22 @@ function planDialog(c, flowId) {
   imgBtn.onclick = () => fileIn.click();
   fileIn.onchange = async () => {
     const files = [...fileIn.files].slice(0, 6); if (!files.length) return;
-    imgBtn.disabled = true; imgMsg.textContent = `${files.length} görüntü okunuyor… (10–20 saniye sürebilir)`;
+    imgBtn.disabled = true; imgMsg.textContent = "Okuma aracı yükleniyor…";
     try {
-      const images = await Promise.all(files.map(shrinkImage));
-      const [yy, mm] = isoPlus(1).split("-");
-      const { data, error } = await sb.functions.invoke("plan-from-image", { body: { images, year: +yy, customer: c.name, today: todayISO() } });
-      if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (_) {} throw new Error(m); }
-      if (data?.error) throw new Error(data.error);
-      const all = data.items || [], items = all.filter((it) => it.status !== "paylasildi" && it.date >= todayISO()), skip = all.length - items.length;
-      if (!items.length) { imgMsg.textContent = all.length ? `${all.length} paylaşım okundu ama hepsi geçmiş ya da zaten paylaşılmış; takvime eklenecek yeni paylaşım yok. Planlayıcıda ileri tarihli (zamanlanmış) paylaşımların ekran görüntüsünü seç.` : "Görüntüde paylaşım bulunamadı. Daha net bir ekran görüntüsü dene."; return; }
-      const mapT = (t) => TUR.find((x) => x.toLocaleLowerCase("tr") === String(t || "").toLocaleLowerCase("tr")) || "Reels";
-      items.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
-      body.innerHTML = items.map((it, k) => rowHtml({ type: mapT(it.type), title: it.title || `${mapT(it.type)} ${k + 1}`, time: timeIn(it.time) || "" }, k)).join("");
+      const T = await loadTesseract();
+      let all = [];
+      for (let f = 0; f < files.length; f++) {
+        imgMsg.textContent = `${f + 1}/${files.length}. görüntü okunuyor… (ilk seferde 20-30 sn sürebilir)`;
+        all = all.concat(await ocrMetaWeek(T, files[f]));
+      }
+      const seen = new Set(); all = all.filter((x) => { const k = x.date + x.time; if (seen.has(k)) return false; seen.add(k); return true; });
+      const items = all.filter((it) => it.date >= todayISO()), skip = all.length - items.length;
+      if (!all.length) { imgMsg.textContent = "Görüntüden gün ve saat okunamadı. Meta Planlayıcı'da \"Hafta\" görünümünü aç, günlerin yazdığı üst satır da görünecek şekilde ekran görüntüsü al."; return; }
+      if (!items.length) { imgMsg.textContent = `${all.length} paylaşım okundu ama hepsi geçmiş tarihli. Planlayıcıda sonraki haftaya geçip zamanlanmış paylaşımların görüntüsünü al.`; return; }
+      items.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+      body.innerHTML = items.map((it, k) => rowHtml({ type: "Reels", title: `Paylaşım ${k + 1}`, time: it.time }, k)).join("");
       items.forEach((it, k) => { body.querySelector(`[name="da_${k}"]`).value = trD(it.date); });
-      imgMsg.textContent = `${items.length} paylaşım okundu${skip ? ` (${skip} geçmiş/paylaşılmış olan atlandı)` : ""}. Kontrol et, yanlış olan satırı düzelt, sonra "Takvime ekle"ye bas.${data.note ? " Not: " + data.note : ""}`;
+      imgMsg.textContent = `${items.length} paylaşım okundu${skip ? ` (${skip} geçmiş tarihli atlandı)` : ""}. Türler "Reels" geldi; post ve story olanları değiştir, günleri kontrol et, sonra "Takvime ekle"ye bas.`;
     } catch (e) { imgMsg.textContent = "Okunamadı: " + (e.message || e); }
     finally { imgBtn.disabled = false; fileIn.value = ""; }
   };
