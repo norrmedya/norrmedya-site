@@ -140,6 +140,10 @@ async function loadAll() {
     const [a5, a6] = await Promise.all([sb.from("pay_fixed_costs").select("*").order("amount", { ascending: false }), sb.from("pay_expenses").select("*").order("spent_at", { ascending: false })]);
     S.fc = a5.data || []; S.ex = a6.data || [];
     const a7 = await sb.from("pay_asks").select("*").order("asked_at"); S.asks = a7.error ? [] : a7.data;
+    const [a9, a10] = await Promise.all([sb.from("pay_accounts").select("*").order("sort").order("created_at"), sb.from("pay_moves").select("*").order("at", { ascending: false }).order("created_at", { ascending: false })]);
+    S.acc = a9.error ? [] : a9.data; S.mv = a10.error ? [] : a10.data;
+    const fxr = await sb.from("fx_rates").select("*");
+    if (!fxr.error && fxr.data?.length) { const o = {}; for (const r of fxr.data) o[r.cur] = +r.try_rate; S.fx = { ...o, date: fxr.data[0].updated_at.slice(0, 10) }; }
     const a8 = await sb.from("drive_batches").select("*").is("approved_at", null).order("last_at", { ascending: false }); S.drive = a8.error ? [] : a8.data;
   }
   if (S.me?.is_admin) { const v = await sb.from("member_visits").select("*").order("at", { ascending: false }).limit(300); S.visits = v.error ? [] : v.data; }
@@ -951,8 +955,8 @@ async function askAct(kind, id) {
     return;
   } else if (kind === "got") {
     if (!confirm(`${tl(a.amount)} alındı olarak kaydedilsin mi?`)) return;
-    if (a.sub_id) await run(sb.from("pay_monthly_records").insert({ sub_id: a.sub_id, period: a.period || curMonth() + "-01", amount: a.amount, paid_at: todayIso(), note: a.note, created_by: S.me.id }));
-    else if (a.deal_id) await run(sb.from("pay_deal_payments").insert({ deal_id: a.deal_id, kind: "Kalan ödeme", amount: a.amount, paid_at: todayIso(), note: a.note, created_by: S.me.id }));
+    if (a.sub_id) await run(sb.from("pay_monthly_records").insert({ sub_id: a.sub_id, period: a.period || curMonth() + "-01", amount: a.amount, paid_at: todayIso(), note: a.note, created_by: S.me.id, account_id: defAcc() || null }));
+    else if (a.deal_id) await run(sb.from("pay_deal_payments").insert({ deal_id: a.deal_id, kind: "Kalan ödeme", amount: a.amount, paid_at: todayIso(), note: a.note, created_by: S.me.id, account_id: defAcc() || null }));
     await run(sb.from("pay_asks").update({ done_at: todayIso() }).eq("id", id), "Ödeme alındı olarak kaydedildi.");
   }
   await loadAll(); render();
@@ -960,7 +964,7 @@ async function askAct(kind, id) {
 async function subPay(sub, m, full) {
   const st = subStatus(sub, m);
   if (!full) return recDialog(sub, null, m, st.rest);
-  await run(sb.from("pay_monthly_records").insert({ sub_id: sub.id, period: m + "-01", amount: st.rest || sub.fee, paid_at: todayIso(), created_by: S.me.id }), `${pName(sub)} · ${monthLabel(m)} ödendi.`);
+  await run(sb.from("pay_monthly_records").insert({ sub_id: sub.id, period: m + "-01", amount: st.rest || sub.fee, paid_at: todayIso(), created_by: S.me.id, account_id: defAcc() || null }), `${pName(sub)} · ${monthLabel(m)} ödendi.`);
   if (st.ask) await sb.from("pay_asks").update({ done_at: todayIso() }).eq("id", st.ask.id);
   await loadAll(); render();
 }
@@ -988,17 +992,143 @@ function dealCalc(d) {
 }
 function viewOdemeler(tab) {
   const tabs = `<div class="tabs" role="tablist">
+    <a role="tab" href="#odemeler/kasa" aria-selected="${tab === "kasa"}">Kasa</a>
     <a role="tab" href="#odemeler/tahsilat" aria-selected="${tab === "tahsilat"}">Tahsilat ve gecikenler${lateCount() ? ` <span class="nbadge on">${lateCount()}</span>` : ""}</a>
     <a role="tab" href="#odemeler/sabit" aria-selected="${tab === "sabit"}">Sabit sosyal medya</a>
     <a role="tab" href="#odemeler/ekstra" aria-selected="${tab === "ekstra"}">Ekstra anlaşmalar ve çekimler</a>
     <a role="tab" href="#odemeler/kar" aria-selected="${tab === "kar"}">Kâr / zarar</a></div>`;
   return shell("odemeler", `
     <header class="head"><div><h1>Ödemeler</h1><p>Bu sayfayı yalnızca yöneticiler görür.</p></div>
-      ${tab === "tahsilat" ? `<div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn line" href="#odemeler/sabit">Aylık müşteriler</a><button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button></div>` : tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
+      ${tab === "kasa" ? `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-acc-tr>Hesaplar arası aktar</button><button type="button" class="btn" data-acc-new>${icon("plus", 2.4)}Hesap ekle</button></div>`
+        : tab === "tahsilat" ? `<div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn line" href="#odemeler/sabit">Aylık müşteriler</a><button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button></div>` : tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
         : `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-fc-new>${icon("plus", 2.4)}Sabit gider / taksit</button><button type="button" class="btn" data-ex-new>${icon("plus", 2.4)}Gider ekle</button></div>`}</header>
     ${tabs}
-    ${tab === "tahsilat" ? viewTahsilat() : tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
+    ${tab === "kasa" ? viewKasa() : tab === "tahsilat" ? viewTahsilat() : tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
 }
+// ---------- Kasa ----------
+const HESAP_TUR = [["banka", "Banka"], ["nakit", "Nakit / çelik kasa"], ["yatirim", "Yatırım"], ["diger", "Diğer"]];
+const PARA = { TRY: "₺", USD: "$", EUR: "€" };
+const accBal = (a) => (S.mv || []).filter((m) => m.account_id === a.id).reduce((x, m) => x + +m.amount, 0);
+const fmtCur = (v, cur) => cur === "TRY" ? tl(v) : `${PARA[cur]}${(+v).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`;
+const defAcc = () => (S.acc || []).find((a) => a.is_default && a.active && a.currency === "TRY")?.id || "";
+const accOpts = (val, empty = "Hesaptan düşme / ekleme") => opt((S.acc || []).filter((a) => a.active && a.currency === "TRY").map((a) => [a.id, a.name]), val ?? "", empty);
+function fxRates() {
+  let man = {}; try { man = JSON.parse(localStorage.getItem("norr_fx") || "{}"); } catch {}
+  return { USD: man.USD || S.fx?.USD || null, EUR: man.EUR || S.fx?.EUR || null, manual: !!(man.USD || man.EUR), date: S.fx?.date };
+}
+async function loadFx() {
+  if (S.fx?.USD || S.fxLoading || S.fxFail) return; S.fxLoading = true;
+  S.fx = {};
+  try {
+    const j = await fetch("https://open.er-api.com/v6/latest/TRY").then((r) => r.json());
+    if (j?.rates?.USD) S.fx = { USD: 1 / j.rates.USD, EUR: 1 / j.rates.EUR, date: new Date(j.time_last_update_unix * 1000).toISOString().slice(0, 10) };
+  } catch {}
+  if (!S.fx.USD) try {
+    const [u, e] = await Promise.all(["USD", "EUR"].map((c) => fetch(`https://api.frankfurter.app/latest?from=${c}&to=TRY`).then((r) => r.json())));
+    S.fx = { USD: u?.rates?.TRY, EUR: e?.rates?.TRY, date: u?.date };
+  } catch {}
+  if (!S.fx.USD) S.fxFail = true;
+  S.fxLoading = false; if (location.hash.startsWith("#odemeler/kasa")) render();
+}
+function viewKasa() {
+  loadFx();
+  const fx = fxRates(), accs = (S.acc || []).filter((a) => a.active);
+  const toTL = (a, v) => a.currency === "TRY" ? v : fx[a.currency] ? v * fx[a.currency] : null;
+  const rows = accs.map((a) => ({ a, b: accBal(a), t: toTL(a, accBal(a)) }));
+  const total = rows.reduce((x, r) => x + (r.t ?? 0), 0), missing = rows.some((r) => r.t === null);
+  const byKind = HESAP_TUR.map(([k, l]) => ({ k, l, rs: rows.filter((r) => r.a.kind === k) })).filter((g) => g.rs.length);
+  const recent = (S.mv || []).slice(0, 15);
+  return `
+    <section class="card netcard pos" aria-label="Toplam varlık"><div><span>Toplam varlık (TL karşılığı)</span><b>${tl(total)}</b>
+      <small>${fx.USD ? `1 $ = ₺${(+fx.USD).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : S.fxFail ? "Güncel kur alınamadı, elle gir" : "Dolar kuru yükleniyor"}${fx.EUR ? ` · 1 € = ₺${(+fx.EUR).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : ""}${fx.manual ? " (elle girilen kur)" : fx.date ? ` · ${trDate(fx.date)} kuru` : ""} · <button type="button" class="linkbtn" data-fx-edit>Kuru değiştir</button>${missing ? " · bazı döviz hesapları kur gelince eklenecek" : ""}</small></div>
+      <dl>${byKind.map((g) => `<div><dt>${esc(g.l)}</dt><dd>${tl(g.rs.reduce((x, r) => x + (r.t ?? 0), 0))}</dd></div>`).join("")}</dl></section>
+    ${accs.length ? byKind.map((g) => `<section class="card stack"><h2 style="margin:0">${esc(g.l)}</h2><ul class="tahs">${g.rs.map(({ a, b, t }) => `
+      <li class="tah"><div class="tb"><b>${esc(a.name)}${a.is_default ? ` <span class="chip">Varsayılan</span>` : ""}</b>
+        <span class="muted">${a.currency !== "TRY" && t !== null ? `≈ ${tl(t)}` : ""}${a.note ? ` ${esc(a.note)}` : ""}</span></div>
+        <div class="ta"><b class="num" style="font-size:22px">${fmtCur(b, a.currency)}</b><button type="button" class="btn ghost sm" data-acc-bal="${a.id}">Bakiye güncelle</button><button type="button" class="btn ghost sm" data-acc-mv="${a.id}">Para ekle / çıkar</button><button type="button" class="btn ghost sm" data-acc-edit="${a.id}">Düzenle</button></div></li>`).join("")}</ul></section>`).join("")
+      : `<div class="empty">Henüz hesap yok. "Hesap ekle" ile banka hesabını, çelik kasayı ve yatırımlarını ekle; her birine şu anki tutarı yaz. Sonra giderleri ve tahsilatları hangi hesaptan yaptığını seçtiğinde bakiye kendiliğinden değişir.</div>`}
+    ${recent.length ? `<section class="card stack"><h2 style="margin:0">Son hareketler</h2><ul class="ledger">${recent.map((m) => { const a = (S.acc || []).find((x) => x.id === m.account_id);
+      const auto = m.expense_id || m.record_id || m.payment_id || m.fixed_id;
+      return `<li class="sub"><span>${trDate(m.at)} · ${esc(a?.name || "?")} · ${esc(m.note || KASA_TUR[m.kind] || m.kind)} <span class="muted">(${esc(KASA_TUR[m.kind] || m.kind)})</span>${auto ? "" : ` <button type="button" class="linkbtn sm" data-mv-del="${m.id}">sil</button>`}</span><b class="${+m.amount < 0 ? "bad" : "ok"}">${+m.amount < 0 ? "−" : "+"}${fmtCur(Math.abs(m.amount), a?.currency || "TRY")}</b></li>`; }).join("")}</ul>
+      <p class="muted sm" style="margin:0">Giderler, tahsilatlar ve sabit giderler (maaş, taksit) seçtiğin hesaptan kendiliğinden düşer/eklenir. Bunları silmek için gideri ya da ödemeyi geri al.</p></section>` : ""}`;
+}
+const KASA_TUR = { bakiye: "bakiye güncellendi", giris: "para girişi", cikis: "para çıkışı", transfer: "aktarım", tahsilat: "tahsilat", gider: "gider", sabit: "sabit gider" };
+function accDialog(a = {}) {
+  const isNew = !a.id;
+  openDialog(`<h2>${isNew ? "Hesap ekle" : "Hesabı düzenle"}</h2>
+    <div class="field"><label for="ac_n">Hesap adı</label><input id="ac_n" name="name" type="text" required value="${esc(a.name)}" placeholder="Örn. Ziraat şirket hesabı, Çelik kasa, Midas"></div>
+    <div class="grid2"><div class="field"><label for="ac_k">Tür</label><select id="ac_k" name="kind">${opt(HESAP_TUR, a.kind || "banka")}</select></div>
+      <div class="field"><label for="ac_c">Para birimi</label><select id="ac_c" name="currency" ${isNew ? "" : "disabled"}>${opt([["TRY", "TL"], ["USD", "Dolar"], ["EUR", "Euro"]], a.currency || "TRY")}</select></div>
+      ${isNew ? `<div class="field"><label for="ac_b">Şu anki tutar</label><input id="ac_b" name="bal" type="text" inputmode="decimal" autocomplete="off" required placeholder="Örn. 125.000"></div>` : ""}
+      <div class="field"><label for="ac_no">Not</label><input id="ac_no" name="note" type="text" value="${esc(a.note)}"></div></div>
+    <div class="checks"><label><input type="checkbox" name="is_default" ${a.is_default ? "checked" : ""}>Varsayılan hesap (gider ve tahsilatlarda önce bu seçili gelsin)</label></div>
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Kaldır</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd, action) => {
+      if (action === "delete") { if (!confirm("Hesap listeden kaldırılsın mı? Hareket geçmişi saklanır.")) throw new Error("x"); return run(sb.from("pay_accounts").update({ active: false, is_default: false }).eq("id", a.id), "Hesap kaldırıldı."); }
+      const row = { name: fd.get("name").trim(), kind: fd.get("kind"), note: fd.get("note").trim() || null, is_default: fd.get("is_default") === "on" };
+      if (!row.name) { toast("Hesap adını yaz."); throw new Error("x"); }
+      if (row.is_default) await sb.from("pay_accounts").update({ is_default: false }).neq("id", a.id || "00000000-0000-0000-0000-000000000000");
+      if (!isNew) return run(sb.from("pay_accounts").update(row).eq("id", a.id), "Kaydedildi.");
+      const bal = money(fd.get("bal"));
+      const created = await run(sb.from("pay_accounts").insert({ ...row, currency: fd.get("currency") }).select().single());
+      await run(sb.from("pay_moves").insert({ account_id: created.id, amount: bal, kind: "bakiye", note: "Açılış bakiyesi", created_by: S.me.id }), "Hesap eklendi.");
+      await sb.rpc("fixed_cost_moves");
+    });
+}
+function balDialog(a) {
+  const cur = accBal(a);
+  openDialog(`<h2>${esc(a.name)} · bakiye güncelle</h2><p class="muted" style="margin:0">Paneldeki: <b>${fmtCur(cur, a.currency)}</b>. Bankada/kasada gördüğün güncel tutarı yaz; fark "bakiye güncellendi" olarak kaydedilir. Yatırımlarda güncel değeri buradan girersin.</p>
+    <div class="field"><label for="bl_v">Güncel tutar (${PARA[a.currency]})</label><input id="bl_v" name="v" type="text" inputmode="decimal" autocomplete="off" required value="${Math.round(cur * 100) / 100}"></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd) => {
+      const diff = Math.round((money(fd.get("v")) - cur) * 100) / 100;
+      if (!diff) return;
+      await run(sb.from("pay_moves").insert({ account_id: a.id, amount: diff, kind: "bakiye", note: "Bakiye güncellendi", created_by: S.me.id }), "Bakiye güncellendi.");
+    });
+}
+function mvDialog(a) {
+  openDialog(`<h2>${esc(a.name)} · para ekle / çıkar</h2>
+    <div class="grid2"><div class="field"><label for="mv_y">Ne oldu</label><select id="mv_y" name="dir">${opt([["giris", "Para girdi"], ["cikis", "Para çıktı"]], "giris")}</select></div>
+      <div class="field"><label for="mv_a">Tutar (${PARA[a.currency]})</label><input id="mv_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required></div>
+      <div class="field"><label for="mv_d">Tarih</label><input id="mv_d" name="at" type="text" inputmode="numeric" required value="${trNum(todayIso())}"></div>
+      <div class="field"><label for="mv_n">Açıklama</label><input id="mv_n" name="note" type="text" placeholder="Örn. Midas'a dolar alımı, ortak katkısı"></div></div>
+    <p class="muted sm" style="margin:0">Gider ya da müşteri ödemesiyse bunu değil, "Gider ekle" / "Ödeme al"ı kullan; hem kâr/zararda hem burada görünür.</p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd) => {
+      const v = money(fd.get("amount")), d = dateIn(fd.get("at")), dir = fd.get("dir");
+      if (v <= 0) { toast("Tutarı yaz."); throw new Error("x"); }
+      await run(sb.from("pay_moves").insert({ account_id: a.id, amount: dir === "cikis" ? -v : v, kind: dir, note: fd.get("note").trim() || null, at: `${d.month}-${String(d.day).padStart(2, "0")}`, created_by: S.me.id }), "Kaydedildi.");
+    });
+}
+function trDialog() {
+  const accs = (S.acc || []).filter((a) => a.active);
+  if (accs.length < 2) return toast("Aktarım için en az iki hesap ekle.");
+  const o = opt(accs.map((a) => [a.id, `${a.name} (${PARA[a.currency]})`]));
+  openDialog(`<h2>Hesaplar arası aktar</h2><p class="muted" style="margin:0">Örn. bankadan çelik kasaya para çekmek ya da TL ile dolar/yatırım almak.</p>
+    <div class="grid2"><div class="field"><label for="tr_f">Nereden</label><select id="tr_f" name="from">${o}</select></div>
+      <div class="field"><label for="tr_t">Nereye</label><select id="tr_t" name="to">${o}</select></div>
+      <div class="field"><label for="tr_a">Çıkan tutar</label><input id="tr_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required></div>
+      <div class="field"><label for="tr_b">Giren tutar (para birimi farklıysa)</label><input id="tr_b" name="amount2" type="text" inputmode="decimal" autocomplete="off" placeholder="Aynıysa boş bırak"></div>
+      <div class="field"><label for="tr_n">Açıklama</label><input id="tr_n" name="note" type="text" placeholder="Örn. Midas'a 1.000 $ alım"></div></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Aktar</button></div>`,
+    async (fd) => {
+      const f = accs.find((a) => a.id === fd.get("from")), t = accs.find((a) => a.id === fd.get("to"));
+      if (f.id === t.id) { toast("İki farklı hesap seç."); throw new Error("x"); }
+      const out = money(fd.get("amount")), inn = fd.get("amount2") ? money(fd.get("amount2")) : out;
+      if (f.currency !== t.currency && !fd.get("amount2")) { toast(`Para birimleri farklı: ${t.name} hesabına giren tutarı da yaz.`); throw new Error("x"); }
+      const tid = crypto.randomUUID(), note = fd.get("note").trim() || `${f.name} → ${t.name}`;
+      await run(sb.from("pay_moves").insert([{ account_id: f.id, amount: -out, kind: "transfer", note, transfer_id: tid, created_by: S.me.id }, { account_id: t.id, amount: inn, kind: "transfer", note, transfer_id: tid, created_by: S.me.id }]), "Aktarıldı.");
+    });
+}
+function fxDialog() {
+  const fx = fxRates();
+  openDialog(`<h2>Döviz kuru</h2><p class="muted" style="margin:0">Boş bırakırsan güncel kur otomatik gelir${S.fx?.USD ? ` (şu an 1 $ = ${tl(S.fx.USD)})` : ""}.</p>
+    <div class="grid2"><div class="field"><label for="fx_u">1 $ kaç TL</label><input id="fx_u" name="USD" type="text" inputmode="decimal" value="${fx.manual ? fx.USD || "" : ""}"></div>
+      <div class="field"><label for="fx_e">1 € kaç TL</label><input id="fx_e" name="EUR" type="text" inputmode="decimal" value="${fx.manual ? fx.EUR || "" : ""}"></div></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    async (fd) => { const o = {}; for (const k of ["USD", "EUR"]) if (fd.get(k)) o[k] = money(fd.get(k)); try { localStorage.setItem("norr_fx", JSON.stringify(o)); } catch {} });
+}
+async function mvDel(id) { if (!confirm("Bu hareket silinsin mi?")) return; await run(sb.from("pay_moves").delete().eq("id", id), "Silindi."); await loadAll(); render(); }
 function viewSabit() {
   const m = curMonth(), pm = shiftMonth(m, -1);
   const subs = S.pm.filter((x) => x.active && monthKey(x.start_month) <= m).sort((a, b) => a.pay_day - b.pay_day);
@@ -1123,14 +1253,17 @@ function fcDialog(f = {}) {
       <div class="field"><label for="fc_d">Her ayın kaçında ödeniyor</label><input id="fc_d" name="pay_day" type="number" min="1" max="31" value="${f.pay_day ?? ""}" placeholder="Örn. 15"></div>
       <div class="field"><label for="fc_s">Başladığı ay (ilk taksit)</label><input id="fc_s" name="start_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(f.start_month ? monthKey(f.start_month) : curMonth()))}"></div>
       <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş; taksitte kendisi hesaplanır)</label><input id="fc_e" name="end_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(f.end_month ? monthKey(f.end_month) : ""))}"></div></div>
+    <div class="grid2"><div class="field"><label for="fc_ac">Hangi hesaptan ödenir</label><select id="fc_ac" name="account_id">${accOpts(f.id ? f.account_id : defAcc())}</select></div>
+      <div class="field"><label for="fc_to">Nereye aktarılıyor (yatırımsa)</label><select id="fc_to" name="to_account_id">${opt((S.acc || []).filter((a) => a.active && a.currency === "TRY").map((a) => [a.id, a.name]), f.to_account_id || "", "—")}</select></div></div>
     <div class="field"><label for="fc_n">Not</label><input id="fc_n" name="note" type="text" value="${esc(f.note)}"></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: monthIn(fd.get("start_month"), curMonth()) + "-01", end_month: fd.get("end_month") ? monthIn(fd.get("end_month")) + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null, installments: +fd.get("installments") || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: monthIn(fd.get("start_month"), curMonth()) + "-01", end_month: fd.get("end_month") ? monthIn(fd.get("end_month")) + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null, installments: +fd.get("installments") || null, account_id: fd.get("account_id") || null, to_account_id: fd.get("to_account_id") || null };
       if (row.installments) row.end_month = shiftMonth(monthKey(row.start_month), row.installments - 1) + "-01";
       if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
-      return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
+      await (isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi."));
+      if (row.account_id) await sb.rpc("fixed_cost_moves");
     });
 }
 function exDialog(e = {}) {
@@ -1140,6 +1273,7 @@ function exDialog(e = {}) {
     <div class="field"><label for="ex_t">Ne için</label><input id="ex_t" name="title" type="text" required value="${esc(e.title)}" placeholder="Örn. Drone pervanesi, çekim yakıtı"></div>
     <div class="grid2"><div class="field"><label for="ex_a">Tutar (₺)</label><input id="ex_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${e.amount ?? ""}"></div>
       <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="text" inputmode="numeric" autocomplete="off" required placeholder="Örn. 02.01.2027" value="${esc(trNum(e.spent_at || def))}"></div>
+      <div class="field"><label for="ex_ac">Hangi hesaptan ödendi</label><select id="ex_ac" name="account_id">${accOpts(e.id ? e.account_id : defAcc())}</select></div>
       <div class="field"><label for="ex_c">Tür</label><select id="ex_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), e.category || "Diğer")}</select></div>
       <div class="field"><label for="ex_n">Not</label><input id="ex_n" name="note" type="text" value="${esc(e.note)}"></div></div>
     <div class="checks"><label><input type="checkbox" name="repeat">Her ay tekrarlasın (maaş, kira, abonelik gibi) — bir kez gir, her ay kendiliğinden eklensin</label></div>
@@ -1147,10 +1281,10 @@ function exDialog(e = {}) {
     async (fd, action) => {
       if (action === "delete") return run(sb.from("pay_expenses").delete().eq("id", e.id), "Gider silindi.");
       const dt = dateIn(fd.get("spent_at"));
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: `${dt.month}-${String(dt.day).padStart(2, "0")}`, category: fd.get("category"), note: fd.get("note").trim() || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: `${dt.month}-${String(dt.day).padStart(2, "0")}`, category: fd.get("category"), note: fd.get("note").trim() || null, account_id: fd.get("account_id") || null };
       if (!row.title || row.amount <= 0) { toast("Gider adı ve tutarı gerekli."); throw new Error("x"); }
       if (fd.get("repeat") === "on") {
-        const fc = { title: row.title, amount: row.amount, category: row.category, note: row.note, start_month: monthKey(row.spent_at) + "-01", pay_day: +row.spent_at.slice(8, 10) };
+        const fc = { title: row.title, amount: row.amount, category: row.category, note: row.note, account_id: row.account_id, start_month: monthKey(row.spent_at) + "-01", pay_day: +row.spent_at.slice(8, 10) };
         await run(sb.from("pay_fixed_costs").insert(fc));
         if (isNew) { toast("Sabit gider olarak eklendi; her ay kendiliğinden eklenecek."); return; }
         return run(sb.from("pay_expenses").delete().eq("id", e.id), "Sabit gidere çevrildi; her ay kendiliğinden eklenecek.");
@@ -1195,11 +1329,12 @@ function recDialog(sub, rec, per, pre) {
   openDialog(`<h2>${esc(pName(sub))} · ${monthLabel(rec ? monthKey(rec.period) : m)}</h2>
     <div class="grid2"><div class="field"><label for="rc_a">Alınan tutar (₺)</label><input id="rc_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${rec ? rec.amount : pre ?? subStatus(sub, per || curMonth()).rest ?? sub.fee}"></div>
       <div class="field"><label for="rc_d">Ödeme tarihi</label><input id="rc_d" name="paid_at" type="date" required value="${rec ? rec.paid_at : todayIso()}"></div></div>
+    <div class="field"><label for="rc_ac">Hangi hesaba geldi</label><select id="rc_ac" name="account_id">${accOpts(rec ? rec.account_id : defAcc())}</select></div>
     <div class="field"><label for="rc_n">Not</label><input id="rc_n" name="note" type="text" value="${esc(rec?.note)}" placeholder="Örn. Elden, eksik ödedi"></div>
     <div class="dlg-actions">${rec ? `<button class="btn ghost left" value="delete" formnovalidate>Ödemeyi geri al</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu ödeme kaydı geri alınsın mı?")) throw new Error("x"); return run(sb.from("pay_monthly_records").delete().eq("id", rec.id), "Ödeme geri alındı, tekrar bekliyor görünüyor."); }
-      const row = { amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      const row = { amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null, account_id: fd.get("account_id") || null };
       return rec ? run(sb.from("pay_monthly_records").update(row).eq("id", rec.id), "Kaydedildi.")
         : run(sb.from("pay_monthly_records").insert({ ...row, sub_id: sub.id, period: m + "-01", created_by: S.me.id }), "Ödendi olarak işaretlendi.");
     });
@@ -1227,7 +1362,7 @@ function dealDialog(d = {}) {
       if (!isNew) { row.closed = fd.get("closed") === "on"; return run(sb.from("pay_deals").update(row).eq("id", d.id), "Kaydedildi."); }
       const nd = await run(sb.from("pay_deals").insert({ ...row, created_by: S.me.id }).select().single());
       const pa = money(fd.get("pre_amount"));
-      if (pa > 0) await run(sb.from("pay_deal_payments").insert({ deal_id: nd.id, kind: "Ön ödeme", amount: pa, paid_at: fd.get("pre_date") || todayIso(), created_by: S.me.id }));
+      if (pa > 0) await run(sb.from("pay_deal_payments").insert({ deal_id: nd.id, kind: "Ön ödeme", amount: pa, paid_at: fd.get("pre_date") || todayIso(), created_by: S.me.id, account_id: defAcc() || null }));
       toast("Anlaşma eklendi.");
     });
   bindCustToggle("dl_c", "dl_nw");
@@ -1243,11 +1378,12 @@ function payDialog(d, p) {
     <div class="grid2"><div class="field"><label for="py_k">Tür</label><select id="py_k" name="kind">${opt(["Ön ödeme", "Ara ödeme", "Kalan ödeme"].map((x) => [x, x]), p ? p.kind : c.paid > 0 ? "Kalan ödeme" : "Ön ödeme")}</select></div>
       <div class="field"><label for="py_a">Tutar (₺)</label><input id="py_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${p ? p.amount : c.rest || ""}"></div>
       <div class="field"><label for="py_d">Tarih</label><input id="py_d" name="paid_at" type="date" required value="${p ? p.paid_at : todayIso()}"></div>
+      <div class="field"><label for="py_ac">Hangi hesaba geldi</label><select id="py_ac" name="account_id">${accOpts(p ? p.account_id : defAcc())}</select></div>
       <div class="field"><label for="py_n">Not</label><input id="py_n" name="note" type="text" value="${esc(p?.note)}" placeholder="Örn. Elden, havale"></div></div>
     <div class="dlg-actions">${p ? `<button class="btn ghost left" value="delete" formnovalidate>Ödemeyi geri al</button>` : ""}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">${icon("check", 2.6)}Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu ödeme kaydı silinsin mi?")) throw new Error("x"); return run(sb.from("pay_deal_payments").delete().eq("id", p.id), "Ödeme geri alındı."); }
-      const row = { kind: fd.get("kind"), amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null };
+      const row = { kind: fd.get("kind"), amount: money(fd.get("amount")), paid_at: fd.get("paid_at"), note: fd.get("note").trim() || null, account_id: fd.get("account_id") || null };
       if (row.amount <= 0) { toast("Tutarı yaz."); throw new Error("x"); }
       return p ? run(sb.from("pay_deal_payments").update(row).eq("id", p.id), "Kaydedildi.") : run(sb.from("pay_deal_payments").insert({ ...row, deal_id: d.id, created_by: S.me.id }), "Ödeme eklendi.");
     });
@@ -1484,7 +1620,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-drive-ok],[data-drive-skip],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-acc-new],[data-acc-edit],[data-acc-bal],[data-acc-mv],[data-acc-tr],[data-fx-edit],[data-mv-del],[data-drive-ok],[data-drive-skip],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1510,6 +1646,14 @@ app.addEventListener("click", async (e) => {
   if (d.subEdit) return subDialog(S.pm.find((x) => x.id === d.subEdit));
   if (d.recNew) return recDialog(S.pm.find((x) => x.id === d.recNew), null, d.per);
   if (d.payUndo) return undoPay(d.payUndo);
+  const accOf = (id) => S.acc.find((a) => a.id === id);
+  if (el.hasAttribute("data-acc-new")) return accDialog();
+  if (d.accEdit) return accDialog(accOf(d.accEdit));
+  if (d.accBal) return balDialog(accOf(d.accBal));
+  if (d.accMv) return mvDialog(accOf(d.accMv));
+  if (el.hasAttribute("data-acc-tr")) return trDialog();
+  if (el.hasAttribute("data-fx-edit")) return fxDialog();
+  if (d.mvDel) return mvDel(d.mvDel);
   if (d.driveOk) return driveAct(d.driveOk, true);
   if (d.driveSkip) return driveAct(d.driveSkip, false);
   if (el.hasAttribute("data-ask-new")) return askDialog();
