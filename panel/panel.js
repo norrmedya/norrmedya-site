@@ -1069,8 +1069,8 @@ function viewKar() {
         ${c.kdvTah > 0 ? `<p class="muted sm" style="margin:0">Faturalı işlerden tahsil edilen <b>${tl(c.kdvTah)}</b> KDV gelire sayılmadı (devlete ödenecek).</p>` : ""}
         <p class="muted sm" style="margin:0">Ödemenin alındığı tarihe göre sayılır.</p></section>
       <section class="card stack"><h2 style="margin:0">Gider</h2>
-        <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay)</span></li>
-          ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
+        <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay kendiliğinden eklenir)</span></li>
+          ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}${f.pay_day ? ` · her ayın ${f.pay_day}. günü` : ""}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
           <li class="hd"><span>Bu ayki diğer giderler</span></li>
           ${c.ex.length ? c.ex.map((e) => `<li class="sub"><button type="button" class="linkbtn" data-ex-edit="${e.id}">${trDate(e.spent_at)} · ${esc(e.title)}</button> <span class="muted">· ${esc(e.category)}</span><b>${tl(e.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Bu ay gider girilmedi</span></li>`}
           <li class="tot"><span>Toplam gider</span><b>${tl(c.gider)}</b></li></ul>
@@ -1089,13 +1089,14 @@ function fcDialog(f = {}) {
     <div class="field"><label for="fc_t">Gider</label><input id="fc_t" name="title" type="text" required value="${esc(f.title)}" placeholder="Örn. Buğra maaş, ofis kirası, Adobe"></div>
     <div class="grid2"><div class="field"><label for="fc_a">Aylık tutar (₺)</label><input id="fc_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${f.amount ?? ""}"></div>
       <div class="field"><label for="fc_c">Tür</label><select id="fc_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), f.category || "Maaş")}</select></div>
+      <div class="field"><label for="fc_d">Her ayın kaçında ödeniyor</label><input id="fc_d" name="pay_day" type="number" min="1" max="31" value="${f.pay_day ?? ""}" placeholder="Örn. 15"></div>
       <div class="field"><label for="fc_s">Başladığı ay</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
       <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
     <div class="field"><label for="fc_n">Not</label><input id="fc_n" name="note" type="text" value="${esc(f.note)}"></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null };
       if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
     });
@@ -1109,11 +1110,18 @@ function exDialog(e = {}) {
       <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="date" required value="${esc(e.spent_at || def)}"></div>
       <div class="field"><label for="ex_c">Tür</label><select id="ex_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), e.category || "Diğer")}</select></div>
       <div class="field"><label for="ex_n">Not</label><input id="ex_n" name="note" type="text" value="${esc(e.note)}"></div></div>
+    <div class="checks"><label><input type="checkbox" name="repeat">Her ay tekrarlasın (maaş, kira, abonelik gibi) — bir kez gir, her ay kendiliğinden eklensin</label></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") return run(sb.from("pay_expenses").delete().eq("id", e.id), "Gider silindi.");
       const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: fd.get("spent_at"), category: fd.get("category"), note: fd.get("note").trim() || null };
       if (!row.title || row.amount <= 0) { toast("Gider adı ve tutarı gerekli."); throw new Error("x"); }
+      if (fd.get("repeat") === "on") {
+        const fc = { title: row.title, amount: row.amount, category: row.category, note: row.note, start_month: monthKey(row.spent_at) + "-01", pay_day: +row.spent_at.slice(8, 10) };
+        await run(sb.from("pay_fixed_costs").insert(fc));
+        if (isNew) { toast("Sabit gider olarak eklendi; her ay kendiliğinden eklenecek."); return; }
+        return run(sb.from("pay_expenses").delete().eq("id", e.id), "Sabit gidere çevrildi; her ay kendiliğinden eklenecek.");
+      }
       return isNew ? run(sb.from("pay_expenses").insert({ ...row, created_by: S.me.id }), "Gider eklendi.") : run(sb.from("pay_expenses").update(row).eq("id", e.id), "Kaydedildi.");
     });
 }
