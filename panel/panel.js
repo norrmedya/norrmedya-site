@@ -88,6 +88,20 @@ function money(v) {
   if (!Number.isFinite(n) || n < 0) { toast(`"${v}" tutar olarak anlaşılmadı. Örn. 20400 ya da 20.400 yaz.`); throw new Error("x"); }
   return Math.round(n * 100) / 100;
 }
+// Ay girişi: "2026-11", "11.2026", "01.11.2026", "11/2026", "Kasım 2026" — hepsi "2026-11" olur
+const ayGoster = (k) => { const m = String(k || "").match(/^(\d{4})-(\d{2})/); return m ? `${m[2]}.${m[1]}` : k || ""; };
+function monthIn(v, fallback) {
+  const x = String(v ?? "").trim().toLocaleLowerCase("tr");
+  if (!x) return fallback ?? null;
+  let m = x.match(/^(\d{4})-(\d{1,2})(?:-\d{1,2})?$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
+  m = x.match(/^(?:\d{1,2}[./-])?(\d{1,2})[./-](\d{4})$/);
+  if (m && +m[1] >= 1 && +m[1] <= 12) return `${m[2]}-${m[1].padStart(2, "0")}`;
+  const ai = AY_ADLARI.findIndex((a) => x.startsWith(a.toLocaleLowerCase("tr")));
+  m = x.match(/(\d{4})/);
+  if (ai >= 0 && m) return `${m[1]}-${String(ai + 1).padStart(2, "0")}`;
+  toast(`"${v}" ay olarak anlaşılmadı. Örn. 11.2026 yaz.`); throw new Error("x");
+}
 function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 4200); }
 async function run(p, okMsg) { const { data, error } = await p; if (error) { toast("Hata: " + error.message); throw error; } if (okMsg) toast(okMsg); return data; }
 
@@ -902,12 +916,12 @@ function askDialog(sub, per, amount) {
   const subs = S.pm.filter((x) => x.active);
   openDialog(`<h2>Para iste</h2>
     <div class="field"><label for="ak_s">Müşteri</label><select id="ak_s" name="sub_id" required>${opt(subs.map((x) => [x.id, pName(x)]), sub?.id)}</select></div>
-    <div class="grid2"><div class="field"><label for="ak_m">Hangi ayın ödemesi</label><input id="ak_m" name="period" type="month" value="${esc(per || curMonth())}"></div>
+    <div class="grid2"><div class="field"><label for="ak_m">Hangi ayın ödemesi</label><input id="ak_m" name="period" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(per || curMonth()))}"></div>
       <div class="field"><label for="ak_a">Tutar (₺)</label><input id="ak_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${amount ?? sub?.fee ?? ""}"></div></div>
     <div class="field"><label for="ak_n">Not</label><input id="ak_n" name="note" type="text" placeholder="Örn. geçen aydan kalan"></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd) => {
-      const row = { sub_id: fd.get("sub_id"), period: (fd.get("period") || curMonth()) + "-01", amount: money(fd.get("amount")), note: fd.get("note").trim() || null, created_by: S.me.id };
+      const row = { sub_id: fd.get("sub_id"), period: monthIn(fd.get("period"), curMonth()) + "-01", amount: money(fd.get("amount")), note: fd.get("note").trim() || null, created_by: S.me.id };
       if (row.amount <= 0) { toast("Tutarı yaz."); throw new Error("x"); }
       return run(sb.from("pay_asks").insert(row), "Para istendi olarak kaydedildi.");
     });
@@ -1092,13 +1106,13 @@ function fcDialog(f = {}) {
       <div class="field"><label for="fc_c">Tür</label><select id="fc_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), f.category || "Maaş")}</select></div>
       <div class="field"><label for="fc_i">Taksit sayısı (taksitliyse)</label><input id="fc_i" name="installments" type="number" min="1" max="120" value="${f.installments ?? ""}" placeholder="Örn. 12"></div>
       <div class="field"><label for="fc_d">Her ayın kaçında ödeniyor</label><input id="fc_d" name="pay_day" type="number" min="1" max="31" value="${f.pay_day ?? ""}" placeholder="Örn. 15"></div>
-      <div class="field"><label for="fc_s">Başladığı ay (ilk taksit)</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
-      <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş; taksitte kendisi hesaplanır)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
+      <div class="field"><label for="fc_s">Başladığı ay (ilk taksit)</label><input id="fc_s" name="start_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(f.start_month ? monthKey(f.start_month) : curMonth()))}"></div>
+      <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş; taksitte kendisi hesaplanır)</label><input id="fc_e" name="end_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(f.end_month ? monthKey(f.end_month) : ""))}"></div></div>
     <div class="field"><label for="fc_n">Not</label><input id="fc_n" name="note" type="text" value="${esc(f.note)}"></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null, installments: +fd.get("installments") || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: monthIn(fd.get("start_month"), curMonth()) + "-01", end_month: fd.get("end_month") ? monthIn(fd.get("end_month")) + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null, installments: +fd.get("installments") || null };
       if (row.installments) row.end_month = shiftMonth(monthKey(row.start_month), row.installments - 1) + "-01";
       if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
@@ -1137,7 +1151,7 @@ function subDialog(x = {}) {
     <div class="field" id="sb_nw"><label for="sb_n">Müşteri adı</label><input id="sb_n" name="client_name" type="text" value="${esc(x.client_name)}"></div>
     <div class="grid2"><div class="field"><label for="sb_f">Aylık ücret (₺)</label><input id="sb_f" name="fee" type="text" inputmode="decimal" autocomplete="off" required value="${x.fee ?? ""}" placeholder="Örn. 15000"></div>
       <div class="field"><label for="sb_d">Ödeme günü (ayın kaçı)</label><input id="sb_d" name="pay_day" type="number" min="1" max="31" required value="${x.pay_day ?? 1}"></div>
-      <div class="field"><label for="sb_s">Başlangıç ayı</label><input id="sb_s" name="start_month" type="month" value="${esc(x.start_month ? monthKey(x.start_month) : curMonth())}"></div>
+      <div class="field"><label for="sb_s">Başlangıç ayı</label><input id="sb_s" name="start_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(x.start_month ? monthKey(x.start_month) : curMonth()))}"></div>
       <div class="field"><label for="sb_p">Telefon (WhatsApp)</label><input id="sb_p" name="phone" type="tel" value="${esc(x.phone)}" placeholder="05xx xxx xx xx"></div>
       <div class="field"><label for="sb_a">Durum</label><select id="sb_a" name="active">${opt([["1", "Aktif"], ["0", "Pasif (çalışmıyoruz)"]], x.active === false ? "0" : "1")}</select></div></div>
     <div class="checks"><label><input type="checkbox" name="invoice" ${x.invoice ? "checked" : ""}>Faturalı</label></div>
@@ -1147,7 +1161,7 @@ function subDialog(x = {}) {
       if (action === "delete") { if (!confirm("Bu müşteri ve tüm aylık ödeme kayıtları silinsin mi? Sadece çalışmayı bıraktıysanız \"Pasif\" yapmanız daha iyi.")) throw new Error("x"); return run(sb.from("pay_monthly").delete().eq("id", x.id), "Silindi."); }
       const cid = fd.get("customer_id") || null;
       const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: money(fd.get("fee")), pay_day: Math.min(31, Math.max(1, +fd.get("pay_day") || 1)),
-        start_month: (fd.get("start_month") || curMonth()) + "-01", active: fd.get("active") === "1", invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null, phone: fd.get("phone").trim() || null };
+        start_month: monthIn(fd.get("start_month"), curMonth()) + "-01", active: fd.get("active") === "1", invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null, phone: fd.get("phone").trim() || null };
       if (!cid && !row.client_name) { toast("Müşteriyi seç ya da adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_monthly").insert(row), "Eklendi.") : run(sb.from("pay_monthly").update(row).eq("id", x.id), "Kaydedildi.");
     });
