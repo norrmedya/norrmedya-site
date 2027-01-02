@@ -206,7 +206,7 @@ function newPasswordView() {
 
 // ---------- kabuk ----------
 function shell(active, inner) {
-  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["sohbet", "chat", "Sohbet"], ["surec", "flow", "Süreç"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
+  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["sohbet", "chat", "Sohbet"], ["surec", "flow", "Süreç<small class=\"navsub\"> (tek seferlik proje)</small>"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
   if (S.me?.is_admin) nav.push(["odemeler", "money", "Ödemeler"]);
   return `
   <div class="shell">

@@ -402,3 +402,5 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .msg:not(.cont){margin-top:6px}
 .mdel{position:static;align-self:center;opacity:0;background:transparent}
 .msg{gap:8px}
+.navsub{font-size:12px;color:var(--sis);font-weight:400;margin-left:-6px;white-space:nowrap}
+@media (max-width:820px){.navsub{display:none}}
