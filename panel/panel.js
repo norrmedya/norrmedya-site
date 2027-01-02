@@ -223,6 +223,14 @@ function shell(active, inner) {
 }
 
 // ---------- parçalar ----------
+function contactInfo(t) {
+  if (!t.contact_due || t.shoot_time || t.status === "Tamamlandı") return "";
+  const d = new Date(t.contact_due), h = Math.round((d - Date.now()) / 3600000);
+  const part = (o) => d.toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", ...o });
+  const when = `${part({ weekday: "short" })} ${part({ day: "2-digit" })}.${part({ month: "2-digit" })} ${part({ hour: "2-digit", minute: "2-digit" })}`;
+  const left = h < 0 ? `${-h} saat gecikti` : h < 1 ? "1 saatten az kaldı" : `${h} saat kaldı`;
+  return `<div class="cdue ${h < 0 ? "late" : h < 24 ? "soon" : ""}">⏰ Müşteriyle konuşup çekim gününü 48 saat içinde ayarla · son: ${esc(when)} <b>(${left})</b></div>`;
+}
 function pkgStr(x) {
   if (!x) return "";
   const n = (v) => Number(v) || 0;
@@ -252,7 +260,7 @@ function taskCard(t, { showBtn = true } = {}) {
     <div class="body">
       <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
-      ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}
+      ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}${contactInfo(t)}
       ${t.uploaded_at && t.status !== "Tamamlandı" ? `<div class="upl">📁 Video Drive'a yüklendi${t.upload_count > 1 ? ` (${t.upload_count} dosya)` : ""} · işi bitirdiysen "Bitirdim"e bas</div>` : ""}
       ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
@@ -1450,6 +1458,7 @@ function taskDialog(t = {}) {
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
+    ${contactInfo(t)}
     ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
