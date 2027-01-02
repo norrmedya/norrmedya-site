@@ -591,7 +591,7 @@ function visitLog() {
 const isEditTask = (t) => (t.kind === "kurgu" || t.kind === "revize" || (t.role === "Tasarımcı" && t.kind === "is")) && t.status === "Tamamlandı" && !t.project_item_id;
 const isDesign = (t) => t.role === "Tasarımcı";
 function isProjTask(t, n = 0) {
-  if (t.project_id) return true;
+  if (t.project_id || t.project_item_id) return true;
   const p = t.parent_id && n < 20 ? S.tasks.find((x) => x.id === t.parent_id) : null;
   return p ? isProjTask(p, n + 1) : false;
 }
@@ -662,6 +662,7 @@ function itemState(it) {
   if (it.approved_at) return { k: "onay", text: `Müşteri onayladı · ${trDate(it.approved_at)}. Teslim ya da paylaşım bekliyor.`, link, act: "teslim" };
   const openEdit = edits.find((t) => !doneT(t));
   if (openEdit) return { k: "kurgu", text: `${openEdit.kind === "revize" ? `Revize ${it.revisions || ""}` : "Kurguda"} · ${who(openEdit)}${openEdit.due ? " · teslim " + dueLabel(openEdit.due) : ""}`, task: openEdit, link };
+  if (lastEdit && lastEdit.review_status === "bekliyor") return { k: "kurgu", text: `${lastEdit.kind === "revize" ? "Revize" : "Kurgu"} bitti · ${rvOf(lastEdit)} kontrolünde`, link };
   if (lastEdit) return { k: "musteri", text: `${lastEdit.kind === "revize" ? "Revize bitti" : "Kurgu bitti"} · müşteriye gönderilip onay bekleniyor`, link, act: "onay", lastEdit };
   const openShoot = shoots.find((t) => !doneT(t));
   if (openShoot) return { k: "cekim", text: `Çekim planlandı · ${trDate(openShoot.due)}${openShoot.shoot_time ? " " + hhmm(openShoot.shoot_time) : ""} · ${who(openShoot)}`, task: openShoot };
