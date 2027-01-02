@@ -1710,7 +1710,8 @@ function planDialog(c, flowId) {
       const images = await Promise.all(files.map(shrinkImage));
       const [yy, mm] = isoPlus(1).split("-");
       const { data, error } = await sb.functions.invoke("plan-from-image", { body: { images, year: +yy, customer: c.name, today: todayISO() } });
-      if (error || data?.error) throw new Error(data?.error || error.message);
+      if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (_) {} throw new Error(m); }
+      if (data?.error) throw new Error(data.error);
       const all = data.items || [], items = all.filter((it) => it.status !== "paylasildi" && it.date >= todayISO()), skip = all.length - items.length;
       if (!items.length) { imgMsg.textContent = all.length ? `${all.length} paylaşım okundu ama hepsi geçmiş ya da zaten paylaşılmış; takvime eklenecek yeni paylaşım yok. Planlayıcıda ileri tarihli (zamanlanmış) paylaşımların ekran görüntüsünü seç.` : "Görüntüde paylaşım bulunamadı. Daha net bir ekran görüntüsü dene."; return; }
       const mapT = (t) => TUR.find((x) => x.toLocaleLowerCase("tr") === String(t || "").toLocaleLowerCase("tr")) || "Reels";
