@@ -223,6 +223,18 @@ function shell(active, inner) {
 }
 
 // ---------- parçalar ----------
+function guideHtml(t) {
+  if (!t.flow) return "";
+  const g = S.templates.find((x) => x.flow === t.flow && x.step === t.step && x.role === t.role);
+  if (!g?.what) return "";
+  const c = cust(t.customer_id) || {};
+  const nick = (id) => { const m = S.members.find((x) => x.id === id); return m ? m.nick || m.name.split(" ")[0] : null; };
+  const dat = (n) => { const l = n.toLocaleLowerCase("tr"), v = l.replace(/[^aeıioöuü]/g, ""), back = /[aıou]$/.test(v); return `${n}'${/[aeıioöuü]$/.test(l) ? "y" : ""}${back ? "a" : "e"}`; };
+  const def = { medyaci: ["medyacı", "medyacıya"], kameraman: ["kameraman", "kameramana"], editor: ["editör", "editöre"], tasarimci: ["tasarımcı", "tasarımcıya"], reklamci: ["reklamcı", "reklamcıya"] };
+  let a = g.after || "";
+  for (const r of Object.keys(def)) { const k = nick(c[r]); a = a.replaceAll(`{${r}:dat}`, k ? dat(k) : def[r][1]).replaceAll(`{${r}}`, k || def[r][0]); }
+  return `<div class="guide"><p><b>Ne yapacaksın:</b> ${esc(g.what)}</p>${g.done_hint ? `<p><b>Bitince:</b> ${esc(g.done_hint)}</p>` : ""}${a ? `<p><b>Sonra:</b> ${esc(a)}</p>` : ""}</div>`;
+}
 function contactInfo(t) {
   if (!t.contact_due || t.shoot_time || t.status === "Tamamlandı") return "";
   const d = new Date(t.contact_due), h = Math.round((d - Date.now()) / 3600000);
@@ -1458,7 +1470,7 @@ function taskDialog(t = {}) {
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
-    ${contactInfo(t)}
+    ${contactInfo(t)}${guideHtml(t)}
     ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
