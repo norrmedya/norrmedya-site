@@ -966,7 +966,7 @@ function viewOdemeler(tab) {
   return shell("odemeler", `
     <header class="head"><div><h1>Ödemeler</h1><p>Bu sayfayı yalnızca yöneticiler görür.</p></div>
       ${tab === "tahsilat" ? `<div class="row" style="gap:10px;flex-wrap:wrap"><a class="btn line" href="#odemeler/sabit">Aylık müşteriler</a><button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button></div>` : tab === "sabit" ? `<button type="button" class="btn" data-sub-new>${icon("plus", 2.4)}Aylık müşteri ekle</button>` : tab === "ekstra" ? `<button type="button" class="btn" data-deal-new>${icon("plus", 2.4)}Yeni anlaşma</button>`
-        : `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-fc-new>${icon("plus", 2.4)}Sabit gider</button><button type="button" class="btn" data-ex-new>${icon("plus", 2.4)}Gider ekle</button></div>`}</header>
+        : `<div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn line" data-fc-new>${icon("plus", 2.4)}Sabit gider / taksit</button><button type="button" class="btn" data-ex-new>${icon("plus", 2.4)}Gider ekle</button></div>`}</header>
     ${tabs}
     ${tab === "tahsilat" ? viewTahsilat() : tab === "sabit" ? viewSabit() : tab === "ekstra" ? viewEkstra() : viewKar()}`);
 }
@@ -1030,7 +1030,7 @@ function viewEkstra() {
     </article>`).join("")}</div>` : `<div class="empty">${f === "acik" ? "Açık anlaşma yok. \"Yeni anlaşma\" ile kişiyi, işi, anlaşılan tutarı ve ön ödemeyi gir." : "Kayıt yok."}</div>`}`;
 }
 
-const GIDER_TURLERI = ["Maaş", "Kira", "Fatura (elektrik, internet)", "Yazılım / abonelik", "Ekipman", "Yakıt / ulaşım", "Reklam", "Vergi / muhasebe", "Yemek", "Diğer"];
+const GIDER_TURLERI = ["Maaş", "Kira", "Taksit", "Fatura (elektrik, internet)", "Yazılım / abonelik", "Ekipman", "Yakıt / ulaşım", "Reklam", "Vergi / muhasebe", "Yemek", "Diğer"];
 function monthCalc(m) {
   const inM = (d) => d && monthKey(d) === m;
   const sabit = S.pmr.filter((r) => inM(r.paid_at)).reduce((a, r) => a + +r.amount, 0);
@@ -1070,7 +1070,7 @@ function viewKar() {
         <p class="muted sm" style="margin:0">Ödemenin alındığı tarihe göre sayılır.</p></section>
       <section class="card stack"><h2 style="margin:0">Gider</h2>
         <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay kendiliğinden eklenir)</span></li>
-          ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}${f.pay_day ? ` · her ayın ${f.pay_day}. günü` : ""}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
+          ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}${f.pay_day ? ` · her ayın ${f.pay_day}. günü` : ""}${f.installments ? ` · ${taksitNo(f, m)}/${f.installments}. taksit${taksitNo(f, m) === f.installments ? " (son)" : ""}` : ""}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
           <li class="hd"><span>Bu ayki diğer giderler</span></li>
           ${c.ex.length ? c.ex.map((e) => `<li class="sub"><button type="button" class="linkbtn" data-ex-edit="${e.id}">${trDate(e.spent_at)} · ${esc(e.title)}</button> <span class="muted">· ${esc(e.category)}</span><b>${tl(e.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Bu ay gider girilmedi</span></li>`}
           <li class="tot"><span>Toplam gider</span><b>${tl(c.gider)}</b></li></ul>
@@ -1082,21 +1082,24 @@ function viewKar() {
       <p class="legend"><span><i class="g"></i>Gelir</span><span><i class="x"></i>Gider</span><span>Rakamlar: net kâr / zarar</span></p>
     </section>`;
 }
+const taksitNo = (f, m) => { const [y1, m1] = monthKey(f.start_month).split("-").map(Number), [y2, m2] = m.split("-").map(Number); return (y2 - y1) * 12 + (m2 - m1) + 1; };
 function fcDialog(f = {}) {
   const isNew = !f.id;
   openDialog(`<h2>${isNew ? "Sabit gider ekle" : "Sabit gideri düzenle"}</h2>
-    <p class="muted" style="margin:0">Her ay tekrarlayan giderler: maaş, kira, abonelikler. Bir kez girersin, her ayın hesabına otomatik eklenir.</p>
-    <div class="field"><label for="fc_t">Gider</label><input id="fc_t" name="title" type="text" required value="${esc(f.title)}" placeholder="Örn. Buğra maaş, ofis kirası, Adobe"></div>
+    <p class="muted" style="margin:0">Her ay tekrarlayan giderler: maaş, kira, abonelik ya da taksit. Bir kez girersin, her ayın hesabına otomatik eklenir. Taksitliyse taksit sayısını yaz; son taksitten sonra kendiliğinden durur.</p>
+    <div class="field"><label for="fc_t">Gider</label><input id="fc_t" name="title" type="text" required value="${esc(f.title)}" placeholder="Örn. Buğra maaş, ofis kirası, MacBook taksidi"></div>
     <div class="grid2"><div class="field"><label for="fc_a">Aylık tutar (₺)</label><input id="fc_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${f.amount ?? ""}"></div>
       <div class="field"><label for="fc_c">Tür</label><select id="fc_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), f.category || "Maaş")}</select></div>
+      <div class="field"><label for="fc_i">Taksit sayısı (taksitliyse)</label><input id="fc_i" name="installments" type="number" min="1" max="120" value="${f.installments ?? ""}" placeholder="Örn. 12"></div>
       <div class="field"><label for="fc_d">Her ayın kaçında ödeniyor</label><input id="fc_d" name="pay_day" type="number" min="1" max="31" value="${f.pay_day ?? ""}" placeholder="Örn. 15"></div>
-      <div class="field"><label for="fc_s">Başladığı ay</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
-      <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
+      <div class="field"><label for="fc_s">Başladığı ay (ilk taksit)</label><input id="fc_s" name="start_month" type="month" value="${esc(f.start_month ? monthKey(f.start_month) : curMonth())}"></div>
+      <div class="field"><label for="fc_e">Bittiği ay (devam ediyorsa boş; taksitte kendisi hesaplanır)</label><input id="fc_e" name="end_month" type="month" value="${esc(f.end_month ? monthKey(f.end_month) : "")}"></div></div>
     <div class="field"><label for="fc_n">Not</label><input id="fc_n" name="note" type="text" value="${esc(f.note)}"></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Silinirse geçmiş ayların hesabından da çıkar. Sadece bittiyse \"Bittiği ay\"ı doldurmak daha doğru. Yine de silinsin mi?")) throw new Error("x"); return run(sb.from("pay_fixed_costs").delete().eq("id", f.id), "Silindi."); }
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null };
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), category: fd.get("category"), start_month: (fd.get("start_month") || curMonth()) + "-01", end_month: fd.get("end_month") ? fd.get("end_month") + "-01" : null, note: fd.get("note").trim() || null, pay_day: +fd.get("pay_day") || null, installments: +fd.get("installments") || null };
+      if (row.installments) row.end_month = shiftMonth(monthKey(row.start_month), row.installments - 1) + "-01";
       if (!row.title) { toast("Gider adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_fixed_costs").insert(row), "Sabit gider eklendi.") : run(sb.from("pay_fixed_costs").update(row).eq("id", f.id), "Kaydedildi.");
     });
