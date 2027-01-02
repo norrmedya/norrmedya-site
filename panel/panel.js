@@ -91,6 +91,7 @@ function money(v) {
 // Ay girişi: "2026-11", "11.2026", "01.11.2026", "11/2026", "Kasım 2026" — hepsi "2026-11" olur
 const ayGoster = (k) => { const m = String(k || "").match(/^(\d{4})-(\d{2})/); return m ? `${m[2]}.${m[1]}` : k || ""; };
 // Tarih girişi: "15.01.2027", "15/1/2027", "2027-01-15", "15 Ocak 2027" → { day: 15, month: "2027-01" }
+const trNum = (iso) => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}.${m[2]}.${m[1]}` : iso || ""; };
 function dateIn(v, quiet) {
   const x = String(v ?? "").trim().toLocaleLowerCase("tr");
   let d, mo, y, m;
@@ -1099,7 +1100,7 @@ function viewKar() {
       <section class="card stack"><h2 style="margin:0">Gider</h2>
         <ul class="ledger"><li class="hd"><span>Sabit giderler (her ay kendiliğinden eklenir)</span></li>
           ${c.fixed.length ? c.fixed.map((f) => `<li class="sub"><button type="button" class="linkbtn" data-fc-edit="${f.id}">${esc(f.title)}</button> <span class="muted">· ${esc(f.category)}${f.pay_day ? ` · her ayın ${f.pay_day}. günü` : ""}${f.installments ? ` · ${taksitNo(f, m)}/${f.installments}. taksit${taksitNo(f, m) === f.installments ? " (son)" : ""}` : ""}</span><b>${tl(f.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Sabit gider girilmedi</span></li>`}
-          <li class="hd"><span>Bu ayki diğer giderler</span></li>
+          <li class="hd"><span>Bu ayki diğer giderler (kahve, yakıt gibi tek seferlik)</span><button type="button" class="btn ghost sm" data-ex-new>${icon("plus", 2.4)}Harcama ekle</button></li>
           ${c.ex.length ? c.ex.map((e) => `<li class="sub"><button type="button" class="linkbtn" data-ex-edit="${e.id}">${trDate(e.spent_at)} · ${esc(e.title)}</button> <span class="muted">· ${esc(e.category)}</span><b>${tl(e.amount)}</b></li>`).join("") : `<li class="sub"><span class="muted">Bu ay gider girilmedi</span></li>`}
           <li class="tot"><span>Toplam gider</span><b>${tl(c.gider)}</b></li></ul>
         ${cats.length ? `<div class="cats">${cats.map(([k, v]) => `<div><span>${esc(k)}</span><i style="width:${Math.round((v / c.gider) * 100)}%"></i><b>${tl(v)}</b></div>`).join("")}</div>` : ""}</section>
@@ -1138,14 +1139,15 @@ function exDialog(e = {}) {
   openDialog(`<h2>${isNew ? "Gider ekle" : "Gideri düzenle"}</h2>
     <div class="field"><label for="ex_t">Ne için</label><input id="ex_t" name="title" type="text" required value="${esc(e.title)}" placeholder="Örn. Drone pervanesi, çekim yakıtı"></div>
     <div class="grid2"><div class="field"><label for="ex_a">Tutar (₺)</label><input id="ex_a" name="amount" type="text" inputmode="decimal" autocomplete="off" required value="${e.amount ?? ""}"></div>
-      <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="date" required value="${esc(e.spent_at || def)}"></div>
+      <div class="field"><label for="ex_d">Tarih</label><input id="ex_d" name="spent_at" type="text" inputmode="numeric" autocomplete="off" required placeholder="Örn. 02.01.2027" value="${esc(trNum(e.spent_at || def))}"></div>
       <div class="field"><label for="ex_c">Tür</label><select id="ex_c" name="category">${opt(GIDER_TURLERI.map((x) => [x, x]), e.category || "Diğer")}</select></div>
       <div class="field"><label for="ex_n">Not</label><input id="ex_n" name="note" type="text" value="${esc(e.note)}"></div></div>
     <div class="checks"><label><input type="checkbox" name="repeat">Her ay tekrarlasın (maaş, kira, abonelik gibi) — bir kez gir, her ay kendiliğinden eklensin</label></div>
     <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
       if (action === "delete") return run(sb.from("pay_expenses").delete().eq("id", e.id), "Gider silindi.");
-      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: fd.get("spent_at"), category: fd.get("category"), note: fd.get("note").trim() || null };
+      const dt = dateIn(fd.get("spent_at"));
+      const row = { title: fd.get("title").trim(), amount: money(fd.get("amount")), spent_at: `${dt.month}-${String(dt.day).padStart(2, "0")}`, category: fd.get("category"), note: fd.get("note").trim() || null };
       if (!row.title || row.amount <= 0) { toast("Gider adı ve tutarı gerekli."); throw new Error("x"); }
       if (fd.get("repeat") === "on") {
         const fc = { title: row.title, amount: row.amount, category: row.category, note: row.note, start_month: monthKey(row.spent_at) + "-01", pay_day: +row.spent_at.slice(8, 10) };
@@ -1153,7 +1155,9 @@ function exDialog(e = {}) {
         if (isNew) { toast("Sabit gider olarak eklendi; her ay kendiliğinden eklenecek."); return; }
         return run(sb.from("pay_expenses").delete().eq("id", e.id), "Sabit gidere çevrildi; her ay kendiliğinden eklenecek.");
       }
-      return isNew ? run(sb.from("pay_expenses").insert({ ...row, created_by: S.me.id }), "Gider eklendi.") : run(sb.from("pay_expenses").update(row).eq("id", e.id), "Kaydedildi.");
+      if (isNew) { await run(sb.from("pay_expenses").insert({ ...row, created_by: S.me.id })); S.payMonth = dt.month; location.hash = "#odemeler/kar";
+        toast(`${row.title} · ${tl(row.amount)} eklendi — Kâr / zarar'da "Bu ayki diğer giderler" altında.`); return; }
+      return run(sb.from("pay_expenses").update(row).eq("id", e.id), "Kaydedildi.");
     });
 }
 const custSelect = (id, name, val) => `<select id="${id}" name="${name}">${opt(S.customers.map((c) => [c.id, c.name]), val || "", "Kayıtlı değil — adını aşağıya yaz")}</select>`;
