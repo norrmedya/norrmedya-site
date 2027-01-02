@@ -420,7 +420,7 @@ function viewPanom() {
       <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div>
     </header>
     ${driveBlock()}
-    ${canReview() ? reviewBlock() : ""}
+    ${reviewBlock((t) => t.review_by === S.me?.id)}
     ${approvalBlock(true)}
     <div class="cols">
       <section class="col-a" aria-labelledby="mine">
