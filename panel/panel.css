@@ -407,3 +407,4 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .cdue{font-size:14px;padding:6px 10px;border-radius:10px;background:#EEF3F7;color:var(--gece)}.cdue.soon{background:#FDF1DB}.cdue.late{background:#FBE3DE;color:#8A2A16}
 .guide{background:#F6F8FA;border-left:4px solid var(--pencere);border-radius:10px;padding:10px 14px;font-size:15px}.guide p{margin:2px 0}
 .rvbox{border:2px solid #9BB8D3;background:#F4F8FB}
+.duech{border:0;padding:0;margin:0}.duech legend{font-weight:700;margin-bottom:6px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chipr{cursor:pointer}.chipr input{position:absolute;opacity:0}.chipr span{display:flex;flex-direction:column;padding:8px 12px;border:1.5px solid #D5DEE5;border-radius:12px;background:#fff;min-width:96px}.chipr small{color:var(--ufuk);font-size:12px}.chipr input:checked+span{border-color:var(--pencere);background:#FEF6E6}.chipr input:focus-visible+span{outline:3px solid var(--pencere)}.duex{margin-top:8px}

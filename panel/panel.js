@@ -362,6 +362,33 @@ function reviewInfo(t) {
   if (t.review_status === "duzelt" && t.status !== "Tamamlandı") return `<div class="cdue late">✏️ ${esc(rvOf(t))} düzeltme istedi: ${esc(t.review_note || "")}</div>`;
   return "";
 }
+const isoPlus = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+const kisaGun = (iso) => { const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("tr-TR", { weekday: "short" }) + " " + iso.slice(8, 10) + "." + iso.slice(5, 7); };
+function dueChooser(title = "Kurgu ne zamana teslim edilmeli?") {
+  const ops = [[1, "Yarın"], [2, "2 gün içinde"], [3, "3 gün içinde"], [7, "1 hafta içinde"]];
+  return `<fieldset class="duech"><legend>${title}</legend><div class="chips">
+    ${ops.map(([n, l]) => `<label class="chipr"><input type="radio" name="edit_due_n" value="${n}" ${n === 3 ? "checked" : ""}><span><b>${l}</b><small>${kisaGun(isoPlus(n))}</small></span></label>`).join("")}
+    <label class="chipr"><input type="radio" name="edit_due_n" value="x"><span><b>Tarih seç</b><small>gün gir</small></span></label></div>
+    <input type="text" name="edit_due_x" inputmode="numeric" placeholder="Örn. 08.01.2027" class="duex" hidden></fieldset>`;
+}
+function dueWire() {
+  const x = dlgForm.querySelector(".duex"); if (!x) return;
+  dlgForm.querySelectorAll('input[name="edit_due_n"]').forEach((r) => r.addEventListener("change", () => { x.hidden = r.value !== "x" || !r.checked; if (!x.hidden) x.focus(); }));
+}
+function dueRead(fd) {
+  const n = fd.get("edit_due_n"); if (!n) return null;
+  if (n !== "x") return isoPlus(+n);
+  const d = dateIn(fd.get("edit_due_x")); return `${d.month}-${String(d.day).padStart(2, "0")}`;
+}
+function driveOkDialog(b) {
+  const c = S.customers.find((x) => x.id === b.customer_id);
+  openDialog(`<h2>Editöre gönder</h2><p style="margin:0;font-weight:600">📥 ${esc(c?.name || b.folder_name || "—")} · ${b.files} dosya</p>
+    ${dueChooser()}
+    <p class="muted sm" style="margin:0">Telegram'dan ${esc(c?.editor ? dat(firstName(c.editor)) : "editöre")} haber gider; teslim günü mesajda ve kurgu işinde yazar.</p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="ok">${icon("check", 2.6)}Gönder</button></div>`,
+    async (fd) => { const due = dueRead(fd); const data = await run(sb.rpc("drive_approve", { p_id: b.id, p_send: true, p_due: due })); toast(data === "gonderildi" ? `Editöre bildirildi · teslim ${kisaGun(due)}` : "Bu yükleme zaten işlenmiş."); });
+  dueWire();
+}
 function driveBlock() {
   if (!S.me?.is_admin || !(S.drive || []).length) return "";
   return `<section class="card stack drivebox" aria-label="Drive yüklemeleri"><div><h2 style="margin:0">Drive'a yüklenenler · onayını bekliyor</h2>
@@ -1599,6 +1626,7 @@ function finishDialog(t) {
     <p style="margin:0;font-weight:600">${esc(t.title)}</p>
     ${askEdit(t) ? `<div class="checks hint"><label><input type="checkbox" name="edit_needed" id="f_e" ${isShoot(t) && t.edit_needed ? "checked" : ""}><span><b>Çekim yapıldı, görüntüler yüklendi — kurgu editöre açılsın</b><br><small>İşaretlersen editöre kurgu işi açılır ve "görüntüler yüklendi, editlenmesi gerekiyor" bildirimi gider. Çekim günü belirlemek gibi işlerde işaretleme.</small></span></label></div>` : ""}
     ${t.flow && t.role === "Kameraman" ? `<p class="hint">Teslim edince akışın sıradaki adımı açılır: tasarım ve video kurgusu.</p>` : ""}
+    ${(t.flow && t.role === "Kameraman") || askEdit(t) ? `<div class="editdue">${dueChooser()}</div>` : ""}
     <div class="field"><label for="f_n">Teslim notu (sıradaki kişiye gider)</label><textarea id="f_n" name="note" placeholder="Örn. 4 ara sahne çekildi, fotoğraflar Drive'da.">${esc(t.note && t.status === "Tamamlandı" ? t.note : "")}</textarea></div>
     <div class="field"><label for="f_l">${isShoot(t) ? "Görüntülerin Drive linki" : t.kind === "kurgu" || t.kind === "revize" ? "Bitmiş videonun linki" : isDesign(t) ? "Tasarımların linki" : "Link (varsa)"}</label>${(t.kind === "kurgu" || t.kind === "revize") && !t.link ? `<p class="muted sm" style="margin:0">Videoyu müşterinin Drive export klasörüne yüklersen link kendiliğinden gelir; boş bırakabilirsin.</p>` : ""}<input id="f_l" name="link" type="url" value="${esc(t.link)}" placeholder="https://drive.google.com/…"></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber big" value="ok">${icon("check", 2.6)}Teslim et</button></div>`,
@@ -1606,9 +1634,13 @@ function finishDialog(t) {
       const upd = { status: "Tamamlandı", link: fd.get("link").trim() || t.link || null };
       const ed = askEdit(t) && fd.get("edit_needed") === "on"; if (askEdit(t)) upd.edit_needed = ed;
       const n = fd.get("note").trim(); if (n) upd.note = n;
+      const due = dueRead(fd); if (due && ((t.flow && t.role === "Kameraman") || ed)) upd.edit_due = due;
       const next = ed ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
       return run(sb.from("tasks").update(upd).eq("id", t.id), "Teslim edildi. " + next);
     });
+  dueWire();
+  const ec = dlgForm.querySelector("#f_e"), box = dlgForm.querySelector(".editdue");
+  if (ec && box) { const sy = () => (box.hidden = !ec.checked); ec.addEventListener("change", sy); sy(); }
 }
 
 function postDialog(p = {}) {
@@ -1759,7 +1791,7 @@ app.addEventListener("click", async (e) => {
   if (el.hasAttribute("data-acc-tr")) return trDialog();
   if (el.hasAttribute("data-fx-edit")) return fxDialog();
   if (d.mvDel) return mvDel(d.mvDel);
-  if (d.driveOk) return driveAct(d.driveOk, true);
+  if (d.driveOk) { const b = (S.drive || []).find((x) => x.id === d.driveOk); return b?.kind === "ham" ? driveOkDialog(b) : driveAct(d.driveOk, true); }
   if (d.rvOk) return reviewOk(d.rvOk);
   if (d.rvNo) return reviewDialog(S.tasks.find((t) => t.id === d.rvNo));
   if (d.driveSkip) return driveAct(d.driveSkip, false);
