@@ -470,7 +470,7 @@ function viewTakvim() {
       <div class="row" style="gap:14px"><button type="button" class="btn ghost" data-cal="-1" aria-label="Önceki ay">${icon("back", 2.2)}</button>
         <h1>${AYLAR[m]} ${y}</h1><button type="button" class="btn ghost" data-cal="1" aria-label="Sonraki ay">${icon("next", 2.2)}</button></div>
       <div class="filters"><label for="fm2">Müşteri</label><select id="fm2" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-        <button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button></div>
+        <button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button><button type="button" class="btn line" data-plan-post="">Paylaşım planı</button></div>
     </header>
     <div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>
     <div class="cal"><div class="calg">
@@ -480,7 +480,7 @@ function viewTakvim() {
           <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için çekim ya da paylaşım ekle">+</button></div>
           ${S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
           ${S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
-          ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
+          ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${p.post_time ? esc(p.post_time.slice(0, 5)) + " · " : ""}${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
         </div>`; }).join("")}
     </div></div>
     <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider. 📷 işaretliler planlanan çekimler; bir gün önce saat 18:00'de gruba hatırlatma düşer. 🗓 toplantılar için 1 saat önce hatırlatma gider.</p>`);
@@ -513,6 +513,7 @@ function viewMusteri(id) {
       <div class="row">
         ${c.drive_url ? `<a class="btn line" href="${safeUrl(c.drive_url)}" target="_blank" rel="noopener">${icon("folder")}Drive klasörü</a>` : ""}
         <button type="button" class="btn line" data-edit-cust="${c.id}">Düzenle</button>
+        <button type="button" class="btn line" data-plan-post="${c.id}">Paylaşım planı</button>
         <button type="button" class="btn amber" data-start-flow="${c.id}">Akış başlat</button>
       </div>
     </header>
@@ -1536,6 +1537,7 @@ function taskDialog(t = {}) {
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
     ${contactInfo(t)}${reviewInfo(t)}${guideHtml(t)}
+    ${t.flow && t.role === "Medyacı" && /paylaşım/i.test(t.title) && t.status !== "Tamamlandı" ? `<button type="button" class="btn amber" data-plan-post="${t.customer_id}" data-plan-flow="${t.flow_id}" formnovalidate>📅 Paylaşım planını oluştur</button>` : ""}
     ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
@@ -1644,6 +1646,62 @@ function finishDialog(t) {
   if (ec && box) { const sy = () => (box.hidden = !ec.checked); ec.addEventListener("change", sy); sy(); }
 }
 
+function timeIn(v) {
+  const x = String(v || "").trim(), m = x.match(/^(\d{1,2})[:.](\d{2})$/) || x.match(/^(\d{1,2})$/);
+  if (!m) return null; const h = +m[1], mi = +(m[2] || 0); if (h > 23 || mi > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(mi).padStart(2, "0")}`;
+}
+const trD = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
+const dIso = (v) => { const d = dateIn(v); return `${d.month}-${String(d.day).padStart(2, "0")}`; };
+function planDialog(c, flowId) {
+  const pk = (flowId && S.pkgs?.[flowId]) || { reels: c.pkg_reels, posts: c.pkg_posts, stories: c.pkg_stories };
+  const DEF = { Reels: "19:00", Post: "12:00", Story: "10:00" };
+  const rows = [];
+  for (const [ty, n] of [["Reels", +pk.reels || 0], ["Post", +pk.posts || 0], ["Story", +pk.stories || 0]]) for (let i = 1; i <= n; i++) rows.push({ type: ty, title: `${ty} ${i}`, time: DEF[ty] });
+  if (!rows.length) rows.push({ type: "Reels", title: "Reels 1", time: DEF.Reels });
+  const t0 = isoPlus(1), y = +t0.slice(0, 4), mo = +t0.slice(5, 7);
+  const end = `${t0.slice(0, 7)}-${String(new Date(y, mo, 0).getDate()).padStart(2, "0")}`;
+  const rowHtml = (r, i) => `<tr data-row="${i}"><td><select name="ty_${i}" aria-label="Tür">${opt(TUR.map((x) => [x, x]), r.type)}</select></td>
+    <td><input name="ti_${i}" type="text" value="${esc(r.title)}" aria-label="Başlık"></td>
+    <td><input name="da_${i}" type="text" inputmode="numeric" placeholder="gg.aa.yyyy" aria-label="Tarih" class="w-date"></td>
+    <td><input name="tm_${i}" type="text" inputmode="numeric" placeholder="19:00" value="${esc(r.time)}" aria-label="Saat" class="w-time"></td>
+    <td><button type="button" class="btn ghost sm" data-row-del="${i}" aria-label="Satırı sil">×</button></td></tr>`;
+  openDialog(`<h2>Paylaşım planı · ${esc(c.name)}</h2>
+    <p class="muted sm" style="margin:0">${pkgStr(pk) ? `Paket: ${esc(pkgStr(pk))}. ` : ""}Her içeriğin gününü ve saatini gir. Saati gelince paylaşacak kişiye Telegram'dan "Paylaştın mı?" diye sorulur; 2 saat içinde "Paylaşıldı" denmezse tekrar hatırlatılır.</p>
+    <div class="grid2"><div class="field"><label for="pl_s">Başlangıç</label><input id="pl_s" type="text" value="${trD(t0)}"></div>
+      <div class="field"><label for="pl_e">Bitiş</label><input id="pl_e" type="text" value="${trD(end)}"></div></div>
+    <button type="button" class="btn line" id="pl_auto">Günleri otomatik dağıt</button>
+    <div class="tblwrap"><table class="pltbl"><thead><tr><th>Tür</th><th>Başlık</th><th>Tarih</th><th>Saat</th><th></th></tr></thead><tbody id="pl_rows">${rows.map(rowHtml).join("")}</tbody></table></div>
+    <button type="button" class="btn ghost sm" id="pl_add">+ Satır ekle</button>
+    <div class="field"><label for="pl_o">Paylaşacak kişi</label><select id="pl_o" name="owner_id">${memberOpts(c.medyaci, "Müşterinin medyacısı")}</select></div>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Takvime ekle</button></div>`,
+    async (fd) => {
+      const list = [];
+      for (const tr of dlgForm.querySelectorAll("#pl_rows tr")) {
+        const i = tr.dataset.row, ti = fd.get("ti_" + i).trim(), da = fd.get("da_" + i).trim(), tm = timeIn(fd.get("tm_" + i));
+        if (!ti && !da) continue;
+        if (!da) { toast(`"${ti}" için tarih gir ya da "Günleri otomatik dağıt"a bas.`); throw new Error("x"); }
+        if (!tm) { toast(`"${ti}" için saati 19:00 gibi yaz.`); throw new Error("x"); }
+        list.push({ title: ti, type: fd.get("ty_" + i), date: dIso(da), post_time: tm, customer_id: c.id, owner_id: fd.get("owner_id") || c.medyaci || null, status: "Hazır", platforms: ["Instagram"], flow_id: flowId || null });
+      }
+      if (!list.length) { toast("En az bir paylaşım gir."); throw new Error("x"); }
+      return run(sb.from("posts").insert(list), `${list.length} paylaşım takvime eklendi.`);
+    });
+  const body = dlgForm.querySelector("#pl_rows");
+  dlgForm.querySelector("#pl_add").onclick = () => body.insertAdjacentHTML("beforeend", rowHtml({ type: "Reels", title: "", time: "19:00" }, Date.now()));
+  body.addEventListener("click", (e) => { const b = e.target.closest("[data-row-del]"); if (b) b.closest("tr").remove(); });
+  dlgForm.querySelector("#pl_auto").onclick = () => {
+    let a, b; try { a = dIso(dlgForm.querySelector("#pl_s").value); b = dIso(dlgForm.querySelector("#pl_e").value); } catch (_) { return; }
+    const A = new Date(a + "T12:00:00"), span = Math.max(0, Math.round((new Date(b + "T12:00:00") - A) / 86400000));
+    const by = {};
+    for (const tr of body.querySelectorAll("tr")) (by[tr.querySelector("select").value] ||= []).push(tr);
+    for (const list of Object.values(by)) list.forEach((tr, k) => {
+      const off = list.length === 1 ? 0 : Math.round((k * span) / (list.length - 1));
+      tr.querySelector('[name^="da_"]').value = trD(new Date(A.getTime() + off * 86400000).toLocaleDateString("en-CA"));
+    });
+    toast("Günler dağıtıldı; istediğin satırı değiştirebilirsin.");
+  };
+}
 function postDialog(p = {}) {
   const isNew = !p.id;
   openDialog(`
@@ -1652,6 +1710,7 @@ function postDialog(p = {}) {
     <div class="grid2">
       <div class="field"><label for="p_c">Müşteri</label><select id="p_c" name="customer_id" required>${custOpts(p.customer_id || S.filt.musteri)}</select></div>
       <div class="field"><label for="p_d">Tarih</label><input id="p_d" name="date" type="date" required value="${esc(p.date || "")}"></div>
+      <div class="field"><label for="p_tm">Saat</label><input id="p_tm" name="post_time" type="text" inputmode="numeric" placeholder="19:00" value="${esc((p.post_time || "").slice(0, 5))}"></div>
       <div class="field"><label for="p_ty">Tür</label><select id="p_ty" name="type">${opt(TUR.map((x) => [x, x]), p.type || "Reels")}</select></div>
       <div class="field"><label for="p_s">Durum</label><select id="p_s" name="status">${opt(P_DURUM.map((x) => [x, x]), p.status || "Planlandı")}</select></div>
       <div class="field" style="grid-column:1/-1"><label for="p_o">Sorumlu</label><select id="p_o" name="owner_id">${memberOpts(p.owner_id, "Müşterinin medyacısı")}</select></div>
@@ -1660,11 +1719,14 @@ function postDialog(p = {}) {
       <div class="checks">${PLATFORM.map((x) => `<label><input type="checkbox" name="platforms" value="${x}" ${(p.platforms || ["Instagram"]).includes(x) ? "checked" : ""}>${x}</label>`).join("")}</div></fieldset>
     <div class="field"><label for="p_b">Metin</label><textarea id="p_b" name="body">${esc(p.body)}</textarea></div>
     <div class="field"><label for="p_i">Görsel / video linki</label><input id="p_i" name="image_url" type="url" value="${esc(p.image_url)}"></div>
-    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="save">Kaydet</button></div>`,
+    <div class="dlg-actions">${isNew ? "" : `<button class="btn ghost left" value="delete" formnovalidate>Sil</button>`}<button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button>${!isNew && p.status !== "Paylaşıldı" ? `<button class="btn" value="posted" formnovalidate>${icon("check", 2.6)}Paylaşıldı</button>` : ""}<button class="btn amber" value="save">Kaydet</button></div>`,
     async (fd, action) => {
+      if (action === "posted") return run(sb.from("posts").update({ status: "Paylaşıldı" }).eq("id", p.id), "Paylaşıldı olarak işaretlendi. 🎉");
       if (action === "delete") { if (!confirm("Bu paylaşım silinsin mi?")) throw new Error("x"); return run(sb.from("posts").delete().eq("id", p.id), "Silindi."); }
       const row = { title: fd.get("title").trim(), customer_id: fd.get("customer_id"), date: fd.get("date"), type: fd.get("type"), status: fd.get("status"), owner_id: fd.get("owner_id") || null, platforms: fd.getAll("platforms"), body: fd.get("body").trim() || null, image_url: fd.get("image_url").trim() || null };
       if (!row.title || !row.customer_id || !row.date) { toast("Başlık, müşteri ve tarih gerekli."); throw new Error("x"); }
+      const tmv = fd.get("post_time").trim(); row.post_time = tmv ? timeIn(tmv) : null;
+      if (tmv && !row.post_time) { toast("Saati 19:00 gibi yaz."); throw new Error("x"); }
       if (!isNew && row.date !== p.date) row.reminders_sent = [];
       return isNew ? run(sb.from("posts").insert(row), "Takvime eklendi.") : run(sb.from("posts").update(row).eq("id", p.id), "Kaydedildi.");
     });
@@ -1754,11 +1816,12 @@ function render() {
   app.innerHTML = html;
   document.title = (document.querySelector("h1")?.textContent || "Panel") + " · Norr Medya";
   if (page === "sohbet") afterChatRender();
+  if (page === "paylasim" && id) { const p = S.posts.find((x) => x.id === id); history.replaceState(null, "", "#takvim"); if (p) postDialog(p); }
   if (page === "is" && id) { const t = S.tasks.find((x) => x.id === id); history.replaceState(null, "", "#panom"); if (t) (isShoot(t) ? shootDialog(t) : taskDialog(t)); }
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-acc-new],[data-acc-edit],[data-acc-bal],[data-acc-mv],[data-acc-tr],[data-fx-edit],[data-mv-del],[data-drive-ok],[data-drive-skip],[data-rv-ok],[data-rv-no],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-acc-new],[data-acc-edit],[data-acc-bal],[data-acc-mv],[data-acc-tr],[data-fx-edit],[data-mv-del],[data-drive-ok],[data-drive-skip],[data-rv-ok],[data-rv-no],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-plan-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1820,6 +1883,11 @@ app.addEventListener("click", async (e) => {
   if (d.itemRev) return itemAction("rev", d.itemRev);
   if (d.itemDone) return itemAction("done", d.itemDone);
   if (d.itemEdit) return itemAction("edit", d.itemEdit);
+  if ("planPost" in d) {
+    if (d.planPost) { if (dlg.open) dlg.close(); return planDialog(cust(d.planPost), d.planFlow || null); }
+    return openDialog(`<h2>Paylaşım planı</h2><div class="field"><label for="pp_c">Müşteri</label><select id="pp_c" name="c" required>${custOpts(S.filt.musteri)}</select></div>
+      <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="ok">Devam</button></div>`, async (fd) => { const c = cust(fd.get("c")); setTimeout(() => planDialog(c), 80); });
+  }
   if ("newPost" in d) return postDialog({ date: d.newPost || todayISO() });
   if (d.openPost) return postDialog(S.posts.find((p) => p.id === d.openPost));
   if (d.cal) { let { y, m } = S.cal; m += +d.cal; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } S.cal = { y, m }; return render(); }
