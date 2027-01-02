@@ -887,10 +887,12 @@ function subStatus(sub, m) {
   const lastDay = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const due = `${m}-${String(Math.min(sub.pay_day, lastDay)).padStart(2, "0")}`;
   const t = todayIso();
-  const late = t > due ? Math.round((Date.parse(t) - Date.parse(due)) / 86400000) : 0;
+  // Müşteri panele ödeme günü geçtikten sonra eklendiyse o ilk ay "gecikti" sayılmaz
+  const addedAfter = monthKey(sub.start_month) === m && sub.created_at && sub.created_at.slice(0, 10) > due;
+  const late = t > due && !addedAfter ? Math.round((Date.parse(t) - Date.parse(due)) / 86400000) : 0;
   if (paid > 0) return { ...base, k: late ? "late" : "part", due, text: `Kısmi · kalan ${tl(rest)}` };
   if (late) return { ...base, k: "late", text: `Gecikti · ${late} gün`, due };
-  return { ...base, k: "wait", text: due === t ? "Bugün ödenecek" : "Bekliyor", due };
+  return { ...base, k: "wait", text: due === t ? "Bugün ödenecek" : addedAfter && t > due ? "Bekliyor (ilk ay)" : "Bekliyor", due };
 }
 const daysAgo = (d) => Math.round((Date.parse(todayIso()) - Date.parse(d)) / 86400000);
 function askLine(a) {
@@ -1150,7 +1152,7 @@ function subDialog(x = {}) {
     <div class="field"><label for="sb_c">Müşteri</label>${custSelect("sb_c", "customer_id", x.customer_id)}</div>
     <div class="field" id="sb_nw"><label for="sb_n">Müşteri adı</label><input id="sb_n" name="client_name" type="text" value="${esc(x.client_name)}"></div>
     <div class="grid2"><div class="field"><label for="sb_f">Aylık ücret (₺)</label><input id="sb_f" name="fee" type="text" inputmode="decimal" autocomplete="off" required value="${x.fee ?? ""}" placeholder="Örn. 15000"></div>
-      <div class="field"><label for="sb_d">Ödeme günü (ayın kaçı)</label><input id="sb_d" name="pay_day" type="number" min="1" max="31" required value="${x.pay_day ?? 1}"></div>
+      <div class="field"><label for="sb_d">Ödeme günü (ayın kaçı)</label><input id="sb_d" name="pay_day" type="text" inputmode="numeric" autocomplete="off" required placeholder="Örn. 15" value="${x.pay_day ?? ""}"><p class="muted sm" id="sb_dh" style="margin:4px 0 0"></p></div>
       <div class="field"><label for="sb_s">Başlangıç ayı</label><input id="sb_s" name="start_month" type="text" inputmode="numeric" autocomplete="off" placeholder="Örn. 11.2026" value="${esc(ayGoster(x.start_month ? monthKey(x.start_month) : curMonth()))}"></div>
       <div class="field"><label for="sb_p">Telefon (WhatsApp)</label><input id="sb_p" name="phone" type="tel" value="${esc(x.phone)}" placeholder="05xx xxx xx xx"></div>
       <div class="field"><label for="sb_a">Durum</label><select id="sb_a" name="active">${opt([["1", "Aktif"], ["0", "Pasif (çalışmıyoruz)"]], x.active === false ? "0" : "1")}</select></div></div>
@@ -1160,12 +1162,16 @@ function subDialog(x = {}) {
     async (fd, action) => {
       if (action === "delete") { if (!confirm("Bu müşteri ve tüm aylık ödeme kayıtları silinsin mi? Sadece çalışmayı bıraktıysanız \"Pasif\" yapmanız daha iyi.")) throw new Error("x"); return run(sb.from("pay_monthly").delete().eq("id", x.id), "Silindi."); }
       const cid = fd.get("customer_id") || null;
-      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: money(fd.get("fee")), pay_day: Math.min(31, Math.max(1, +fd.get("pay_day") || 1)),
+      const row = { customer_id: cid, client_name: cid ? null : fd.get("client_name").trim() || null, fee: money(fd.get("fee")), pay_day: (() => { const d = parseInt(String(fd.get("pay_day")).replace(/\D/g, ""), 10); if (!(d >= 1 && d <= 31)) { toast("Ödeme günü 1 ile 31 arasında bir sayı olmalı."); throw new Error("x"); } return d; })(),
         start_month: monthIn(fd.get("start_month"), curMonth()) + "-01", active: fd.get("active") === "1", invoice: fd.get("invoice") === "on", note: fd.get("note").trim() || null, phone: fd.get("phone").trim() || null };
       if (!cid && !row.client_name) { toast("Müşteriyi seç ya da adını yaz."); throw new Error("x"); }
       return isNew ? run(sb.from("pay_monthly").insert(row), "Eklendi.") : run(sb.from("pay_monthly").update(row).eq("id", x.id), "Kaydedildi.");
     });
   bindCustToggle("sb_c", "sb_nw");
+  const dd = document.getElementById("sb_d"), ss = document.getElementById("sb_s"), hh = document.getElementById("sb_dh");
+  const hint = () => { const d = parseInt(dd.value, 10); let k = null; try { k = monthIn(ss.value, curMonth()); } catch { hh.textContent = ""; return; }
+    hh.textContent = d >= 1 && d <= 31 ? `İlk ödeme: ${d} ${AY_ADLARI[+k.slice(5) - 1]} ${k.slice(0, 4)}; sonra her ayın ${d}. günü beklenir.` : ""; };
+  dd.addEventListener("input", hint); ss.addEventListener("input", hint); hint();
 }
 function recDialog(sub, rec, per, pre) {
   const m = per || curMonth();
