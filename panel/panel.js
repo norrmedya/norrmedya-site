@@ -128,8 +128,9 @@ async function loadAll() {
     sb.from("activity").select("*").order("created_at", { ascending: false }).limit(30),
     sb.from("flow_templates").select("*").order("step"),
   ]);
-  const [pr, pi, mt, ms] = await Promise.all([sb.from("projects").select("*").order("created_at", { ascending: false }), sb.from("project_items").select("*").order("position"),
-    sb.from("meetings").select("*").order("day").order("start_time"), sb.from("messages").select("*").order("id", { ascending: false }).limit(400)]);
+  const [pr, pi, mt, ms, fp] = await Promise.all([sb.from("projects").select("*").order("created_at", { ascending: false }), sb.from("project_items").select("*").order("position"),
+    sb.from("meetings").select("*").order("day").order("start_time"), sb.from("messages").select("*").order("id", { ascending: false }).limit(400), sb.from("flow_pkgs").select("*")]);
+  S.pkgs = fp.error ? {} : Object.fromEntries(fp.data.map((x) => [x.flow_id, x]));
   S.projects = pr.error ? [] : pr.data; S.items = pi.error ? [] : pi.data;
   S.meetings = mt.error ? [] : mt.data; S.msgs = ms.error ? [] : ms.data.reverse();
   for (const r of [m, c, t, p, a, f]) if (r.error) throw r.error;
@@ -222,6 +223,20 @@ function shell(active, inner) {
 }
 
 // ---------- parçalar ----------
+function pkgStr(x) {
+  if (!x) return "";
+  const n = (v) => Number(v) || 0;
+  return [n(x.reels || x.pkg_reels) && `${n(x.reels || x.pkg_reels)} reels`, n(x.posts || x.pkg_posts) && `${n(x.posts || x.pkg_posts)} post`, n(x.stories || x.pkg_stories) && `${n(x.stories || x.pkg_stories)} story`,
+    n(x.shoots || x.pkg_shoots) && `${n(x.shoots || x.pkg_shoots)} çekim günü`, (x.note ?? x.pkg_note) || ""].filter(Boolean).join(" · ");
+}
+const taskPkg = (t) => (t.flow_id && pkgStr(S.pkgs?.[t.flow_id])) || "";
+const pkgLine = (t) => taskPkg(t) ? `<span><b>📦 Aylık paket:</b> ${esc(taskPkg(t))}</span>` : "";
+function pkgFields(x = {}, pre = "k") {
+  const f = (k, lab) => `<div class="field"><label for="${pre}_${k}">${lab}</label><input id="${pre}_${k}" name="pkg_${k}" type="number" min="0" step="1" inputmode="numeric" value="${x["pkg_" + k] ?? ""}"></div>`;
+  return `<div class="grid2 pkg4">${f("reels", "Reels (adet)")}${f("posts", "Post (adet)")}${f("stories", "Story (adet)")}${f("shoots", "Çekim günü (ayda)")}</div>
+    <div class="field"><label for="${pre}_note">Paket notu</label><input id="${pre}_note" name="pkg_note" type="text" placeholder="Örn. 2 reels ürün, 2 reels mekân; carousel postlar" value="${esc(x.pkg_note || "")}"></div>`;
+}
+const pkgRead = (fd) => { const n = (k) => { const v = fd.get("pkg_" + k); return v === null || v === "" ? null : Math.max(0, parseInt(v, 10) || 0); }; return { reels: n("reels"), posts: n("posts"), stories: n("stories"), shoots: n("shoots"), note: (fd.get("pkg_note") || "").trim() || null }; };
 function inLinks(t) {
   const ls = (t.in_link || "").split(/\s+/).filter(Boolean);
   const lbl = t.kind === "revize" ? (isDesign(t) ? "Önceki tasarımı aç" : "Önceki videoyu aç") : t.kind === "kurgu" ? "Ham görüntüleri aç" : "Gelen dosyayı aç";
@@ -239,7 +254,7 @@ function taskCard(t, { showBtn = true } = {}) {
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
       ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}
       ${t.uploaded_at && t.status !== "Tamamlandı" ? `<div class="upl">📁 Video Drive'a yüklendi${t.upload_count > 1 ? ` (${t.upload_count} dosya)` : ""} · işi bitirdiysen "Bitirdim"e bas</div>` : ""}
-      ${t.in_note || t.in_link ? `<div class="gelen">${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
+      ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
       ${t.link ? `<a href="${safeUrl(t.link)}" target="_blank" rel="noopener" class="muted">${t.kind === "kurgu" || t.kind === "revize" ? "Yüklenen videoyu aç" : "Bağlantıyı aç"}</a>` : ""}
     </div>
@@ -417,6 +432,7 @@ function viewMusteri(id) {
         <button type="button" class="btn amber" data-start-flow="${c.id}">Akış başlat</button>
       </div>
     </header>
+    <p class="pkgline">${pkgStr(c) ? `📦 <b>Aylık paket:</b> ${esc(pkgStr(c))}` : `📦 Aylık paket girilmemiş. <button type="button" class="lnk" data-edit-cust="${c.id}">Düzenle</button>'den ekle.`}</p>
     <div class="stats">
       <div class="stat"><b>${c.pending_videos ?? "—"}</b><span>Paylaşılmayı bekleyen video</span></div>
       <div class="stat"><b>${c.shared_videos ?? "—"}</b><span>Paylaşılan video</span></div>
@@ -608,7 +624,7 @@ function flowBlocks(fm) {
     const f = ts[0].flow, steps = steps0(ts);
     const cur = steps.find((st) => ts.some((t) => t.step === st && !doneT(t)) || waitAp(st));
     return `<section class="card proj"><header class="ph"><div><div class="cust">${esc(cust(ts[0].customer_id)?.name || "—")}</div><h3>${esc(f)}</h3>
-      <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p></div></header>
+      <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p>${pkgStr(S.pkgs?.[fid]) ? `<p class="sm" style="margin:4px 0 0">📦 ${esc(pkgStr(S.pkgs[fid]))}</p>` : ""}</div></header>
       <ol class="fsteps">${steps.map((st) => { const tt = ts.filter((t) => t.step === st); const tpl = S.templates.filter((x) => x.flow === f && x.step === st);
         const cls = !tt.length ? "" : tt.every(doneT) && !waitAp(st) ? "ok" : "now";
         const durum = (t) => doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
@@ -1434,7 +1450,7 @@ function taskDialog(t = {}) {
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
-    ${t.in_note || t.in_link ? `<div class="gelen">${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
+    ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
     ${t.flow ? "" : `<div class="field"><label for="f_nx">Bitince kime iletilsin (isteğe bağlı)</label><select id="f_nx" name="next_assignee_id">${opt(S.members.filter((m) => m.active).map((m) => [m.id, `${m.name} · ${(m.roles || []).join(", ")}`]), t.next_assignee_id || "", "Kimseye — iş biter")}</select>
@@ -1571,6 +1587,9 @@ function custDialog(c = {}) {
       <div class="field"><label for="c_s">Durum</label><select id="c_s" name="status">${opt(["Aktif", "Beklemede", "Bitti"].map((x) => [x, x]), c.status || "Aktif")}</select></div>
       ${ROLLER.map((r) => `<div class="field"><label for="c_${ROL_KOLON[r]}">${r}</label><select id="c_${ROL_KOLON[r]}" name="${ROL_KOLON[r]}">${memberOpts(c[ROL_KOLON[r]], "Atanmadı")}</select></div>`).join("")}
     </div>
+    <fieldset class="pkgbox"><legend>Aylık sosyal medya paketi</legend>
+      <p class="muted sm" style="margin:0 0 6px">Her ay akış başlatılırken bu sayılar gelir; o ay farklıysa akışı başlatırken değiştirebilirsin.</p>
+      ${pkgFields(c, "c")}</fieldset>
     <div class="field"><label for="c_d">Drive klasörü</label><input id="c_d" name="drive_url" type="url" value="${esc(c.drive_url)}"></div>
     <div class="field"><label for="c_i">Instagram</label><input id="c_i" name="instagram" type="url" value="${esc(c.instagram)}"></div>
     <div class="field"><label for="c_b">Brief ve notlar</label><textarea id="c_b" name="brief">${esc(c.brief)}</textarea></div>
@@ -1578,6 +1597,7 @@ function custDialog(c = {}) {
     async (fd) => {
       const row = { name: fd.get("name").trim(), status: fd.get("status"), drive_url: fd.get("drive_url").trim() || null, instagram: fd.get("instagram").trim() || null, brief: fd.get("brief").trim() || null };
       for (const r of ROLLER) row[ROL_KOLON[r]] = fd.get(ROL_KOLON[r]) || null;
+      const pk = pkgRead(fd); Object.assign(row, { pkg_reels: pk.reels, pkg_posts: pk.posts, pkg_stories: pk.stories, pkg_shoots: pk.shoots, pkg_note: pk.note });
       return isNew ? run(sb.from("customers").insert(row), "Müşteri eklendi.") : run(sb.from("customers").update(row).eq("id", c.id), "Kaydedildi.");
     });
 }
@@ -1589,9 +1609,19 @@ function flowDialog(c) {
       ${AKISLAR.map((f, i) => { const st = S.templates.filter((t) => t.flow === f); return `<label class="card" style="background:var(--kirec);display:flex;gap:12px;align-items:flex-start;cursor:pointer"><input type="radio" name="flow" value="${f}" ${i ? "" : "checked"} style="margin-top:4px">
         <span><b>${f}</b><span class="muted" style="display:block">${st.map((t) => `${t.step}. ${t.role}`).filter((v, j, a) => a.indexOf(v) === j).join(" → ")}</span></span></label>`; }).join("")}
     </fieldset>
-    <p class="muted" style="margin:0">İlk adımın işi, müşteri ekibindeki sorumluya açılır ve Telegram'dan haber gider.</p>
+    <fieldset class="pkgbox" id="fl_pkg"><legend>Bu ayın paketi</legend>
+      <p class="muted sm" style="margin:0 0 6px">${pkgStr(c) ? "Müşterinin paketinden geldi; bu ay farklıysa değiştir." : "Bu müşterinin paketi girilmemiş. Bu ay ne yapılacağını yaz; müşteri kartına da kaydedilir."}</p>
+      ${pkgFields(c, "fl")}</fieldset>
+    <p class="muted" style="margin:0">İlk adımın işi, müşteri ekibindeki sorumluya açılır; paket her adımda ilgili kişiye gider.</p>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="ok">Başlat</button></div>`,
-    async (fd) => run(sb.rpc("start_flow", { p_customer: c.id, p_flow: fd.get("flow") }), "Akış başladı."));
+    async (fd) => {
+      const f = fd.get("flow"), pk = pkgRead(fd), org = f === "Organik Aylık İçerik";
+      if (org && !(pk.reels || pk.posts || pk.stories || pk.note)) { toast("Önce bu ayın paketini gir: kaç reels, post, story."); throw new Error("paket"); }
+      if (org && !pkgStr(c)) await run(sb.from("customers").update({ pkg_reels: pk.reels, pkg_posts: pk.posts, pkg_stories: pk.stories, pkg_shoots: pk.shoots, pkg_note: pk.note }).eq("id", c.id));
+      return run(sb.rpc("start_flow", { p_customer: c.id, p_flow: f, p_reels: pk.reels, p_posts: pk.posts, p_stories: pk.stories, p_shoots: pk.shoots, p_note: pk.note }), "Akış başladı.");
+    });
+  const sync = () => { const org = dlgForm.querySelector('input[name="flow"]:checked')?.value === "Organik Aylık İçerik"; dlgForm.querySelector("#fl_pkg").hidden = !org; };
+  dlgForm.querySelectorAll('input[name="flow"]').forEach((r) => r.addEventListener("change", sync)); sync();
 }
 
 function memberDialog(m = {}) {
