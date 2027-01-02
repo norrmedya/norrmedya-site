@@ -401,3 +401,4 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .bub time{display:block;text-align:right;font-size:11px;color:var(--ufuk);margin-top:2px}
 .msg:not(.cont){margin-top:6px}
 .mdel{position:static;align-self:center;opacity:0;background:transparent}
+.msg{gap:8px}

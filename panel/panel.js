@@ -826,7 +826,7 @@ function msgHtml(m, prev) {
   const mine = m.member_id === S.me.id;
   const cont = same && !sep;
   return `${sep}<li class="msg ${mine ? "mine" : "theirs"} ${cont ? "cont" : ""}" data-mid="${m.id}">
-    ${mine ? "" : cont ? `<span class="avsp"></span>` : avatar(mem, 36)}
+    ${cont ? `<span class="avsp"></span>` : avatar(mem, 36)}
     <div class="bub">${mine || cont ? "" : `<b class="bname">${esc(mem?.name || "?")}</b>`}<div class="mt">${linkify(m.body)}</div><time>${time}</time></div>
     ${mine || S.me.is_admin ? `<button type="button" class="mdel" data-msg-del="${m.id}" aria-label="Mesajı sil" title="Sil">×</button>` : ""}</li>`;
 }
