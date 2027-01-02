@@ -1653,6 +1653,15 @@ function timeIn(v) {
 }
 const trD = (iso) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 const dIso = (v) => { const d = dateIn(v); return `${d.month}-${String(d.day).padStart(2, "0")}`; };
+function shrinkImage(file) {
+  return new Promise((ok, no) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1800 / Math.max(img.width, img.height)); const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", 0.86).split(",")[1]); };
+    img.onerror = () => no(new Error("Görüntü açılamadı")); img.src = u;
+  });
+}
 function planDialog(c, flowId) {
   const pk = (flowId && S.pkgs?.[flowId]) || { reels: c.pkg_reels, posts: c.pkg_posts, stories: c.pkg_stories };
   const DEF = { Reels: "19:00", Post: "12:00", Story: "10:00" };
@@ -1670,7 +1679,9 @@ function planDialog(c, flowId) {
     <p class="muted sm" style="margin:0">${pkgStr(pk) ? `Paket: ${esc(pkgStr(pk))}. ` : ""}Her içeriğin gününü ve saatini gir. Saati gelince paylaşacak kişiye Telegram'dan "Paylaştın mı?" diye sorulur; 2 saat içinde "Paylaşıldı" denmezse tekrar hatırlatılır.</p>
     <div class="grid2"><div class="field"><label for="pl_s">Başlangıç</label><input id="pl_s" type="text" value="${trD(t0)}"></div>
       <div class="field"><label for="pl_e">Bitiş</label><input id="pl_e" type="text" value="${trD(end)}"></div></div>
-    <button type="button" class="btn line" id="pl_auto">Günleri otomatik dağıt</button>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn amber" id="pl_img">📸 Ekran görüntüsünden doldur</button><button type="button" class="btn line" id="pl_auto">Günleri otomatik dağıt</button></div>
+    <input type="file" id="pl_file" accept="image/*" multiple hidden>
+    <p class="muted sm" id="pl_imgmsg" style="margin:0">Meta Business Suite planlayıcısının ekran görüntülerini seç; gün, saat ve türler tabloya kendiliğinden gelir. Kaydetmeden önce kontrol et.</p>
     <div class="tblwrap"><table class="pltbl"><thead><tr><th>Tür</th><th>Başlık</th><th>Tarih</th><th>Saat</th><th></th></tr></thead><tbody id="pl_rows">${rows.map(rowHtml).join("")}</tbody></table></div>
     <button type="button" class="btn ghost sm" id="pl_add">+ Satır ekle</button>
     <div class="field"><label for="pl_o">Paylaşacak kişi</label><select id="pl_o" name="owner_id">${memberOpts(c.medyaci, "Müşterinin medyacısı")}</select></div>
@@ -1690,6 +1701,26 @@ function planDialog(c, flowId) {
   const body = dlgForm.querySelector("#pl_rows");
   dlgForm.querySelector("#pl_add").onclick = () => body.insertAdjacentHTML("beforeend", rowHtml({ type: "Reels", title: "", time: "19:00" }, Date.now()));
   body.addEventListener("click", (e) => { const b = e.target.closest("[data-row-del]"); if (b) b.closest("tr").remove(); });
+  const fileIn = dlgForm.querySelector("#pl_file"), imgMsg = dlgForm.querySelector("#pl_imgmsg"), imgBtn = dlgForm.querySelector("#pl_img");
+  imgBtn.onclick = () => fileIn.click();
+  fileIn.onchange = async () => {
+    const files = [...fileIn.files].slice(0, 6); if (!files.length) return;
+    imgBtn.disabled = true; imgMsg.textContent = `${files.length} görüntü okunuyor… (10–20 saniye sürebilir)`;
+    try {
+      const images = await Promise.all(files.map(shrinkImage));
+      const [yy, mm] = isoPlus(1).split("-");
+      const { data, error } = await sb.functions.invoke("plan-from-image", { body: { images, year: +yy, month: +mm, customer: c.name } });
+      if (error || data?.error) throw new Error(data?.error || error.message);
+      const items = data.items || [];
+      if (!items.length) { imgMsg.textContent = "Görüntüde paylaşım bulunamadı. Daha net bir ekran görüntüsü dene."; return; }
+      const mapT = (t) => TUR.find((x) => x.toLocaleLowerCase("tr") === String(t || "").toLocaleLowerCase("tr")) || "Reels";
+      items.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
+      body.innerHTML = items.map((it, k) => rowHtml({ type: mapT(it.type), title: it.title || `${mapT(it.type)} ${k + 1}`, time: timeIn(it.time) || "" }, k)).join("");
+      items.forEach((it, k) => { body.querySelector(`[name="da_${k}"]`).value = trD(it.date); });
+      imgMsg.textContent = `${items.length} paylaşım okundu. Kontrol et, yanlış olan satırı düzelt, sonra "Takvime ekle"ye bas.${data.note ? " Not: " + data.note : ""}`;
+    } catch (e) { imgMsg.textContent = "Okunamadı: " + (e.message || e); }
+    finally { imgBtn.disabled = false; fileIn.value = ""; }
+  };
   dlgForm.querySelector("#pl_auto").onclick = () => {
     let a, b; try { a = dIso(dlgForm.querySelector("#pl_s").value); b = dIso(dlgForm.querySelector("#pl_e").value); } catch (_) { return; }
     const A = new Date(a + "T12:00:00"), span = Math.max(0, Math.round((new Date(b + "T12:00:00") - A) / 86400000));
