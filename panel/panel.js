@@ -479,7 +479,7 @@ function viewTakvim(tab) {
       ${["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<div class="dn">${g}</div>`).join("")}
       ${cells.map((d) => { const k = iso(d); const ps = pt ? S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)).sort((a, b) => (a.post_time || "").localeCompare(b.post_time || "")) : []; return `
         <div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayISO() ? "today" : ""}">
-          <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için çekim ya da paylaşım ekle">+</button></div>
+          <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" data-day-tab="${pt ? "p" : "c"}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için ${pt ? "paylaşım" : "çekim ya da toplantı"} ekle">+</button></div>
           ${pt ? "" : S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
           ${pt ? "" : S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
           ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${p.post_time ? esc(p.post_time.slice(0, 5)) + " · " : ""}${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
@@ -1613,14 +1613,12 @@ function shootDialog(t = {}) {
 
 function dayAddDialog(day) {
   dlgForm.innerHTML = `<h2>${esc(trDate(day))}</h2><p class="muted" style="margin:0">Bu güne ne eklemek istiyorsun?</p>
-    <div class="choice c3"><button type="button" class="btn amber big" id="ch_shoot">${icon("cam", 2.2)}Çekim planla</button>
-    <button type="button" class="btn line big" id="ch_meet">${icon("meet", 2)}Toplantı ekle</button>
-    <button type="button" class="btn big" id="ch_post">${icon("plus", 2.4)}Paylaşım ekle</button></div>
+    <div class="choice"><button type="button" class="btn amber big" id="ch_shoot">${icon("cam", 2.2)}Çekim planla</button>
+    <button type="button" class="btn line big" id="ch_meet">${icon("meet", 2)}Toplantı ekle</button></div>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button></div>`;
   dlgForm.onsubmit = () => {};
   dlg.showModal();
   document.getElementById("ch_shoot").onclick = () => { dlg.close(); shootDialog({ due: day }); };
-  document.getElementById("ch_post").onclick = () => { dlg.close(); postDialog({ date: day }); };
   document.getElementById("ch_meet").onclick = () => { dlg.close(); meetDialog({ day }); };
 }
 
@@ -1727,6 +1725,7 @@ function postDialog(p = {}) {
       if (action === "delete") { if (!confirm("Bu paylaşım silinsin mi?")) throw new Error("x"); return run(sb.from("posts").delete().eq("id", p.id), "Silindi."); }
       const row = { title: fd.get("title").trim(), customer_id: fd.get("customer_id"), date: fd.get("date"), type: fd.get("type"), status: fd.get("status"), owner_id: fd.get("owner_id") || null, platforms: fd.getAll("platforms"), body: fd.get("body").trim() || null, image_url: fd.get("image_url").trim() || null };
       if (!row.title || !row.customer_id || !row.date) { toast("Başlık, müşteri ve tarih gerekli."); throw new Error("x"); }
+      if (/çekim/i.test(row.title)) { toast("Çekimler paylaşım takvimine girilmez. Takvim → Çekim takvimi'nden \"Çekim planla\"yı kullan."); throw new Error("x"); }
       const tmv = fd.get("post_time").trim(); row.post_time = tmv ? timeIn(tmv) : null;
       if (tmv && !row.post_time) { toast("Saati 19:00 gibi yaz."); throw new Error("x"); }
       if (!isNew && row.date !== p.date) row.reminders_sent = [];
@@ -1832,7 +1831,7 @@ app.addEventListener("click", async (e) => {
   if (d.openTask) { const t = S.tasks.find((x) => x.id === d.openTask); return isShoot(t) ? shootDialog(t) : taskDialog(t); }
   if ("newTask" in d) return taskDialog({ assignee_id: S.me.id });
   if ("newShoot" in d) return shootDialog({});
-  if (d.dayAdd) return dayAddDialog(d.dayAdd);
+  if (d.dayAdd) return d.dayTab === "p" ? postDialog({ date: d.dayAdd }) : dayAddDialog(d.dayAdd);
   if (d.openMeet) return meetDialog(S.meetings.find((x) => x.id === d.openMeet));
   if (d.newMeet !== undefined) return meetDialog({ day: d.newMeet || undefined });
   if (d.setShoot) return setShootDialog(S.tasks.find((x) => x.id === d.setShoot));
