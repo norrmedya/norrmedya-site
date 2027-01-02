@@ -1709,15 +1709,15 @@ function planDialog(c, flowId) {
     try {
       const images = await Promise.all(files.map(shrinkImage));
       const [yy, mm] = isoPlus(1).split("-");
-      const { data, error } = await sb.functions.invoke("plan-from-image", { body: { images, year: +yy, month: +mm, customer: c.name } });
+      const { data, error } = await sb.functions.invoke("plan-from-image", { body: { images, year: +yy, customer: c.name, today: todayISO() } });
       if (error || data?.error) throw new Error(data?.error || error.message);
-      const items = data.items || [];
-      if (!items.length) { imgMsg.textContent = "Görüntüde paylaşım bulunamadı. Daha net bir ekran görüntüsü dene."; return; }
+      const all = data.items || [], items = all.filter((it) => it.status !== "paylasildi" && it.date >= todayISO()), skip = all.length - items.length;
+      if (!items.length) { imgMsg.textContent = all.length ? `${all.length} paylaşım okundu ama hepsi geçmiş ya da zaten paylaşılmış; takvime eklenecek yeni paylaşım yok. Planlayıcıda ileri tarihli (zamanlanmış) paylaşımların ekran görüntüsünü seç.` : "Görüntüde paylaşım bulunamadı. Daha net bir ekran görüntüsü dene."; return; }
       const mapT = (t) => TUR.find((x) => x.toLocaleLowerCase("tr") === String(t || "").toLocaleLowerCase("tr")) || "Reels";
       items.sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")));
       body.innerHTML = items.map((it, k) => rowHtml({ type: mapT(it.type), title: it.title || `${mapT(it.type)} ${k + 1}`, time: timeIn(it.time) || "" }, k)).join("");
       items.forEach((it, k) => { body.querySelector(`[name="da_${k}"]`).value = trD(it.date); });
-      imgMsg.textContent = `${items.length} paylaşım okundu. Kontrol et, yanlış olan satırı düzelt, sonra "Takvime ekle"ye bas.${data.note ? " Not: " + data.note : ""}`;
+      imgMsg.textContent = `${items.length} paylaşım okundu${skip ? ` (${skip} geçmiş/paylaşılmış olan atlandı)` : ""}. Kontrol et, yanlış olan satırı düzelt, sonra "Takvime ekle"ye bas.${data.note ? " Not: " + data.note : ""}`;
     } catch (e) { imgMsg.textContent = "Okunamadı: " + (e.message || e); }
     finally { imgBtn.disabled = false; fileIn.value = ""; }
   };
