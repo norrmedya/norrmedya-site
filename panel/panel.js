@@ -617,12 +617,12 @@ function viewSurec() {
   const act = ps.filter((p) => p.status === "Aktif"), bitti = ps.filter((p) => p.status !== "Aktif");
   return shell("surec", `
     <header class="head"><div><h1>Süreç takibi</h1><p>Her işin ne aşamada olduğu: planlama, çekim, kurgu, müşteri onayı, teslim.</p></div>
-      <button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje</button></header>
+      <button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje (tek seferlik)</button></header>
     <div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
     ${approvalBlock(false)}
-    <h2>Projeler</h2>
+    <h2>Projeler (tek seferlik)</h2>
     ${act.length ? act.map(projectCard).join("") : `<div class="empty">Henüz proje yok. "Yeni proje" ile örneğin <b>EmkoTech — 3 fabrika çekimi</b> gibi bir anlaşma aç; her çekim bir kalem olur ve aşamaları burada izlenir.</div>`}
-    <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2>
+    <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2><p class="muted" style="margin:-4px 0 8px">Aylık akış buradan değil, müşterinin sayfasındaki <b>Akış başlat</b> ile açılır.</p>
     ${flowBlocks(fm)}
     ${bitti.length ? `<details class="card"><summary><b>Biten projeler (${bitti.length})</b></summary>${bitti.map(projectCard).join("")}</details>` : ""}`);
 }
@@ -630,7 +630,7 @@ function viewSurec() {
 function projectDialog(p = {}) {
   const isNew = !p.id;
   openDialog(`
-    <h2>${isNew ? "Yeni proje" : "Projeyi düzenle"}</h2>
+    <h2>${isNew ? "Yeni proje (tek seferlik)" : "Projeyi düzenle"}</h2>
     <div class="field"><label for="p_cu">Müşteri</label><select id="p_cu" name="customer_id">${opt(S.customers.map((c) => [c.id, c.name]), p.customer_id || "", "Kayıtlı değil — adını aşağıya yaz")}</select></div>
     <div class="field" id="p_cnw"><label for="p_cn">Müşteri adı</label><input id="p_cn" name="client_name" type="text" value="${esc(p.client_name)}" placeholder="Örn. Fatih Bey"></div>
     <div class="field"><label for="p_t">Proje adı</label><input id="p_t" name="title" type="text" required value="${esc(p.title)}" placeholder="Örn. 3 fabrika tanıtım çekimi"></div>
