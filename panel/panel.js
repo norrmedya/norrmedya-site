@@ -29,7 +29,7 @@ const dueLabel = (iso) => { if (!iso) return ""; const n = daysTo(iso); if (n < 
 const initials = (n) => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toLocaleUpperCase("tr")).join("");
 const member = (id) => S.members.find((m) => m.id === id);
 const cust = (id) => S.customers.find((c) => c.id === id);
-const firstName = (id) => (member(id)?.name || "").split(" ")[0];
+const firstName = (id) => member(id)?.nick || (member(id)?.name || "").split(" ")[0];
 const ago = (ts) => { const s = (Date.now() - Date.parse(ts)) / 1000; if (s < 60) return "az önce"; if (s < 3600) return `${Math.floor(s / 60)} dk önce`; if (s < 86400) return `${Math.floor(s / 3600)} sa önce`; if (s < 172800) return "Dün"; return trDate(ts.slice(0, 10)); };
 const FOTOLAR = { "egeturuca34@gmail.com": "ege", "iemreodemis@gmail.com": "emre", "bugraanilyt@gmail.com": "bugra", "oykuddem@gmail.com": "oyku" };
 function avatar(m, size, fallbackName, bg) {
@@ -215,7 +215,7 @@ function shell(active, inner) {
       <a class="brand" href="#panom"><i>N</i><span>Norr Medya</span></a>
       <div class="nav">${nav.map(([h, i, t]) => `<a href="#${h}" ${active === h ? 'aria-current="page"' : ""}>${icon(i)}${t}${h === "sohbet" ? `<span class="nbadge" id="chatBadge">${unreadTotal() || ""}</span>` : ""}</a>`).join("")}</div>
       <div class="who">${avatar(S.me, 0, "", "#2B4A63;color:#F3F5F4")}
-        <div><b>${esc(S.me.name.split(" ")[0])}</b><small>${esc((S.me.roles || []).join(", ") || "Ekip")}</small></div>
+        <div><b>${esc((S.me.nick || S.me.name.split(" ")[0]))}</b><small>${esc((S.me.roles || []).join(", ") || "Ekip")}</small></div>
         <a class="pwlink" href="#sifre">Şifre değiştir</a><button type="button" id="logout">Çıkış</button></div>
     </nav>
     <main class="main">${inner}</main>
@@ -231,7 +231,7 @@ function guideHtml(t) {
   const nick = (id) => { const m = S.members.find((x) => x.id === id); return m ? m.nick || m.name.split(" ")[0] : null; };
   const dat = (n) => { const l = n.toLocaleLowerCase("tr"), v = l.replace(/[^aeıioöuü]/g, ""), back = /[aıou]$/.test(v); return `${n}'${/[aeıioöuü]$/.test(l) ? "y" : ""}${back ? "a" : "e"}`; };
   const def = { medyaci: ["medyacı", "medyacıya"], kameraman: ["kameraman", "kameramana"], editor: ["editör", "editöre"], tasarimci: ["tasarımcı", "tasarımcıya"], reklamci: ["reklamcı", "reklamcıya"] };
-  let a = g.after || "";
+  let a = (g.after || "").replaceAll("{kontrol:dat}", reviewer() ? dat(rvName()) : "kontrole");
   for (const r of Object.keys(def)) { const k = nick(c[r]); a = a.replaceAll(`{${r}:dat}`, k ? dat(k) : def[r][1]).replaceAll(`{${r}}`, k || def[r][0]); }
   return `<div class="guide"><p><b>Ne yapacaksın:</b> ${esc(g.what)}</p>${g.done_hint ? `<p><b>Bitince:</b> ${esc(g.done_hint)}</p>` : ""}${a ? `<p><b>Sonra:</b> ${esc(a)}</p>` : ""}</div>`;
 }
@@ -272,7 +272,7 @@ function taskCard(t, { showBtn = true } = {}) {
     <div class="body">
       <div class="row"><span class="cust">${esc(tName(t))}</span><span class="chip ${isShoot(t) ? "shoot" : ""}">${esc(step)}</span>${t.status !== "Yapılacak" ? `<span class="chip">${esc(t.status)}</span>` : ""}</div>
       <button type="button" class="t" data-open-task="${t.id}">${esc(t.title)}</button>
-      ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}${contactInfo(t)}
+      ${isShoot(t) || t.shoot_time ? shootInfo(t) : ""}${contactInfo(t)}${reviewInfo(t)}
       ${t.uploaded_at && t.status !== "Tamamlandı" ? `<div class="upl">📁 Video Drive'a yüklendi${t.upload_count > 1 ? ` (${t.upload_count} dosya)` : ""} · işi bitirdiysen "Bitirdim"e bas</div>` : ""}
       ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
       ${t.note ? `<div class="muted">${esc(t.note)}</div>` : ""}
@@ -326,6 +326,40 @@ function agoTr(iso) {
   const dk = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return dk < 1 ? "az önce" : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`;
 }
+const canReview = () => S.me?.is_reviewer || S.me?.is_admin;
+const reviewer = () => S.members.find((m) => m.is_reviewer && m.active);
+const rvName = () => { const m = reviewer(); return m ? m.nick || m.name.split(" ")[0] : "Kontrol"; };
+function reviewBlock(f) {
+  const list = S.tasks.filter((t) => t.review_status === "bekliyor" && (!f || f(t))).sort(byNew);
+  if (!list.length) return "";
+  const can = canReview();
+  return `<section class="card stack rvbox" aria-label="Kontrol bekleyenler"><div><h2 style="margin:0">Kontrol bekleyenler <span class="count">${list.length}</span></h2>
+    <p class="muted" style="margin:2px 0 0">${can ? "Plan ve tasarımlar müşteriye gitmeden önce burada onaylanır." : `${esc(rvName())} bakıp onaylayınca sıradaki adım açılır.`}</p></div>
+    ${list.map((t) => `<article class="ap wait"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
+      <b>${isDesign(t) ? "🖼 " : "🗒 "}${esc(t.title)}</b>
+      <span class="muted sm">${esc(t.assignee_id ? firstName(t.assignee_id) : "—")} bitirdi${t.done_at ? " · " + trDate(t.done_at) : ""}</span>
+      ${t.note ? `<div class="gelen"><span><b>Not:</b> ${esc(t.note)}</span></div>` : ""}</div>
+      <div class="ta">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">Dosyayı aç</a>` : ""}
+      ${can ? `<button type="button" class="btn line sm" data-rv-no="${t.id}">Düzeltme iste</button><button type="button" class="btn amber sm" data-rv-ok="${t.id}">${icon("check", 2.6)}Onayla</button>` : ""}</div></article>`).join("")}
+  </section>`;
+}
+function reviewDialog(t) {
+  openDialog(`<h2>Düzeltme iste</h2><p style="margin:0;font-weight:600">${esc(tName(t))} · ${esc(t.title)}</p>
+    <div class="field"><label for="rv_n">Neyin düzeltilmesi gerekiyor</label><textarea id="rv_n" name="note" required placeholder="Örn. 3. reels konusu değişsin, story'lerde logo büyük olsun."></textarea></div>
+    <p class="muted sm" style="margin:0">İş ${esc(t.assignee_id ? firstName(t.assignee_id) : "sahibine")} geri döner, Telegram'dan haber gider. Düzeltip "Bitirdim"e basınca tekrar sana gelir.</p>
+    <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="ok">Geri gönder</button></div>`,
+    (fd) => run(sb.rpc("review_task", { p_id: t.id, p_ok: false, p_note: fd.get("note").trim() }), "Düzeltme istendi, haber gitti."));
+}
+async function reviewOk(id) {
+  const { error } = await sb.rpc("review_task", { p_id: id, p_ok: true, p_note: null });
+  if (error) return toast("Olmadı: " + error.message);
+  toast("Onaylandı. Sıradaki adım açıldıysa ilgili kişiye haber gitti."); await loadAll(); render();
+}
+function reviewInfo(t) {
+  if (t.review_status === "bekliyor") return `<div class="cdue soon">🔎 ${esc(rvName())} kontrolünde — onaylayınca sıradaki adım açılır.</div>`;
+  if (t.review_status === "duzelt" && t.status !== "Tamamlandı") return `<div class="cdue late">✏️ ${esc(rvName())} düzeltme istedi: ${esc(t.review_note || "")}</div>`;
+  return "";
+}
 function driveBlock() {
   if (!S.me?.is_admin || !(S.drive || []).length) return "";
   return `<section class="card stack drivebox" aria-label="Drive yüklemeleri"><div><h2 style="margin:0">Drive'a yüklenenler · onayını bekliyor</h2>
@@ -352,11 +386,12 @@ function viewPanom() {
   return shell("panom", `
     <header class="head">
       <div><div class="sub">${GUNLER[d.getDay()]}, ${d.getDate()} ${AYLAR[d.getMonth()]}</div>
-        <h1>${selam} ${esc(S.me.name.split(" ")[0])}</h1>
+        <h1>${selam} ${esc((S.me.nick || S.me.name.split(" ")[0]))}</h1>
         <p>${mine.length ? `Sırada <strong style="color:var(--gece)">${mine.length} işin</strong> var.` : "Sırada işin yok. 🎉"}</p></div>
       <div class="row" style="gap:10px;flex-wrap:wrap"><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-task>${icon("plus", 2.4)}Yeni iş ata</button></div>
     </header>
     ${driveBlock()}
+    ${canReview() ? reviewBlock() : ""}
     ${approvalBlock(true)}
     <div class="cols">
       <section class="col-a" aria-labelledby="mine">
@@ -522,7 +557,7 @@ function isProjTask(t, n = 0) {
   return p ? isProjTask(p, n + 1) : false;
 }
 function approvalLists(f) {
-  const ed = S.tasks.filter(isEditTask).filter((t) => !f || f(t)).sort(byNew);
+  const ed = S.tasks.filter(isEditTask).filter((t) => t.review_status !== "bekliyor" && t.review_status !== "duzelt").filter((t) => !f || f(t)).sort(byNew);
   return { wait: ed.filter((t) => !t.approval), ready: ed.filter((t) => t.approval === "onaylandi" && !t.delivered_at) };
 }
 function apCard(t, mode, can = true) {
@@ -647,7 +682,7 @@ function flowBlocks(fm) {
       <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p>${pkgStr(S.pkgs?.[fid]) ? `<p class="sm" style="margin:4px 0 0">📦 ${esc(pkgStr(S.pkgs[fid]))}</p>` : ""}</div></header>
       <ol class="fsteps">${steps.map((st) => { const tt = ts.filter((t) => t.step === st); const tpl = S.templates.filter((x) => x.flow === f && x.step === st);
         const cls = !tt.length ? "" : tt.every(doneT) && !waitAp(st) ? "ok" : "now";
-        const durum = (t) => doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
+        const durum = (t) => t.review_status === "bekliyor" ? `${rvName()} kontrolünde` : t.review_status === "duzelt" && !doneT(t) ? "düzeltmede" : doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
         return `<li class="${cls}"><b>${st}</b><div>${(tt.length ? tt : tpl).map((t) => `<div>${esc(t.role)} · ${esc(t.title)}${t.status ? ` <span class="muted">— ${t.assignee_id ? esc(firstName(t.assignee_id)) : "sahipsiz"}, ${esc(durum(t))}</span>` : ` <span class="muted">— sırada</span>`}</div>`).join("")}${tt.length && tt.every(doneT) && waitAp(st) ? `<div class="muted sm">Sıradaki adım, müşteri onayları gelince açılır.</div>` : ""}</div></li>`; }).join("")}</ol></section>`;
   }).join("");
   return rows || `<div class="empty">Son 30 günde aylık akış yok. Müşteri sayfasından "Akış başlat" ile başlatılır.</div>`;
@@ -665,6 +700,7 @@ function viewSurec(tab) {
     <a role="tab" href="#surec/proje" aria-selected="${tab === "proje"}">Tek seferlik projeler${badge(nW(fP))}</a></div>`;
   const filt = `<div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>`;
   const body = tab === "sosyal" ? `
+    ${reviewBlock(fS)}
     ${approvalBlock(false, fS)}
     <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2><p class="muted" style="margin:-4px 0 8px">Yeni aylık akış, müşterinin sayfasındaki <b>Akış başlat</b> ile açılır.</p>
     ${flowBlocks(fm)}` : `
@@ -1470,7 +1506,7 @@ function taskDialog(t = {}) {
       <div class="field"><label for="f_d">Son tarih</label><input id="f_d" name="due" type="date" value="${esc(t.due || "")}"></div>
       ${isNew ? "" : `<div class="field"><label for="f_s">Durum</label><select id="f_s" name="status">${opt(DURUMLAR.map((d) => [d, d]), t.status)}</select></div>`}
     </div>
-    ${contactInfo(t)}${guideHtml(t)}
+    ${contactInfo(t)}${reviewInfo(t)}${guideHtml(t)}
     ${t.in_note || t.in_link || taskPkg(t) ? `<div class="gelen">${pkgLine(t)}${t.in_note ? `<span><b>${t.kind === "revize" ? "İstenenler" : t.kind === "kurgu" ? "Çekimden not" : "Önceki adımdan"}:</b> ${esc(t.in_note)}</span>` : ""}${inLinks(t)}</div>` : ""}
     <div class="field"><label for="f_n">Not</label><textarea id="f_n" name="note">${esc(t.note)}</textarea></div>
     <div class="field"><label for="f_l">Link (Drive, WeTransfer…)</label><input id="f_l" name="link" type="url" value="${esc(t.link)}"></div>
@@ -1687,7 +1723,7 @@ function render() {
 }
 
 app.addEventListener("click", async (e) => {
-  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-acc-new],[data-acc-edit],[data-acc-bal],[data-acc-mv],[data-acc-tr],[data-fx-edit],[data-mv-del],[data-drive-ok],[data-drive-skip],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
+  const el = e.target.closest("[data-finish],[data-claim],[data-open-task],[data-new-task],[data-new-shoot],[data-day-add],[data-ap-ok],[data-ap-rev],[data-ap-done],[data-ap-link],[data-open-meet],[data-new-meet],[data-set-shoot],[data-msg-del],[data-fc-new],[data-fc-edit],[data-ex-new],[data-ex-edit],[data-sub-new],[data-sub-edit],[data-rec-new],[data-rec-edit],[data-pay-month],[data-deal-new],[data-deal-edit],[data-deal-filt],[data-pay-new],[data-pay-edit],[data-pay-undo],[data-acc-new],[data-acc-edit],[data-acc-bal],[data-acc-mv],[data-acc-tr],[data-fx-edit],[data-mv-del],[data-drive-ok],[data-drive-skip],[data-rv-ok],[data-rv-no],[data-ask-new],[data-ask-again],[data-ask-msg],[data-ask-got],[data-sub-ask],[data-sub-paid],[data-sub-part],[data-sub-undo],[data-proj-new],[data-proj-edit],[data-item-add],[data-item-plan],[data-item-ok],[data-item-rev],[data-item-done],[data-item-edit],[data-new-post],[data-open-post],[data-cal],[data-edit-cust],[data-start-flow],[data-edit-member],#logout");
   if (!el) return;
   const d = el.dataset;
   if (el.id === "logout") { await sb.auth.signOut(); return; }
@@ -1722,6 +1758,8 @@ app.addEventListener("click", async (e) => {
   if (el.hasAttribute("data-fx-edit")) return fxDialog();
   if (d.mvDel) return mvDel(d.mvDel);
   if (d.driveOk) return driveAct(d.driveOk, true);
+  if (d.rvOk) return reviewOk(d.rvOk);
+  if (d.rvNo) return reviewDialog(S.tasks.find((t) => t.id === d.rvNo));
   if (d.driveSkip) return driveAct(d.driveSkip, false);
   if (el.hasAttribute("data-ask-new")) return askDialog();
   if (d.askAgain) return askAct("again", d.askAgain);

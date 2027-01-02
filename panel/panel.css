@@ -406,3 +406,4 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 @media (max-width:820px){.task .end,article .end{flex-wrap:wrap}}
 .cdue{font-size:14px;padding:6px 10px;border-radius:10px;background:#EEF3F7;color:var(--gece)}.cdue.soon{background:#FDF1DB}.cdue.late{background:#FBE3DE;color:#8A2A16}
 .guide{background:#F6F8FA;border-left:4px solid var(--pencere);border-radius:10px;padding:10px 14px;font-size:15px}.guide p{margin:2px 0}
+.rvbox{border:2px solid #9BB8D3;background:#F4F8FB}
