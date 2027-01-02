@@ -65,6 +65,12 @@ const isShoot = (t) => t.kind === "tek_cekim";
 const CEKIM_TURLERI = ["Sosyal medya içerik çekimi", "Gayrimenkul fotoğraf", "Gayrimenkul video", "Gayrimenkul fotoğraf + video", "Drone çekimi", "Ürün çekimi", "Etkinlik çekimi", "Röportaj / tanıtım videosu", "Reklam çekimi", "Diğer"];
 const RENKLER = [["sari", "Sarı", "#FBE7C2", "#C98A1B"], ["mavi", "Mavi", "#D6E6F7", "#3B74B5"], ["yesil", "Yeşil", "#D5EEDD", "#2F8A55"], ["kirmizi", "Kırmızı", "#F8D5D1", "#C0453A"], ["mor", "Mor", "#E6DCF5", "#7A55B8"], ["turuncu", "Turuncu", "#FCDCC4", "#D06A1F"], ["pembe", "Pembe", "#F8D9E8", "#C04A85"], ["gri", "Gri", "#E3E8EC", "#5E6E7A"]];
 const renk = (k) => RENKLER.find((r) => r[0] === k) || RENKLER[0];
+// Her müşteriye sabit, birbirinden ayrışan bir renk (eklenme sırasına göre, altın açı ile)
+function custColor(id) {
+  const list = [...(S.customers || [])].sort((a, b) => (a.created_at || "").localeCompare(b.created_at || "") || a.id.localeCompare(b.id));
+  const i = Math.max(0, list.findIndex((c) => c.id === id)), h = Math.round((i * 137.508) % 360);
+  return { bg: `hsl(${h} 75% 90%)`, bd: `hsl(${h} 60% 38%)`, tx: `hsl(${h} 55% 24%)` };
+}
 const SAATLER = (() => { const a = []; for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) { if (h === 22 && m) break; a.push(`${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`); } return a; })();
 const isCal = (t) => isShoot(t) || (t.role === "Kameraman" && !!t.shoot_time && !t.flow) || (t.flow && t.role === "Kameraman" && !!t.shoot_time);
 const isCekim = (t) => isShoot(t) || t.role === "Kameraman";
@@ -474,7 +480,8 @@ function viewTakvim(tab) {
         ${pt ? `<button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button><button type="button" class="btn amber" data-plan-post="">Paylaşım planı</button>` : `<button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button>`}</div>
     </header>
     <div class="tabs" role="tablist"><a role="tab" href="#takvim" aria-selected="${!pt}">📷 Çekim takvimi</a><a role="tab" href="#takvim/paylasim" aria-selected="${pt}">📱 Paylaşım takvimi</a></div>
-    ${pt ? `<div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>` : ""}
+    ${pt ? (() => { const ids = [...new Set(S.posts.filter((p) => p.date.slice(0, 7) === `${y}-${String(m + 1).padStart(2, "0")}` && (!fm || p.customer_id === fm)).map((p) => p.customer_id))];
+      return ids.length ? `<div class="legend">${ids.map((id) => { const cc = custColor(id); return `<span><i style="background:${cc.bg};border:2px solid ${cc.bd}"></i>${esc(cust(id)?.name || "—")}</span>`; }).join("")}<span>✓ = paylaşıldı</span></div>` : ""; })() : ""}
     <div class="cal"><div class="calg">
       ${["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<div class="dn">${g}</div>`).join("")}
       ${cells.map((d) => { const k = iso(d); const ps = pt ? S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)).sort((a, b) => (a.post_time || "").localeCompare(b.post_time || "")) : []; return `
@@ -482,7 +489,7 @@ function viewTakvim(tab) {
           <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" data-day-tab="${pt ? "p" : "c"}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için ${pt ? "paylaşım" : "çekim ya da toplantı"} ekle">+</button></div>
           ${pt ? "" : S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
           ${pt ? "" : S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
-          ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${p.post_time ? esc(p.post_time.slice(0, 5)) + " · " : ""}${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
+          ${ps.map((p) => { const cc = custColor(p.customer_id), ok = p.status === "Paylaşıldı"; return `<button type="button" class="pe pc ${ok ? "posted" : ""}" style="background:${cc.bg};border-left-color:${cc.bd};color:${cc.tx}" data-open-post="${p.id}" title="${esc(p.status)}"><b>${ok ? "✓ " : ""}${esc(cust(p.customer_id)?.name || "—")}</b>${p.post_time ? esc(p.post_time.slice(0, 5)) + " · " : ""}${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`; }).join("")}
         </div>`; }).join("")}
     </div></div>
     <p class="muted" style="margin:0">${pt ? `Paylaşım saati gelince paylaşacak kişiye Telegram'dan "Paylaştın mı?" diye sorulur; 2 saat içinde "Paylaşıldı" denmezse tekrar hatırlatılır.` : `📷 çekimler: bir gün önce 18:00'de gruba hatırlatma düşer. 🗓 toplantılar: 1 saat önce hatırlatma gider.`}</p>`);
