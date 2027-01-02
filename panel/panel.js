@@ -206,7 +206,7 @@ function newPasswordView() {
 
 // ---------- kabuk ----------
 function shell(active, inner) {
-  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["sohbet", "chat", "Sohbet"], ["surec", "flow", "Süreç<small class=\"navsub\"> (tek seferlik proje)</small>"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
+  const nav = [["panom", "home", "Panom"], ["pano", "board", "İş panosu"], ["takvim", "cal", "Takvim"], ["sohbet", "chat", "Sohbet"], ["surec", "flow", "Süreç takibi"], ["musteriler", "cust", "Müşteriler"], ["ekip", "team", "Ekip"]];
   if (S.me?.is_admin) nav.push(["odemeler", "money", "Ödemeler"]);
   return `
   <div class="shell">
@@ -480,8 +480,13 @@ function visitLog() {
 // ---------- müşteri onayı (projesiz kurgular) ----------
 const isEditTask = (t) => (t.kind === "kurgu" || t.kind === "revize" || (t.role === "Tasarımcı" && t.kind === "is")) && t.status === "Tamamlandı" && !t.project_item_id;
 const isDesign = (t) => t.role === "Tasarımcı";
-function approvalLists() {
-  const ed = S.tasks.filter(isEditTask).sort(byNew);
+function isProjTask(t, n = 0) {
+  if (t.project_id) return true;
+  const p = t.parent_id && n < 20 ? S.tasks.find((x) => x.id === t.parent_id) : null;
+  return p ? isProjTask(p, n + 1) : false;
+}
+function approvalLists(f) {
+  const ed = S.tasks.filter(isEditTask).filter((t) => !f || f(t)).sort(byNew);
   return { wait: ed.filter((t) => !t.approval), ready: ed.filter((t) => t.approval === "onaylandi" && !t.delivered_at) };
 }
 function apCard(t, mode, can = true) {
@@ -497,10 +502,10 @@ function apCard(t, mode, can = true) {
         : `<button type="button" class="btn amber sm" data-ap-done="${t.id}">${icon("check", 2.6)}Paylaşıldı / teslim edildi</button>`}</div></article>`;
 }
 const isMedyaci = () => (S.me?.roles || []).includes("Medyacı");
-function approvalBlock(compact) {
+function approvalBlock(compact, f) {
   const can = isMedyaci();
   if (compact && !can) return "";
-  const { wait, ready } = approvalLists();
+  const { wait, ready } = approvalLists(f);
   if (!wait.length && !ready.length) return compact ? "" : `<section class="card stack"><h2 style="margin:0">Müşteri onayı</h2><div class="empty" style="margin:0">Onay bekleyen video yok. Kurgu ya da revize bitince burada "Müşteri onayladı" / "Revize istendi" düğmeleriyle çıkar.</div></section>`;
   return `<section class="card stack apblock" aria-labelledby="apb">
     <h2 id="apb" style="margin:0">Müşteri onayı ${wait.length ? `<span class="count">${wait.length} bekliyor</span>` : ""}</h2>
@@ -611,20 +616,30 @@ function flowBlocks(fm) {
   }).join("");
   return rows || `<div class="empty">Son 30 günde aylık akış yok. Müşteri sayfasından "Akış başlat" ile başlatılır.</div>`;
 }
-function viewSurec() {
+function viewSurec(tab) {
+  tab = tab === "proje" ? "proje" : "sosyal";
   const fm = S.filt.musteri;
   const ps = S.projects.filter((p) => !fm || p.customer_id === fm);
   const act = ps.filter((p) => p.status === "Aktif"), bitti = ps.filter((p) => p.status !== "Aktif");
+  const fP = (t) => isProjTask(t), fS = (t) => !isProjTask(t);
+  const nW = (f) => approvalLists(f).wait.length;
+  const badge = (n) => n ? ` <span class="nbadge on">${n}</span>` : "";
+  const tabs = `<div class="tabs" role="tablist">
+    <a role="tab" href="#surec/sosyal" aria-selected="${tab === "sosyal"}">Sosyal medya${badge(nW(fS))}</a>
+    <a role="tab" href="#surec/proje" aria-selected="${tab === "proje"}">Tek seferlik projeler${badge(nW(fP))}</a></div>`;
+  const filt = `<div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>`;
+  const body = tab === "sosyal" ? `
+    ${approvalBlock(false, fS)}
+    <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2><p class="muted" style="margin:-4px 0 8px">Yeni aylık akış, müşterinin sayfasındaki <b>Akış başlat</b> ile açılır.</p>
+    ${flowBlocks(fm)}` : `
+    ${approvalBlock(false, fP)}
+    <h2>Projeler</h2>
+    ${act.length ? act.map(projectCard).join("") : `<div class="empty">Henüz proje yok. "Yeni proje" ile örneğin <b>EmkoTech — 3 fabrika çekimi</b> gibi bir anlaşma aç; her çekim bir kalem olur ve aşamaları burada izlenir.</div>`}
+    ${bitti.length ? `<details class="card"><summary><b>Biten projeler (${bitti.length})</b></summary>${bitti.map(projectCard).join("")}</details>` : ""}`;
   return shell("surec", `
     <header class="head"><div><h1>Süreç takibi</h1><p>Her işin ne aşamada olduğu: planlama, çekim, kurgu, müşteri onayı, teslim.</p></div>
-      <button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje (tek seferlik)</button></header>
-    <div class="filters"><label for="fm3">Müşteri</label><select id="fm3" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select></div>
-    ${approvalBlock(false)}
-    <h2>Projeler (tek seferlik)</h2>
-    ${act.length ? act.map(projectCard).join("") : `<div class="empty">Henüz proje yok. "Yeni proje" ile örneğin <b>EmkoTech — 3 fabrika çekimi</b> gibi bir anlaşma aç; her çekim bir kalem olur ve aşamaları burada izlenir.</div>`}
-    <h2 style="margin-top:10px">Aylık sosyal medya akışları</h2><p class="muted" style="margin:-4px 0 8px">Aylık akış buradan değil, müşterinin sayfasındaki <b>Akış başlat</b> ile açılır.</p>
-    ${flowBlocks(fm)}
-    ${bitti.length ? `<details class="card"><summary><b>Biten projeler (${bitti.length})</b></summary>${bitti.map(projectCard).join("")}</details>` : ""}`);
+      ${tab === "proje" ? `<button type="button" class="btn" data-proj-new>${icon("plus", 2.4)}Yeni proje</button>` : ""}</header>
+    ${tabs}${filt}${body}`);
 }
 
 function projectDialog(p = {}) {
@@ -1610,7 +1625,7 @@ function render() {
   else if (page === "musteriler") html = viewMusteriler();
   else if (page === "musteri") html = viewMusteri(id);
   else if (page === "ekip") html = viewEkip();
-  else if (page === "surec") html = viewSurec();
+  else if (page === "surec") html = viewSurec(id);
   else if (page === "sohbet") html = viewSohbet(id || S.chatCh || "salon");
   else if (page === "odemeler" && S.me.is_admin) html = viewOdemeler(id || "tahsilat");
   else html = viewPanom();
