@@ -1635,6 +1635,7 @@ function finishDialog(t) {
       const ed = askEdit(t) && fd.get("edit_needed") === "on"; if (askEdit(t)) upd.edit_needed = ed;
       const n = fd.get("note").trim(); if (n) upd.note = n;
       const due = dueRead(fd); if (due && ((t.flow && t.role === "Kameraman") || ed)) upd.edit_due = due;
+      if (((t.flow && t.role === "Kameraman") || ed) && !upd.link && !cust(t.customer_id)?.drive_url) { toast("Görüntülerin Drive linkini ekle; editör ve tasarımcı görüntüleri oradan alacak."); throw new Error("link"); }
       const next = ed ? "Kurgu işi editöre açıldı, Telegram'dan haber gitti." : t.flow ? "Sıradaki adım açıldıysa ilgili kişiye haber gitti." : "";
       return run(sb.from("tasks").update(upd).eq("id", t.id), "Teslim edildi. " + next);
     });
