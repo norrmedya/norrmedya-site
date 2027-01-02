@@ -824,9 +824,10 @@ function msgHtml(m, prev) {
   const pday = prev ? new Date(prev.created_at).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }) : null;
   const sep = day !== pday ? `<li class="dsep"><span>${day === todayIso() ? "Bugün" : trDate(day)}</span></li>` : "";
   const mine = m.member_id === S.me.id;
-  return `${sep}<li class="msg ${mine ? "mine" : ""} ${same && !sep ? "cont" : ""}" data-mid="${m.id}">
-    ${same && !sep ? `<span class="avsp"></span>` : avatar(mem, 36)}
-    <div class="mb">${same && !sep ? "" : `<div class="mh"><b>${esc(mem?.name || "?")}</b><time>${time}</time></div>`}<div class="mt">${linkify(m.body)}</div></div>
+  const cont = same && !sep;
+  return `${sep}<li class="msg ${mine ? "mine" : "theirs"} ${cont ? "cont" : ""}" data-mid="${m.id}">
+    ${mine ? "" : cont ? `<span class="avsp"></span>` : avatar(mem, 36)}
+    <div class="bub">${mine || cont ? "" : `<b class="bname">${esc(mem?.name || "?")}</b>`}<div class="mt">${linkify(m.body)}</div><time>${time}</time></div>
     ${mine || S.me.is_admin ? `<button type="button" class="mdel" data-msg-del="${m.id}" aria-label="Mesajı sil" title="Sil">×</button>` : ""}</li>`;
 }
 function chatListHtml(ch) {

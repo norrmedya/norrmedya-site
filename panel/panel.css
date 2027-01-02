@@ -387,3 +387,17 @@ i.g{background:#2F8A55}i.x{background:#E3A08F}
 .pst.part{background:#FDF0D5;color:#8A5A00}
 .drivebox{border-left:4px solid #3A7BD5}
 .drivebox .tb a{font-weight:600}
+/* Sohbet: WhatsApp gibi — kendi mesajın sağda, diğerleri solda */
+.msgs{gap:4px}
+.msg{padding:1px 0;background:none!important;align-items:flex-end}
+.msg.cont{padding-top:0}
+.msg.mine{flex-direction:row-reverse}
+.bub{max-width:min(72%,620px);padding:7px 12px 6px;border-radius:16px;background:#F1F4F6;position:relative;min-width:0}
+.msg.theirs .bub{border-bottom-left-radius:6px}
+.msg.mine .bub{background:#FCE8C2;border-bottom-right-radius:6px}
+.msg.cont.theirs .bub{border-top-left-radius:6px}
+.msg.cont.mine .bub{border-top-right-radius:6px}
+.bub .bname{display:block;font-size:13px;color:#1F5C99;margin-bottom:1px}
+.bub time{display:block;text-align:right;font-size:11px;color:var(--ufuk);margin-top:2px}
+.msg:not(.cont){margin-top:6px}
+.mdel{position:static;align-self:center;opacity:0;background:transparent}
