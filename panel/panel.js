@@ -455,7 +455,8 @@ function viewPano() {
       </button>`).join("")}</section>`; }).join("")}</div>`);
 }
 
-function viewTakvim() {
+function viewTakvim(tab) {
+  const pt = tab === "paylasim";
   if (!S.cal) { const [y, m] = todayISO().split("-"); S.cal = { y: +y, m: +m - 1 }; }
   const { y, m } = S.cal;
   const first = new Date(y, m, 1), startDow = (first.getDay() + 6) % 7;
@@ -470,20 +471,21 @@ function viewTakvim() {
       <div class="row" style="gap:14px"><button type="button" class="btn ghost" data-cal="-1" aria-label="Önceki ay">${icon("back", 2.2)}</button>
         <h1>${AYLAR[m]} ${y}</h1><button type="button" class="btn ghost" data-cal="1" aria-label="Sonraki ay">${icon("next", 2.2)}</button></div>
       <div class="filters"><label for="fm2">Müşteri</label><select id="fm2" data-filt="musteri"><option value="">Tümü</option>${S.customers.map((c) => `<option value="${c.id}" ${fm === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("")}</select>
-        <button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button><button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button><button type="button" class="btn line" data-plan-post="">Paylaşım planı</button></div>
+        ${pt ? `<button type="button" class="btn" data-new-post="">${icon("plus", 2.4)}Paylaşım ekle</button><button type="button" class="btn amber" data-plan-post="">Paylaşım planı</button>` : `<button type="button" class="btn line" data-new-meet="">${icon("meet", 2)}Toplantı</button><button type="button" class="btn amber" data-new-shoot>${icon("cam", 2.2)}Çekim planla</button>`}</div>
     </header>
-    <div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>
+    <div class="tabs" role="tablist"><a role="tab" href="#takvim" aria-selected="${!pt}">📷 Çekim takvimi</a><a role="tab" href="#takvim/paylasim" aria-selected="${pt}">📱 Paylaşım takvimi</a></div>
+    ${pt ? `<div class="legend">${P_DURUM.map((s) => `<span><i class="s-${s.split(" ")[0]}"></i>${s}</span>`).join("")}</div>` : ""}
     <div class="cal"><div class="calg">
       ${["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"].map((g) => `<div class="dn">${g}</div>`).join("")}
-      ${cells.map((d) => { const k = iso(d); const ps = S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)); return `
+      ${cells.map((d) => { const k = iso(d); const ps = pt ? S.posts.filter((p) => p.date === k && (!fm || p.customer_id === fm)).sort((a, b) => (a.post_time || "").localeCompare(b.post_time || "")) : []; return `
         <div class="day ${d.getMonth() !== m ? "out" : ""} ${k === todayISO() ? "today" : ""}">
           <div class="d"><span>${d.getDate()}</span><button type="button" data-day-add="${k}" aria-label="${d.getDate()} ${AYLAR[d.getMonth()]} için çekim ya da paylaşım ekle">+</button></div>
-          ${S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
-          ${S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
+          ${pt ? "" : S.meetings.filter((x) => x.day === k && (!fm || x.customer_id === fm)).map((x) => `<button type="button" class="pe meet" data-open-meet="${x.id}"><b>🗓 ${esc(hhmm(x.start_time) || "Toplantı")} · ${esc(x.title)}</b>${esc((x.attendees || []).map(firstName).join(", ") || x.place || "")}</button>`).join("")}
+          ${pt ? "" : S.tasks.filter((t) => isCal(t) && t.due === k && (!fm || t.customer_id === fm)).map((t) => `<button type="button" class="pe shoot ${t.status === "Tamamlandı" ? "done" : ""}" style="background:${renk(t.color)[2]};border-left-color:${renk(t.color)[3]}" data-open-task="${t.id}"><b>📷 ${esc(hhmm(t.shoot_time) || "Çekim")} · ${esc(tName(t))}</b>${esc(t.shoot_type || t.title.replace(/^Kurgu: /, ""))}${t.assignee_id ? " · " + esc(firstName(t.assignee_id)) : ""}</button>`).join("")}
           ${ps.map((p) => `<button type="button" class="pe s-${p.status.split(" ")[0]}" data-open-post="${p.id}"><b>${esc(cust(p.customer_id)?.name || "—")}</b>${p.post_time ? esc(p.post_time.slice(0, 5)) + " · " : ""}${esc(p.type)}${p.owner_id ? " · " + esc(firstName(p.owner_id)) : ""}</button>`).join("")}
         </div>`; }).join("")}
     </div></div>
-    <p class="muted" style="margin:0">Her paylaşımın sorumlusuna 9, 6 ve 3 gün kala Telegram'dan hatırlatma gider. 📷 işaretliler planlanan çekimler; bir gün önce saat 18:00'de gruba hatırlatma düşer. 🗓 toplantılar için 1 saat önce hatırlatma gider.</p>`);
+    <p class="muted" style="margin:0">${pt ? `Paylaşım saati gelince paylaşacak kişiye Telegram'dan "Paylaştın mı?" diye sorulur; 2 saat içinde "Paylaşıldı" denmezse tekrar hatırlatılır.` : `📷 çekimler: bir gün önce 18:00'de gruba hatırlatma düşer. 🗓 toplantılar: 1 saat önce hatırlatma gider.`}</p>`);
 }
 
 function viewMusteriler() {
@@ -1805,7 +1807,7 @@ function render() {
   const [page, id] = h.split("/");
   let html;
   if (page === "pano") html = viewPano();
-  else if (page === "takvim") html = viewTakvim();
+  else if (page === "takvim") html = viewTakvim(id);
   else if (page === "musteriler") html = viewMusteriler();
   else if (page === "musteri") html = viewMusteri(id);
   else if (page === "ekip") html = viewEkip();
@@ -1816,7 +1818,7 @@ function render() {
   app.innerHTML = html;
   document.title = (document.querySelector("h1")?.textContent || "Panel") + " · Norr Medya";
   if (page === "sohbet") afterChatRender();
-  if (page === "paylasim" && id) { const p = S.posts.find((x) => x.id === id); history.replaceState(null, "", "#takvim"); if (p) postDialog(p); }
+  if (page === "paylasim" && id) { const p = S.posts.find((x) => x.id === id); history.replaceState(null, "", "#takvim/paylasim"); if (p) postDialog(p); }
   if (page === "is" && id) { const t = S.tasks.find((x) => x.id === id); history.replaceState(null, "", "#panom"); if (t) (isShoot(t) ? shootDialog(t) : taskDialog(t)); }
 }
 
