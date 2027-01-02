@@ -223,15 +223,16 @@ function shell(active, inner) {
 }
 
 // ---------- parçalar ----------
+const dat = (n) => { const l = n.toLocaleLowerCase("tr"), v = l.replace(/[^aeıioöuü]/g, ""), back = /[aıou]$/.test(v); return `${n}'${/[aeıioöuü]$/.test(l) ? "y" : ""}${back ? "a" : "e"}`; };
 function guideHtml(t) {
   if (!t.flow) return "";
   const g = S.templates.find((x) => x.flow === t.flow && x.step === t.step && x.role === t.role);
   if (!g?.what) return "";
   const c = cust(t.customer_id) || {};
   const nick = (id) => { const m = S.members.find((x) => x.id === id); return m ? m.nick || m.name.split(" ")[0] : null; };
-  const dat = (n) => { const l = n.toLocaleLowerCase("tr"), v = l.replace(/[^aeıioöuü]/g, ""), back = /[aıou]$/.test(v); return `${n}'${/[aeıioöuü]$/.test(l) ? "y" : ""}${back ? "a" : "e"}`; };
   const def = { medyaci: ["medyacı", "medyacıya"], kameraman: ["kameraman", "kameramana"], editor: ["editör", "editöre"], tasarimci: ["tasarımcı", "tasarımcıya"], reklamci: ["reklamcı", "reklamcıya"] };
-  let a = (g.after || "").replaceAll("{kontrol:dat}", reviewer() ? dat(rvName()) : "kontrole");
+  const vv = S.members.find((m) => m.review_video && m.active);
+  let a = (g.after || "").replaceAll("{kontrol:dat}", reviewer() ? dat(rvName()) : "kontrole").replaceAll("{vkontrol:dat}", vv ? dat(vv.nick || vv.name.split(" ")[0]) : "kontrole");
   for (const r of Object.keys(def)) { const k = nick(c[r]); a = a.replaceAll(`{${r}:dat}`, k ? dat(k) : def[r][1]).replaceAll(`{${r}}`, k || def[r][0]); }
   return `<div class="guide"><p><b>Ne yapacaksın:</b> ${esc(g.what)}</p>${g.done_hint ? `<p><b>Bitince:</b> ${esc(g.done_hint)}</p>` : ""}${a ? `<p><b>Sonra:</b> ${esc(a)}</p>` : ""}</div>`;
 }
@@ -326,27 +327,28 @@ function agoTr(iso) {
   const dk = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return dk < 1 ? "az önce" : dk < 60 ? `${dk} dk önce` : dk < 1440 ? `${Math.round(dk / 60)} saat önce` : `${Math.round(dk / 1440)} gün önce`;
 }
-const canReview = () => S.me?.is_reviewer || S.me?.is_admin;
+const canReview = () => S.me?.is_reviewer || S.me?.review_video || S.me?.is_admin;
+const rvOf = (t) => t.review_by ? firstName(t.review_by) : rvName();
 const reviewer = () => S.members.find((m) => m.is_reviewer && m.active);
 const rvName = () => { const m = reviewer(); return m ? m.nick || m.name.split(" ")[0] : "Kontrol"; };
 function reviewBlock(f) {
   const list = S.tasks.filter((t) => t.review_status === "bekliyor" && (!f || f(t))).sort(byNew);
   if (!list.length) return "";
-  const can = canReview();
+  const canT = (t) => S.me?.is_admin || t.review_by === S.me?.id;
   return `<section class="card stack rvbox" aria-label="Kontrol bekleyenler"><div><h2 style="margin:0">Kontrol bekleyenler <span class="count">${list.length}</span></h2>
-    <p class="muted" style="margin:2px 0 0">${can ? "Plan ve tasarımlar müşteriye gitmeden önce burada onaylanır." : `${esc(rvName())} bakıp onaylayınca sıradaki adım açılır.`}</p></div>
+    <p class="muted" style="margin:2px 0 0">Plan, tasarım ve videolar müşteriye gitmeden önce burada onaylanır.</p></div>
     ${list.map((t) => `<article class="ap wait"><div class="apb"><div class="cust">${esc(tName(t))}${t.flow ? ` · <span class="chip">Aylık akış</span>` : ""}</div>
-      <b>${isDesign(t) ? "🖼 " : "🗒 "}${esc(t.title)}</b>
-      <span class="muted sm">${esc(t.assignee_id ? firstName(t.assignee_id) : "—")} bitirdi${t.done_at ? " · " + trDate(t.done_at) : ""}</span>
+      <b>${isDesign(t) ? "🖼 " : t.kind === "kurgu" || t.kind === "revize" ? "🎬 " : "🗒 "}${esc(t.title)}</b>
+      <span class="muted sm">${esc(t.assignee_id ? firstName(t.assignee_id) : "—")} bitirdi${t.done_at ? " · " + trDate(t.done_at) : ""} · kontrol: ${esc(rvOf(t))}</span>
       ${t.note ? `<div class="gelen"><span><b>Not:</b> ${esc(t.note)}</span></div>` : ""}</div>
       <div class="ta">${t.link ? `<a class="btn ghost sm" href="${safeUrl(t.link)}" target="_blank" rel="noopener">Dosyayı aç</a>` : ""}
-      ${can ? `<button type="button" class="btn line sm" data-rv-no="${t.id}">Düzeltme iste</button><button type="button" class="btn amber sm" data-rv-ok="${t.id}">${icon("check", 2.6)}Onayla</button>` : ""}</div></article>`).join("")}
+      ${canT(t) ? `<button type="button" class="btn line sm" data-rv-no="${t.id}">Düzeltme iste</button><button type="button" class="btn amber sm" data-rv-ok="${t.id}">${icon("check", 2.6)}Onayla</button>` : ""}</div></article>`).join("")}
   </section>`;
 }
 function reviewDialog(t) {
   openDialog(`<h2>Düzeltme iste</h2><p style="margin:0;font-weight:600">${esc(tName(t))} · ${esc(t.title)}</p>
     <div class="field"><label for="rv_n">Neyin düzeltilmesi gerekiyor</label><textarea id="rv_n" name="note" required placeholder="Örn. 3. reels konusu değişsin, story'lerde logo büyük olsun."></textarea></div>
-    <p class="muted sm" style="margin:0">İş ${esc(t.assignee_id ? firstName(t.assignee_id) : "sahibine")} geri döner, Telegram'dan haber gider. Düzeltip "Bitirdim"e basınca tekrar sana gelir.</p>
+    <p class="muted sm" style="margin:0">İş ${esc(t.assignee_id ? dat(firstName(t.assignee_id)) : "sahibine")} geri döner, Telegram'dan haber gider. Düzeltip "Bitirdim"e basınca tekrar sana gelir.</p>
     <div class="dlg-actions"><button class="btn ghost" value="cancel" formnovalidate>Vazgeç</button><button class="btn amber" value="ok">Geri gönder</button></div>`,
     (fd) => run(sb.rpc("review_task", { p_id: t.id, p_ok: false, p_note: fd.get("note").trim() }), "Düzeltme istendi, haber gitti."));
 }
@@ -356,8 +358,8 @@ async function reviewOk(id) {
   toast("Onaylandı. Sıradaki adım açıldıysa ilgili kişiye haber gitti."); await loadAll(); render();
 }
 function reviewInfo(t) {
-  if (t.review_status === "bekliyor") return `<div class="cdue soon">🔎 ${esc(rvName())} kontrolünde — onaylayınca sıradaki adım açılır.</div>`;
-  if (t.review_status === "duzelt" && t.status !== "Tamamlandı") return `<div class="cdue late">✏️ ${esc(rvName())} düzeltme istedi: ${esc(t.review_note || "")}</div>`;
+  if (t.review_status === "bekliyor") return `<div class="cdue soon">🔎 ${esc(rvOf(t))} kontrolünde — onaylayınca sıradaki adım açılır.</div>`;
+  if (t.review_status === "duzelt" && t.status !== "Tamamlandı") return `<div class="cdue late">✏️ ${esc(rvOf(t))} düzeltme istedi: ${esc(t.review_note || "")}</div>`;
   return "";
 }
 function driveBlock() {
@@ -682,7 +684,7 @@ function flowBlocks(fm) {
       <p class="muted" style="margin:2px 0 0">${trDate(ts.map((t) => t.created_at).sort()[0])} başladı · ${open ? `şu an ${cur}. adımda` : "tamamlandı"}</p>${pkgStr(S.pkgs?.[fid]) ? `<p class="sm" style="margin:4px 0 0">📦 ${esc(pkgStr(S.pkgs[fid]))}</p>` : ""}</div></header>
       <ol class="fsteps">${steps.map((st) => { const tt = ts.filter((t) => t.step === st); const tpl = S.templates.filter((x) => x.flow === f && x.step === st);
         const cls = !tt.length ? "" : tt.every(doneT) && !waitAp(st) ? "ok" : "now";
-        const durum = (t) => t.review_status === "bekliyor" ? `${rvName()} kontrolünde` : t.review_status === "duzelt" && !doneT(t) ? "düzeltmede" : doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
+        const durum = (t) => t.review_status === "bekliyor" ? `${rvOf(t)} kontrolünde` : t.review_status === "duzelt" && !doneT(t) ? "düzeltmede" : doneT(t) && (t.kind === "kurgu" || t.kind === "revize" || isDesign(t)) ? (chainOk(t) ? "müşteri onayladı" : chainRev(t) ? "revizede" : "müşteri onayı bekleniyor") : t.status.toLocaleLowerCase("tr");
         return `<li class="${cls}"><b>${st}</b><div>${(tt.length ? tt : tpl).map((t) => `<div>${esc(t.role)} · ${esc(t.title)}${t.status ? ` <span class="muted">— ${t.assignee_id ? esc(firstName(t.assignee_id)) : "sahipsiz"}, ${esc(durum(t))}</span>` : ` <span class="muted">— sırada</span>`}</div>`).join("")}${tt.length && tt.every(doneT) && waitAp(st) ? `<div class="muted sm">Sıradaki adım, müşteri onayları gelince açılır.</div>` : ""}</div></li>`; }).join("")}</ol></section>`;
   }).join("");
   return rows || `<div class="empty">Son 30 günde aylık akış yok. Müşteri sayfasından "Akış başlat" ile başlatılır.</div>`;
